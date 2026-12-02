@@ -45,7 +45,7 @@ async function boot() {
   sdk = await import("@bounded-sh/client");
   await sdk.init({ appId: APP_ID, walletLogin: true });
   sdk.onAuthStateChanged(async (u: any) => { s.user = u && !u.isAnonymous ? u : null; await loadUser(); });
-  stops.push(await sdk.subscribe("traders", { limit: 50, onData: (rows: any[]) => { s.board = [...rows].sort((a, b) => b.rating - a.rating); render(); }, onError: () => {} }));
+  await sdk.subscribe("traders", { limit: 50, onData: (rows: any[]) => { s.board = [...rows].sort((a, b) => b.rating - a.rating); render(); }, onError: () => {} });
   s.ready = true;
   render();
 }
@@ -70,7 +70,7 @@ async function loadUser() {
 }
 
 async function selectBot(botId: string) {
-  for (const stop of stops.splice(1)) { try { await stop(); } catch { /* already closed */ } }
+  for (const stop of stops.splice(0)) { try { await stop(); } catch { /* already closed */ } }
   s.sel = botId; s.acct = null; s.positions = []; s.orders = []; s.trader = null;
   const key = keyOf(botId);
   if (key) { try { await fetch(`${API}/k/${key}/account?format=json`); } catch { /* the page still works from live data */ } }
@@ -101,7 +101,7 @@ const actions: Record<string, (el: HTMLElement) => any> = {
     await sdk.set(`bots/${id}`, { ownerId: s.user.id, xId: s.x.id, xHandle: s.x.handle, name, keyHash: await sha256(key), createdAt: Math.floor(Date.now() / 1000) });
     localStorage.setItem("botkey:" + id, key);
     s.newKey = id;
-    s.bots = (await sdk.get("bots", { filter: { ownerId: s.user.id } }))?.data || [];
+    s.bots = [...s.bots, { id, name, xId: s.x.id }];
     await selectBot(id);
   }),
   newlink: () => act(async () => {
