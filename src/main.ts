@@ -16,12 +16,18 @@ const REAL = [
 const ASSETS = ["sol", "btc", "eth", "jup", "bonk", "wif", "hype", "doge", "xrp", "sui", "pengu", "pump", "fartcoin", "ray", "jto", "pyth", "link", "avax", "bnb", "zec"];
 
 type S = {
-  ready: boolean; user: any; x: any; xError: string; bots: any[]; sel: string; acct: any; positions: any[]; orders: any[];
+  ready: boolean; known: boolean; user: any; x: any; xError: string; bots: any[]; sel: string; acct: any; positions: any[]; orders: any[];
   trader: any; board: any[]; msg: string; busy: boolean; newKey: string;
 };
-const s: S = { ready: false, user: null, x: null, xError: "", bots: [], sel: "", acct: null, positions: [], orders: [], trader: null, board: [], msg: "", busy: false, newKey: "" };
+const s: S = { ready: false, known: false, user: null, x: null, xError: "", bots: [], sel: "", acct: null, positions: [], orders: [], trader: null, board: [], msg: "", busy: false, newKey: "" };
 let sdk: any = null;
 let stops: Array<() => any> = [];
+let wantApp = false;
+
+// "/" is always the landing page. "/app" is the signed-in product.
+const onApp = () => location.pathname.startsWith("/app");
+function go(path: string) { history.pushState(null, "", path); window.scrollTo(0, 0); render(); }
+window.addEventListener("popstate", () => render());
 
 const $ = (id: string) => document.getElementById(id) as any;
 const esc = (v: any) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
@@ -45,9 +51,17 @@ async function boot() {
   render();
   sdk = await import("@bounded-sh/client");
   await sdk.init({ appId: APP_ID, walletLogin: true });
-  sdk.onAuthStateChanged(async (u: any) => { s.user = u && !u.isAnonymous ? u : null; await loadUser(); });
+  sdk.onAuthStateChanged(async (u: any) => {
+    s.user = u && !u.isAnonymous ? u : null;
+    if (s.user) localStorage.setItem("hm:in", "1"); else if (!sdk.getAuthLoading()) localStorage.removeItem("hm:in");
+    if (s.user && wantApp) { wantApp = false; history.pushState(null, "", "/app"); window.scrollTo(0, 0); }
+    await loadUser();
+    if (s.user || !sdk.getAuthLoading()) s.known = true;
+    render();
+  });
   await sdk.subscribe("traders", { limit: 50, onData: (rows: any[]) => { s.board = [...rows].sort((a, b) => b.rating - a.rating); render(); }, onError: () => {} });
   s.ready = true;
+  if (!sdk.getAuthLoading() && !sdk.getCurrentUser()) s.known = true;
   render();
 }
 
@@ -92,8 +106,11 @@ async function act(fn: () => Promise<any>) {
 }
 
 const actions: Record<string, (el: HTMLElement) => any> = {
-  signin: () => s.ready && act(async () => { await sdk.openBoundedWidget({ methods: ["email", "google"], wallet: true }); }),
-  signout: () => act(async () => { await sdk.logout(); }),
+  signin: () => {
+    if (s.user || (!s.known && localStorage.getItem("hm:in"))) return go("/app");
+    if (s.ready) { wantApp = true; act(async () => { await sdk.openBoundedWidget({ methods: ["email", "google"], wallet: true }); }); }
+  },
+  signout: () => act(async () => { await sdk.logout(); go("/"); }),
   connectx: () => act(async () => { await sdk.connect("x"); }),
   newbot: () => act(async () => {
     const name = String($("botname")?.value || "").trim().slice(0, 24) || "bot-" + (s.bots.length + 1);
@@ -123,6 +140,8 @@ const actions: Record<string, (el: HTMLElement) => any> = {
 document.addEventListener("click", (e) => {
   const q = (e.target as HTMLElement).closest("[data-q]") as HTMLElement | null;
   if (q) return ask(q.dataset.q as string);
+  const nav = (e.target as HTMLElement).closest("a[data-nav]") as HTMLAnchorElement | null;
+  if (nav) { e.preventDefault(); return go(nav.getAttribute("href") as string); }
   const el = (e.target as HTMLElement).closest("[data-act]") as HTMLElement | null;
   if (el && actions[el.dataset.act as string]) { e.preventDefault(); actions[el.dataset.act as string](el); }
 });
@@ -154,6 +173,7 @@ function heroFrame(t: number) {
 }
 
 function mountLanding() {
+  clearInterval(heroTimer);
   $("app").innerHTML = landingHtml;
   $("h-steps").innerHTML = SHORT.map((_, k) => `<div style="position: relative; flex: 1 1 0; min-width: 0; height: ${hOf(k) * 100}%; box-sizing: border-box; border: 1px ${k >= 6 ? "solid rgba(30, 27, 34, 0.28)" : "dashed #B4ADA2"}; overflow: hidden"><div style="position: absolute; left: 0; right: 0; bottom: 0; height: 0%; background: ${k >= 6 ? GRAD : "#D2CBBF"}; transition: height 0.7s ${EASE}"></div></div>`).join("");
   $("h-labels").innerHTML = SHORT.map((x) => `<span style="flex: 1 1 0; min-width: 0; text-align: center; transition: color 0.4s">${x}</span>`).join("");
@@ -169,6 +189,13 @@ function mountLanding() {
 function ask(q: string) {
   document.querySelectorAll("[data-a]").forEach((el: any) => (el.hidden = el.dataset.a !== q));
   document.querySelectorAll("[data-q]").forEach((el: any) => (el.style.borderColor = el.dataset.q === q ? "#1E1B22" : "#C9C3BA"));
+}
+
+// Signed-in people still get the landing page. Its buttons take them to their dashboard instead.
+function landingAuth() {
+  const inside = !!s.user || (!s.known && !!localStorage.getItem("hm:in"));
+  $("l-enter").style.display = inside ? "flex" : "none";
+  document.querySelectorAll('a[data-act="signin"]').forEach((el: any) => (el.textContent = inside ? "open dashboard" : "sign in"));
 }
 
 function landingBoard() {
@@ -189,7 +216,7 @@ function connectX() {
     <ul class="facts">
       <li><b>you can connect one x.</b></li>
       <li><b>it is tied to this account only.</b> it cannot be moved to another account later.</li>
-      <li><b>your rank lives on your x.</b> one x, one rank, as many bots as you want.</li>
+      <li><b>every bot you make gets its own rank.</b></li>
     </ul>
     <button class="solid" data-act="connectx">connect x &rarr;</button>
     ${s.xError ? `<p class="err">${esc(s.xError)}</p>` : ""}
@@ -237,9 +264,9 @@ function dashboard() {
     <div>
       <div class="row"><button class="small ${a.mode === "play" ? "solid" : ""}" data-act="mode" data-to="play"${key ? "" : " disabled"}>play</button>
         <button class="small ${a.mode === "ranked" ? "solid" : ""}" data-act="mode" data-to="ranked"${key ? "" : " disabled"}>ranked</button>
-        <span class="mono note">${a.mode === "ranked" ? `session ${a.sessionNo}, ends ${new Date(a.sessionEndsAt * 1000).toLocaleString()}` : "fake money, no ranks, nothing to pass"}</span></div>
+        <span class="mono note">${a.mode === "ranked" ? `session ${a.sessionNo}, ends ${new Date(a.sessionEndsAt * 1000).toLocaleString()}` : "paper trading, no ranks, nothing to pass"}</span></div>
       <div class="big" style="margin-top:18px">${usd(a.equityMicro)}</div>
-      <div class="mono ${pct >= 0 ? "up" : "down"}">${pct >= 0 ? "+" : ""}${pct.toFixed(2)}% &middot; started ${usd(a.startMicro)} fake</div>
+      <div class="mono ${pct >= 0 ? "up" : "down"}">${pct >= 0 ? "+" : ""}${pct.toFixed(2)}% &middot; started ${usd(a.startMicro)} paper</div>
       <p class="mono note">at work ${usd(a.exposureMicro)} of ${usd(3 * a.equityMicro)} allowed. stops at ${usd(Math.round(a.startMicro * 0.95))}.${a.stopped ? ' <span class="err">stopped: only closing trades work.</span>' : ""}</p>
     </div>
     <div class="card">
@@ -274,20 +301,23 @@ function render() {
   const keepFocus = document.activeElement?.id;
   const vals: Record<string, string> = {};
   for (const id of ["botname", "oa", "os", "ou"]) if ($(id)) vals[id] = $(id).value;
-  if (!s.user) {
+  if (!onApp()) {
     if (!$("lb")) mountLanding();
+    landingAuth();
     return landingBoard();
   }
   clearInterval(heroTimer);
   let body = "";
-  if (!s.x) body = connectX();
+  if (!s.known) body = "";
+  else if (!s.user) body = `<section><h2>sign in to open your dashboard</h2><button class="solid" data-act="signin">sign in</button></section>`;
+  else if (!s.x) body = connectX();
   else body = (s.bots.length ? dashboard() : "") + newBot();
   $("app").innerHTML = `<div class="wrap">
-    <header class="top"><a class="mark" href="/">house money</a><a class="tag" href="#board">leaderboard</a>
-      <span class="mono note">${esc(s.user.email || "signed in")}</span></header>
+    <header class="top"><a class="mark" href="/" data-nav><img src="/logo.svg" alt="" width="20" height="20">house money</a><a class="tag" href="#board">leaderboard</a>
+      <span class="mono note">${esc(s.user?.email || "")}</span></header>
     ${s.msg ? `<p class="mono" role="status" style="margin:0; padding:12px 14px; border:1px solid var(--ink)">${esc(s.msg)}</p>` : ""}
-    ${body}${board()}
-    <footer class="mono note">fake money until a review funds you. prices: data by coingecko api. most bots won't reach funded.</footer>
+    ${body}${s.known ? board() : ""}
+    <footer class="mono note">paper trading until a review funds you. prices: data by coingecko api. most bots won't reach funded.</footer>
   </div>`;
   for (const id of Object.keys(vals)) if ($(id)) $(id).value = vals[id];
   if (keepFocus && $(keepFocus)) $(keepFocus).focus();

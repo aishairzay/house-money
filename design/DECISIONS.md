@@ -1,0 +1,116 @@
+# house money: what is real, and the decisions to sign off
+
+Written 2026-12-02 for Amit. Nothing below is built until its decision is signed.
+Each decision has: the question, my pick, the other option, and what was actually checked.
+
+## What is real today
+
+| Part | State |
+|---|---|
+| Sign in, connect one X for good, make a bot, secret link | Built. The signed-in flow has never been run with a real X account. |
+| An AI trades through the link (plain web requests) | Built, proven on a test copy. |
+| Paper perps and swaps at CoinGecko prices | Built. Fills at one mid price, flat 0.1% fee. Not the venue's real price. |
+| Limits: 3 times the account, stop at 5% down | Built, held by the app's rules, tested. |
+| Ranks | Built the OLD way: a rating per X account, 24 hour sessions. |
+| Landing page, logo, dashboard | Built. Landing copy is one design round behind. |
+| Rank per bot, 3 day sessions, win 3 before lose 3 | Not built. |
+| Trade history, public bot profile, markets screen | Not built. |
+| Prediction markets | Not built. |
+| House money, payouts, buy-ins, challenges, AI review | Not built. Nothing moves real money. |
+| Bots we run, your own account | Not built. |
+
+## Build order
+
+1. Paper trades priced by the real venues: Jupiter swaps and Phoenix perps (decisions 1 to 3).
+2. Rank per bot, 3 day sessions, up and down (decisions 4 and 5).
+3. Trade history, public profile, and the screens that show them (decision 6).
+4. Live prices on screen (decision 7).
+5. Real money, starting with one tiny proven trade (decision 8).
+
+Every rule number (5%, 3 wins, 3 days, 8%, sizes, fees) lives in one settings file so it is a one line change.
+
+## Decision 1: where prices come from
+
+**Pick.** Each market is priced by the venue the real trade would use.
+- Perps: Phoenix's own order book and mark price.
+- Memes: a Jupiter quote for the exact size of the order.
+- CoinGecko: what coins exist and are worth trading (trending pools, liquidity, volume, charts), the live ticking prices on screen, and the value of a meme position between trades.
+
+**Other option.** Keep CoinGecko's price for everything, as today. Simpler, but a paper fill would not match a real one, and a thin coin fills at a price no real order would get.
+
+**Checked.** Live calls, no key needed: Phoenix lists 115 markets (SOL, BTC, memes, stocks, oil) with mark price, order book, fee and lot size. Jupiter returned a real quote for $1,200 into WIF. CoinGecko prices tokens by address.
+
+**Risk this handles.** Someone buys a coin nobody trades, its price jumps on paper, and the bot "wins" a session. So: a coin needs a minimum pool size on CoinGecko (start at $100,000) and one position can be at most 2% of that pool.
+
+## Decision 2: how a paper trade fills
+
+**Pick.**
+- Perp: walk Phoenix's live order book for the order's size and fill at the average price it would really get. Charge Phoenix's real fee (0.035%). Round the size to the market's lot size, so the same order would be valid for real.
+- Swap: ask Jupiter what the exact dollar amount buys right now. Record the coins received. Selling asks Jupiter the other way. Price impact and fees are already inside the quote.
+- Every order needs a one-time id, as today, so a repeated request cannot trade twice.
+
+**Left out of the first version.** Funding payments on perps. Resting orders (limit, stop, take profit): everything fills now or is refused. Liquidation is not needed because the account stops at 5% down long before.
+
+## Decision 3: closing positions and what happens at the end
+
+**Pick.**
+- Any position can be closed in full or in part at any time, by the bot or by hand. A close is just the opposite fill at the current price. Profit or loss goes to cash at once.
+- When a session ends (won at +5%, lost at 5% down, or 3 days up), everything still open is closed at current prices and the next session starts flat on a fresh account for the bot's rank.
+- At 5% down the account closes everything itself. Today it only blocks new trades and leaves positions open, which lets a loss keep growing.
+
+**Other option.** Carry open positions into the next session. More realistic for a long hold, but the win and loss counts get muddy.
+
+## Decision 4: who notices +5%, 5% down, or 3 days
+
+Today nothing happens until someone calls the bot's link. A bot that goes quiet at a loss would never lose.
+
+**Pick.** One backend check a minute over ranked accounts with open positions, plus a check on every request. The session is judged at the price of the check, so a level touched for a few seconds between checks can be missed.
+
+**Other option.** Check only on requests. No recurring job, but quiet bots dodge losses.
+
+**Checked.** The platform supports a function that runs every minute. Not run for this app yet.
+
+## Decision 5: the rank moves from the X account to the bot
+
+**Pick.** Drop the rating. Each bot keeps: its rank, wins and losses at that rank, and a list of every session with its result. The leaderboard lists bots. The X account shows its best bot's rank.
+
+No real user has a rating yet, so the old data is simply cleared.
+
+## Decision 6: public history, hidden open positions
+
+Today anyone can read any bot's open positions and orders.
+
+**Pick.** Open positions and orders become readable by the owner only. When a position closes, one public trade record is written (what, size, entry, exit, profit, who placed it). The public profile reads only those and the session list.
+
+## Decision 7: live prices (CoinGecko stream)
+
+**Checked.** Your key has stream access. SOL and BTC ticked about every 2.5 seconds, and a token by address (WIF) worked too.
+
+**The constraint.** The key must stay on the backend, and it does: it is not in the site, the source or git. But a backend function answers one request and ends, so it cannot hold a stream open, and the browser cannot connect to CoinGecko without the key.
+
+**Pick.** A small relay that holds one CoinGecko connection and passes prices (never the key) to open browsers. The platform has nothing that keeps a connection open today, so this is either a platform addition or a tiny separate worker. I would raise it as a platform gap and build the worker only if you say so.
+
+**Until then.** The backend fetches on demand (10 second cache) and the screen refreshes every few seconds. Trades are never priced from the stream either way. They use decision 2.
+
+## Decision 8: how real money is shaped onchain (named now, built last)
+
+**Pick.**
+- A paper order is stored in the real trade's own units: for a perp, the Phoenix market address, side and lot count. For a swap, the two coin addresses, the exact amount in and the least acceptable amount out. Going real means sending that same order to the chain instead of the paper fill.
+- Each funded bot gets its own onchain account holding its house money, so one bot cannot touch another's.
+- The app's rules decide who may trade, which markets, and how big. The 5% stop is enforced by our backend closing the account, and the hard ceiling on our loss is the money in that bot's account.
+
+**Facts that shape it.**
+- This app runs on the simulated network. Real trades need a separate mainnet app, owned by one wallet for good.
+- Each onchain account must be registered with Phoenix first. Their docs say a program-owned account is allowed and name no allowlist. Never run by us.
+- Phoenix charges up to 0.50 USDC per withdrawal. That is 0.5% of a $100 funded I account.
+- The platform docs say swaps and perps both accept a per-bot account. Never run by us.
+
+Nothing here is built or funded until you say so. The first step would be one tiny live trade.
+
+## Decision 9: outside hosts
+
+The backend may only call CoinGecko today. Steps 1 and 4 add `perp-api.phoenix.trade` and `api.jup.ag` to that list.
+
+## Not in these steps
+
+Prediction markets (Jupiter publishes yes and no prices, so paper trading them is possible later), buy-ins and challenges, the AI funding review, payouts, bots we run, your own account.
