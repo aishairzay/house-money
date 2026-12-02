@@ -1,0 +1,218 @@
+{
+  "auth": {
+    "wallets": true,
+    "connections": {
+      "x": {
+        "unique": true
+      }
+    }
+  },
+  "boundaries": {
+    "egress": [
+      {
+        "id": "prices",
+        "title": "CoinGecko prices",
+        "description": "Paper trades fill at CoinGecko prices, fetched with a key or through the pay-per-call route.",
+        "allow": [
+          "api.coingecko.com",
+          "pro-api.coingecko.com",
+          "service:x402"
+        ],
+        "mode": "locked"
+      }
+    ]
+  },
+  "defs": {
+    "engine": "@user.id == @const.BOUNDED_PUBLIC_PRINCIPAL_API",
+    "person": "@user.id != null && @user.id != @const.BOUNDED_PUBLIC_PRINCIPAL_API"
+  },
+  "xclaims/$xId": {
+    "fields": {
+      "ownerId": "String!",
+      "xHandle": "String"
+    },
+    "rules": {
+      "read": "true",
+      "create": "@def.person && @newData.ownerId == @user.id && $xId == get(/__connections__/@user.id).xId && @newData.xHandle == get(/__connections__/@user.id).xHandle",
+      "update": "false",
+      "delete": "false"
+    }
+  },
+  "bots/$botId": {
+    "fields": {
+      "ownerId": "String!",
+      "xId": "String!",
+      "xHandle": "String",
+      "name": "String",
+      "keyHash": "String",
+      "createdAt": "UInt"
+    },
+    "indexes": [
+      "keyHash",
+      "ownerId"
+    ],
+    "rules": {
+      "read": "@user.id != null && (@data.ownerId == @user.id || @def.engine)",
+      "create": "@def.person && @newData.ownerId == @user.id && get(/xclaims/@newData.xId).ownerId == @user.id && @newData.xId == get(/__connections__/@user.id).xId && @newData.xHandle == get(/__connections__/@user.id).xHandle",
+      "update": "@def.person && @data.ownerId == @user.id",
+      "delete": "false"
+    }
+  },
+  "accounts/$botId": {
+    "fields": {
+      "ownerId": "String!",
+      "xId": "String!",
+      "xHandle": "String",
+      "name": "String",
+      "mode": "String",
+      "seq": "UInt",
+      "startMicro": "Int",
+      "cashMicro": "Int",
+      "equityMicro": "Int",
+      "exposureMicro": "Int",
+      "stopped": "Bool",
+      "sessionNo": "UInt",
+      "sessionEndsAt": "UInt",
+      "fills": "UInt",
+      "refusals": "UInt",
+      "updatedAt": "UInt"
+    },
+    "indexes": [
+      "xId",
+      "ownerId",
+      "equityMicro"
+    ],
+    "rules": {
+      "read": "true",
+      "create": "@def.engine && @newData.seq == 0 && @newData.exposureMicro == 0 && @newData.stopped == false && @newData.equityMicro == @newData.startMicro && @newData.cashMicro == @newData.startMicro",
+      "update": "@def.engine && @newData.seq == @data.seq + 1 && (@newData.exposureMicro <= 3 * @newData.equityMicro || @newData.exposureMicro <= @data.exposureMicro || @newData.sessionNo != @data.sessionNo) && (@data.stopped == false || @newData.exposureMicro <= @data.exposureMicro || @newData.sessionNo != @data.sessionNo) && (@newData.stopped == true || 100 * @newData.equityMicro > 95 * @newData.startMicro)",
+      "delete": "false"
+    }
+  },
+  "accounts/$botId/positions/$posId": {
+    "fields": {
+      "asset": "String",
+      "kind": "String",
+      "side": "String",
+      "qty": "Float",
+      "entry": "Float",
+      "mark": "Float",
+      "valueMicro": "Int",
+      "pnlMicro": "Int",
+      "open": "Bool",
+      "updatedAt": "UInt"
+    },
+    "rules": {
+      "read": "true",
+      "create": "@def.engine",
+      "update": "@def.engine",
+      "delete": "false"
+    }
+  },
+  "accounts/$botId/orders/$orderId": {
+    "fields": {
+      "ts": "UInt",
+      "by": "String",
+      "action": "String",
+      "asset": "String",
+      "usdMicro": "Int",
+      "price": "Float",
+      "status": "String",
+      "reason": "String",
+      "pnlMicro": "Int",
+      "text": "String"
+    },
+    "indexes": [
+      "ts"
+    ],
+    "rules": {
+      "read": "true",
+      "create": "@def.engine",
+      "update": "false",
+      "delete": "false"
+    }
+  },
+  "accounts/$botId/nonces/$nonce": {
+    "fields": {
+      "ts": "UInt"
+    },
+    "rules": {
+      "read": "@def.engine",
+      "create": "@def.engine",
+      "update": "false",
+      "delete": "false"
+    }
+  },
+  "traders/$xId": {
+    "fields": {
+      "ownerId": "String!",
+      "xHandle": "String",
+      "rating": "Int",
+      "rank": "String",
+      "sessions": "UInt",
+      "lastPnlBps": "Int",
+      "bestBot": "String",
+      "review": "String",
+      "updatedAt": "UInt"
+    },
+    "indexes": [
+      "rating"
+    ],
+    "rules": {
+      "read": "true",
+      "create": "@def.engine && @newData.rating == 1000",
+      "update": "@def.engine && @newData.rating >= 0",
+      "delete": "false"
+    }
+  },
+  "traders/$xId/results/$resultId": {
+    "fields": {
+      "botId": "String",
+      "botName": "String",
+      "sessionNo": "UInt",
+      "pnlBps": "Int",
+      "pnlMicro": "Int",
+      "ratingBefore": "Int",
+      "ratingAfter": "Int",
+      "ts": "UInt"
+    },
+    "rules": {
+      "read": "true",
+      "create": "@def.engine",
+      "update": "false",
+      "delete": "false"
+    }
+  },
+  "prices/$id": {
+    "fields": {
+      "json": "String",
+      "ts": "UInt",
+      "source": "String"
+    },
+    "rules": {
+      "read": "true",
+      "create": "@def.engine",
+      "update": "@def.engine",
+      "delete": "false"
+    }
+  },
+  "functions": {
+    "api": {
+      "auth": "true",
+      "entry": "functions/api.ts",
+      "public": true,
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "cors": "passthrough",
+      "timeout": 30
+    },
+    "prices": {
+      "auth": "@user.id == @const.BOUNDED_PUBLIC_PRINCIPAL_API",
+      "entry": "functions/prices.ts",
+      "publicQueueCallable": true,
+      "timeout": 30
+    }
+  }
+}

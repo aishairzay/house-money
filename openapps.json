@@ -1,0 +1,17 @@
+{
+  "$schema": "https://bounded.sh/schemas/bounded.schema.json",
+  "appId": "66083f57734a8e03028f0c5b",
+  "name": "Funded Bots",
+  "environment": "production",
+  "protocol": "realtime_offchain",
+  "policy": "policy.json",
+  "sourcePush": true,
+  "account": {
+    "keySource": "web",
+    "loginHint": "amit@poof.new"
+  },
+  "build": {
+    "command": "npm run build",
+    "output": "dist"
+  }
+}

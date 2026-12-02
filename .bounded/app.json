@@ -1,0 +1,11 @@
+{
+  "appId": "66083f57734a8e03028f0c5b",
+  "name": "Funded Bots",
+  "env": "production",
+  "protocol": "realtime_offchain",
+  "sitePrivate": true,
+  "owner": "bFgs7BBKz7nb75gsNVaKCnL8ZWTgfOir",
+  "ownerKeySource": "web (Bounded Auth)",
+  "linkedAccount": "amit@poof.new",
+  "createdAt": "2026-12-02T07:16:10Z"
+}

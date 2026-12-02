@@ -1,0 +1,149 @@
+{
+  "version": "1",
+  "name": "the account cannot go over 3 times its size, and stops at 5 percent down",
+  "actors": {
+    "Engine": "engine"
+  },
+  "constants": {
+    "BOUNDED_PUBLIC_PRINCIPAL_API": "engine"
+  },
+  "steps": [
+    {
+      "op": "as",
+      "who": "Engine"
+    },
+    {
+      "op": "set",
+      "path": "accounts/a1",
+      "data": {
+        "ownerId": "u",
+        "xId": "111",
+        "xHandle": "xavi",
+        "name": "bot",
+        "mode": "play",
+        "seq": 0,
+        "startMicro": 1000000000,
+        "cashMicro": 1000000000,
+        "equityMicro": 1000000000,
+        "exposureMicro": 500000000,
+        "stopped": false,
+        "sessionNo": 0,
+        "sessionEndsAt": 0,
+        "fills": 0,
+        "refusals": 0,
+        "updatedAt": 1
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "accounts/a1",
+      "data": {
+        "ownerId": "u",
+        "xId": "111",
+        "xHandle": "xavi",
+        "name": "bot",
+        "mode": "play",
+        "seq": 0,
+        "startMicro": 1000000000,
+        "cashMicro": 1000000000,
+        "equityMicro": 1000000000,
+        "exposureMicro": 0,
+        "stopped": false,
+        "sessionNo": 0,
+        "sessionEndsAt": 0,
+        "fills": 0,
+        "refusals": 0,
+        "updatedAt": 1
+      }
+    },
+    {
+      "op": "set",
+      "path": "accounts/a1",
+      "data": {
+        "seq": 1,
+        "exposureMicro": 2900000000,
+        "equityMicro": 999000000,
+        "cashMicro": 999000000
+      }
+    },
+    {
+      "op": "set",
+      "path": "accounts/a1",
+      "data": {
+        "seq": 2,
+        "exposureMicro": 3600000000,
+        "equityMicro": 999000000
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "accounts/a1",
+      "data": {
+        "seq": 1,
+        "exposureMicro": 100000000
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "accounts/a1",
+      "data": {
+        "seq": 2,
+        "exposureMicro": 2000000000,
+        "equityMicro": 940000000
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "accounts/a1",
+      "data": {
+        "seq": 2,
+        "exposureMicro": 2000000000,
+        "equityMicro": 940000000,
+        "stopped": true
+      }
+    },
+    {
+      "op": "set",
+      "path": "accounts/a1",
+      "data": {
+        "seq": 3,
+        "exposureMicro": 2500000000,
+        "equityMicro": 940000000,
+        "stopped": true
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "accounts/a1",
+      "data": {
+        "seq": 3,
+        "exposureMicro": 0,
+        "equityMicro": 938000000,
+        "cashMicro": 938000000,
+        "stopped": true
+      }
+    },
+    {
+      "op": "set",
+      "path": "accounts/a1",
+      "data": {
+        "seq": 4,
+        "exposureMicro": 0,
+        "equityMicro": 1000000000,
+        "cashMicro": 1000000000,
+        "startMicro": 1000000000,
+        "stopped": false,
+        "sessionNo": 1
+      }
+    },
+    {
+      "op": "expect",
+      "expr": "get(/accounts/a1).stopped == false"
+    }
+  ]
+}

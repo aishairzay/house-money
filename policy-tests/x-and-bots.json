@@ -1,0 +1,220 @@
+{
+  "version": "1",
+  "name": "one x per account, bots need a linked x, only the engine writes accounts",
+  "actors": {
+    "Xavi": {
+      "id": "xavi",
+      "x": {
+        "id": "111",
+        "handle": "xavi"
+      }
+    },
+    "Mallory": {
+      "id": "mallory",
+      "x": {
+        "id": "222",
+        "handle": "mallory"
+      }
+    },
+    "Nox": {
+      "id": "nox"
+    },
+    "Engine": "engine"
+  },
+  "constants": {
+    "BOUNDED_PUBLIC_PRINCIPAL_API": "engine"
+  },
+  "steps": [
+    {
+      "op": "as",
+      "who": "Nox"
+    },
+    {
+      "op": "set",
+      "path": "xclaims/111",
+      "data": {
+        "ownerId": "$Nox",
+        "xHandle": "xavi"
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "as",
+      "who": "Mallory"
+    },
+    {
+      "op": "set",
+      "path": "xclaims/111",
+      "data": {
+        "ownerId": "$Mallory",
+        "xHandle": "xavi"
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "as",
+      "who": "Xavi"
+    },
+    {
+      "op": "set",
+      "path": "xclaims/111",
+      "data": {
+        "ownerId": "$Xavi",
+        "xHandle": "xavi"
+      }
+    },
+    {
+      "op": "set",
+      "path": "xclaims/111",
+      "data": {
+        "ownerId": "$Xavi",
+        "xHandle": "other"
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "bots/b1",
+      "data": {
+        "ownerId": "$Xavi",
+        "xId": "111",
+        "xHandle": "xavi",
+        "name": "night_owl",
+        "keyHash": "abc",
+        "createdAt": 1
+      }
+    },
+    {
+      "op": "set",
+      "path": "bots/b2",
+      "data": {
+        "ownerId": "$Xavi",
+        "xId": "111",
+        "xHandle": "xavi",
+        "name": "scalper",
+        "keyHash": "def",
+        "createdAt": 2
+      }
+    },
+    {
+      "op": "set",
+      "path": "accounts/b1",
+      "data": {
+        "ownerId": "$Xavi",
+        "xId": "111",
+        "xHandle": "xavi",
+        "name": "bot",
+        "mode": "play",
+        "seq": 0,
+        "startMicro": 1000000000,
+        "cashMicro": 1000000000,
+        "equityMicro": 1000000000,
+        "exposureMicro": 0,
+        "stopped": false,
+        "sessionNo": 0,
+        "sessionEndsAt": 0,
+        "fills": 0,
+        "refusals": 0,
+        "updatedAt": 1
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "traders/111",
+      "data": {
+        "ownerId": "$Xavi",
+        "xHandle": "xavi",
+        "rating": 1000,
+        "rank": "free I",
+        "sessions": 0,
+        "lastPnlBps": 0,
+        "bestBot": "",
+        "review": "",
+        "updatedAt": 1
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "as",
+      "who": "Mallory"
+    },
+    {
+      "op": "set",
+      "path": "bots/b3",
+      "data": {
+        "ownerId": "$Mallory",
+        "xId": "111",
+        "xHandle": "xavi",
+        "name": "thief",
+        "keyHash": "ghi",
+        "createdAt": 3
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "bots/b1",
+      "data": {
+        "name": "hijack"
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "as",
+      "who": "Nox"
+    },
+    {
+      "op": "set",
+      "path": "bots/b4",
+      "data": {
+        "ownerId": "$Nox",
+        "xId": "111",
+        "xHandle": "xavi",
+        "name": "nox",
+        "keyHash": "jkl",
+        "createdAt": 4
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "as",
+      "who": "Engine"
+    },
+    {
+      "op": "set",
+      "path": "traders/111",
+      "data": {
+        "ownerId": "xavi",
+        "xHandle": "xavi",
+        "rating": 5000,
+        "rank": "free I",
+        "sessions": 0,
+        "lastPnlBps": 0,
+        "bestBot": "",
+        "review": "",
+        "updatedAt": 1
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "traders/111",
+      "data": {
+        "ownerId": "xavi",
+        "xHandle": "xavi",
+        "rating": 1000,
+        "rank": "free I",
+        "sessions": 0,
+        "lastPnlBps": 0,
+        "bestBot": "",
+        "review": "",
+        "updatedAt": 1
+      }
+    },
+    {
+      "op": "expect",
+      "expr": "get(/bots/b2).ownerId == 'xavi'"
+    }
+  ]
+}
