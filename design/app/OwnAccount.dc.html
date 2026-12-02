@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>house money: your own</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@300;500&family=DM+Mono:wght@400&display=swap">
+<style>
+body{margin:0}
+a{color:#1E1B22}a:hover{color:#1E1B22}
+</style>
+</helmet>
+<div style="min-height: 1100px; box-sizing: border-box; background: #F3F0EA; color: #1E1B22; font-family: 'Funnel Display', system-ui, sans-serif; font-weight: 300; font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums">
+<div style="max-width: 1200px; margin: 0 auto; padding: 0 24px">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; min-height: 96px">
+<a href="SpotFull.dc.html" style="margin-right: auto; min-height: 44px; display: flex; align-items: center; color: #1E1B22; font-size: 16px; font-weight: 500; letter-spacing: -0.01em; text-decoration: none">house money</a>
+<a href="Dashboard.dc.html" aria-current="page" style="font-size: 13px; color: #1E1B22; text-decoration: none; min-height: 44px; display: flex; align-items: center; box-shadow: inset 0 -1px 0 #1E1B22">dashboard</a>
+<a href="Bots.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">bots</a>
+<a href="Ranks.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">ranks</a>
+<a href="Board.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">leaderboard</a>
+<span style="margin-left: 12px; display: inline-flex; align-items: center; gap: 10px; min-height: 44px"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: #DCD6CB; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">IV</span><span style="font-size: 13px">free IV</span><span style="margin-left: 6px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px">@mossback</span></span>
+</header>
+
+<nav aria-label="Accounts" style="margin-top: 32px; display: flex; flex-wrap: wrap; gap: 0 32px; border-bottom: 1px solid #D9D3C9">
+<a href="Dashboard.dc.html" style="min-height: 44px; display: flex; align-items: center; font-size: 15px; color: #67636B; text-decoration: none">ranked</a>
+<a href="Dashboard.dc.html" style="min-height: 44px; display: flex; align-items: center; font-size: 15px; color: #67636B; text-decoration: none">for fun</a>
+<a href="OwnAccount.dc.html" aria-current="page" style="min-height: 44px; display: flex; align-items: center; font-size: 15px; font-weight: 500; color: #1E1B22; text-decoration: none; box-shadow: inset 0 -1px 0 #1E1B22">your own</a>
+</nav>
+
+<section aria-label="Your own account" style="padding-top: 72px; display: flex; flex-wrap: wrap; gap: 24px 48px">
+<div style="flex: 0 0 240px; min-width: 0; font-size: 14px; font-weight: 500">your own</div>
+<div style="flex: 1 1 560px; min-width: 0">
+<div style="font-size: 60px; font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">$1,840.22</div>
+<div style="margin-top: 8px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">usdc · your money · wallet 7xKp…3fQa</div>
+<p style="margin: 28px 0 0; max-width: 620px; font-size: clamp(19px, 2vw, 24px); line-height: 1.35; letter-spacing: -0.01em">separate from ranked. no rules from us, we take nothing, and it never counts toward your rank.</p>
+<div style="margin-top: 32px; display: flex; flex-wrap: wrap; gap: 12px">
+<button type="button" onClick="{{ openDeposit }}" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; background: #1E1B22; color: #F3F0EA; border: 0; border-radius: 0; font: 500 14px 'Funnel Display', system-ui, sans-serif; cursor: pointer">deposit</button>
+<button type="button" onClick="{{ openWithdraw }}" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; background: transparent; color: #1E1B22; border: 1px solid #1E1B22; box-sizing: border-box; border-radius: 0; font: 500 14px 'Funnel Display', system-ui, sans-serif; cursor: pointer">withdraw</button>
+</div>
+<div aria-live="polite">
+<sc-if value="{{showDeposit}}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: 24px; max-width: 620px; padding-top: 18px; border-top: 1px solid #1E1B22">
+<label for="dep" style="display: block; font-size: 14px; font-weight: 500">deposit from your solana wallet</label>
+<div style="margin-top: 12px; display: flex; flex-wrap: wrap; gap: 12px">
+<input id="dep" type="text" inputmode="decimal" placeholder="$0.00" style="flex: 1 1 200px; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 0 14px; border: 1px solid #D9D3C9; border-radius: 0; background: transparent; color: #1E1B22; font: 400 13px 'DM Mono', ui-monospace, monospace">
+<button type="button" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; background: #1E1B22; color: #F3F0EA; border: 0; border-radius: 0; font: 500 14px 'Funnel Display', system-ui, sans-serif; cursor: pointer">deposit</button>
+</div>
+<div style="margin-top: 8px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">usdc from 7xKp…3fQa. your wallet signs it.</div>
+</div>
+</sc-if>
+<sc-if value="{{showWithdraw}}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: 24px; max-width: 620px; padding-top: 18px; border-top: 1px solid #1E1B22">
+<label for="wd" style="display: block; font-size: 14px; font-weight: 500">withdraw to your solana wallet</label>
+<div style="margin-top: 12px; display: flex; flex-wrap: wrap; gap: 12px">
+<input id="wd" type="text" inputmode="decimal" placeholder="up to $1,840.22" style="flex: 1 1 200px; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 0 14px; border: 1px solid #D9D3C9; border-radius: 0; background: transparent; color: #1E1B22; font: 400 13px 'DM Mono', ui-monospace, monospace">
+<button type="button" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; background: #1E1B22; color: #F3F0EA; border: 0; border-radius: 0; font: 500 14px 'Funnel Display', system-ui, sans-serif; cursor: pointer">withdraw</button>
+</div>
+<div style="margin-top: 8px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">usdc to 7xKp…3fQa. no fee from us.</div>
+</div>
+</sc-if>
+</div>
+</div>
+</section>
+
+<section aria-label="Bot" style="margin-top: 104px; display: flex; flex-wrap: wrap; gap: 24px 48px">
+<h2 style="flex: 0 0 240px; min-width: 0; margin: 0; font-size: 14px; font-weight: 500"><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px">01</span>bot</h2>
+<div aria-live="polite" style="flex: 1 1 560px; min-width: 0; padding-top: 18px; border-top: 1px solid #D9D3C9">
+<sc-if value="{{noBot}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px">
+<p style="margin: 0; font-size: clamp(19px, 2vw, 24px); letter-spacing: -0.01em">no bot on this account yet.</p>
+<button type="button" onClick="{{ openPick }}" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; background: transparent; color: #1E1B22; border: 1px solid #1E1B22; box-sizing: border-box; border-radius: 0; font: 500 14px 'Funnel Display', system-ui, sans-serif; cursor: pointer">assign a bot</button>
+</div>
+</sc-if>
+<sc-if value="{{picking}}" hint-placeholder-val="{{ false }}">
+<div style="border-bottom: 1px solid #D9D3C9">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 14px 0">
+<span style="flex: 1 1 260px; min-width: 0"><span style="font-size: 18px; letter-spacing: -0.01em">scalper-2</span><span style="margin-left: 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">run here · for fun now · paused</span></span>
+<button type="button" onClick="{{ assignScalper }}" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; background: #1E1B22; color: #F3F0EA; border: 0; border-radius: 0; font: 500 14px 'Funnel Display', system-ui, sans-serif; cursor: pointer">assign</button>
+</div>
+</div>
+<div style="margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 13px; color: #67636B">
+<span>night-owl plays ranked, so it stays there.</span>
+<a href="ChooseAI.dc.html" style="color: #1E1B22">add a bot</a>
+</div>
+</sc-if>
+<sc-if value="{{hasBot}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px">
+<p style="margin: 0; font-size: clamp(19px, 2vw, 24px); letter-spacing: -0.01em"><a href="BotPage.dc.html" style="color: #1E1B22; text-decoration: none; box-shadow: inset 0 -1px 0 #1E1B22">scalper-2</a> is on this account.</p>
+<button type="button" onClick="{{ unassign }}" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; background: transparent; color: #1E1B22; border: 1px solid #1E1B22; box-sizing: border-box; border-radius: 0; font: 500 14px 'Funnel Display', system-ui, sans-serif; cursor: pointer">take it off</button>
+</div>
+<div style="margin-top: 8px; font-size: 13px; color: #67636B">it uses your money here. start it from its page.</div>
+</sc-if>
+</div>
+</section>
+
+<section aria-label="Open positions" style="margin-top: 104px; display: flex; flex-wrap: wrap; gap: 24px 48px">
+<h2 style="flex: 0 0 240px; min-width: 0; margin: 0; font-size: 14px; font-weight: 500"><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px">02</span>open positions</h2>
+<p style="flex: 1 1 560px; min-width: 0; margin: 0; padding-top: 18px; border-top: 1px solid #D9D3C9; color: #67636B">nothing open.</p>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { panel: '', bot: 'none' }; }
+renderVals() {
+const s = this.state;
+return {
+showDeposit: s.panel === 'deposit',
+showWithdraw: s.panel === 'withdraw',
+openDeposit: () => this.setState({ panel: s.panel === 'deposit' ? '' : 'deposit' }),
+openWithdraw: () => this.setState({ panel: s.panel === 'withdraw' ? '' : 'withdraw' }),
+noBot: s.bot === 'none',
+picking: s.bot === 'picking',
+hasBot: s.bot === 'scalper',
+openPick: () => this.setState({ bot: 'picking' }),
+assignScalper: () => this.setState({ bot: 'scalper' }),
+unassign: () => this.setState({ bot: 'none' })
+};
+}
+}
+</script>
+</body>
+</html>

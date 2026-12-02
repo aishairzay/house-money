@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>house money: funded</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@300;500&family=DM+Mono:wght@400&display=swap">
+<style>
+body{margin:0}
+a{color:#1E1B22}a:hover{color:#1E1B22}
+</style>
+</helmet>
+<div style="min-height: 1600px; box-sizing: border-box; background: #F3F0EA; color: #1E1B22; font-family: 'Funnel Display', system-ui, sans-serif; font-weight: 300; font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums">
+<div style="max-width: 1200px; margin: 0 auto; padding: 0 24px 80px">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; min-height: 96px">
+<a href="SpotFull.dc.html" style="margin-right: 12px; min-height: 44px; display: flex; align-items: center; color: #1E1B22; font-size: 16px; font-weight: 500; letter-spacing: -0.01em; text-decoration: none">house money</a>
+<a href="Dashboard.dc.html" style="font-size: 13px; color: #1E1B22; text-decoration: none; min-height: 44px; display: flex; align-items: center; box-shadow: inset 0 -1px 0 #1E1B22">dashboard</a>
+<a href="Bots.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">bots</a>
+<a href="Ranks.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">ranks</a>
+<a href="Board.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">leaderboard</a>
+<span style="margin-left: auto; display: inline-flex; align-items: center; gap: 18px; min-height: 44px">
+<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 13px"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px solid rgba(30, 27, 34, 0.28); background: linear-gradient(128deg, #F7B79A 0%, #A8CBEC 100%); font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">III</span>funded III</span>
+<span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px">@mossback</span>
+</span>
+</header>
+
+<section aria-label="Funded account" style="padding-top: 56px">
+<div style="display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px solid rgba(30, 27, 34, 0.28); background: linear-gradient(128deg, #F7B79A 0%, #A8CBEC 100%); font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px; font-weight: 400">III</span>funded III · $5,000 of house money</div>
+<div aria-hidden="true" style="margin-top: 24px; height: 6px; background: linear-gradient(128deg, #F7B79A 0%, #A8CBEC 100%)"></div>
+<div style="margin-top: 32px; display: flex; flex-wrap: wrap; gap: 40px 64px">
+<div style="flex: 1 1 400px; min-width: 0">
+<div style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">account</div>
+<div style="margin-top: 4px; font-size: 60px; font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">$5,410.00</div>
+<div style="margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px"><span style="color: #2F6B4F">+$410.00 · +8.2%</span><span style="display: inline-flex; align-items: center; gap: 6px; color: #67636B"><img src="/_blob/00e08c15bfbb3c79b188f5f56507b5d5" alt="" style="width: 14px; height: 14px">phoenix</span><span style="display: inline-flex; align-items: center; gap: 6px; color: #67636B"><img src="/_blob/e576a0570d5dc7f4c7b5fc4a3bcc7295" alt="" style="width: 14px; height: 14px">jupiter</span></div>
+</div>
+<div style="flex: 1 1 400px; min-width: 0" aria-live="polite">
+<div style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">your 80%, available to withdraw</div>
+<sc-if value="{{unpaid}}" hint-placeholder-val="{{ true }}">
+<div style="margin-top: 4px; font-size: 60px; font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">$328.00</div>
+<div style="margin-top: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px">
+<button type="button" onClick="{{ withdraw }}" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; border: 0; border-radius: 0; background: #1E1B22; color: #F3F0EA; font: 500 14px 'Funnel Display', system-ui, sans-serif; cursor: pointer">withdraw $328.00</button>
+<span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">to your solana wallet 7xKp…3fQa, any time</span>
+</div>
+<div style="margin-top: 16px; font-size: 13px; color: #67636B">paid out so far $1,204.50</div>
+</sc-if>
+<sc-if value="{{paid}}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: 4px; font-size: 60px; font-weight: 300; line-height: 1.05; letter-spacing: -0.03em; color: #67636B">$328.00</div>
+<div role="status" style="margin-top: 20px; min-height: 44px; display: flex; align-items: center; font-size: 17px">sent. $328.00 to your solana wallet 7xKp…3fQa.</div>
+</sc-if>
+</div>
+</div>
+</section>
+
+<section aria-label="The split" style="margin-top: 112px; display: flex; flex-wrap: wrap; gap: 24px 48px">
+<h2 style="flex: 0 0 240px; min-width: 0; margin: 0; font-size: 14px; font-weight: 500"><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px">01</span>the split</h2>
+<div style="flex: 1 1 560px; min-width: 0">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 16px; font-size: 17px">profit<span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #2F6B4F">$410.00</span></div>
+<div aria-hidden="true" style="margin-top: 12px; display: flex; height: 28px">
+<div style="flex: 80 1 0; background: #1E1B22"></div>
+<div style="flex: 20 1 0; box-sizing: border-box; background: #E8E3DA; border: 1px solid #D9D3C9; border-left: 0"></div>
+</div>
+<div style="margin-top: 12px; display: flex; gap: 16px">
+<div style="flex: 80 1 0; min-width: 0"><div style="font-size: 17px">yours <span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">$328.00</span></div><div style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">80%</div></div>
+<div style="flex: 20 1 0; min-width: 0; text-align: right"><div style="font-size: 17px; color: #67636B">ours <span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">$82.00</span></div><div style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">20%</div></div>
+</div>
+</div>
+</section>
+
+<section aria-label="The stop" style="margin-top: 96px; display: flex; flex-wrap: wrap; gap: 24px 48px">
+<h2 style="flex: 0 0 240px; min-width: 0; margin: 0; font-size: 14px; font-weight: 500"><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px">02</span>the stop</h2>
+<div style="flex: 1 1 560px; min-width: 0">
+<div style="font-size: clamp(30px, 3.2vw, 44px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">$660.00 <span style="font-size: 17px; letter-spacing: 0; color: #67636B">above the stop</span></div>
+<div role="img" aria-label="the account at $5,410.00, $660.00 above the stop at $4,750.00" style="margin-top: 28px; position: relative; height: 12px; box-sizing: border-box; background: #E8E3DA; border: 1px solid #D9D3C9">
+<div aria-hidden="true" style="position: absolute; left: 0; top: 0; bottom: 0; width: 88%; background: linear-gradient(128deg, #F7B79A 0%, #A8CBEC 100%)"></div>
+<div aria-hidden="true" style="position: absolute; left: 33.3%; top: -6px; height: 22px; border-left: 1px solid #67636B"></div>
+<div aria-hidden="true" style="position: absolute; left: calc(88% - 1px); top: -8px; width: 3px; height: 26px; background: #1E1B22"></div>
+</div>
+<div style="margin-top: 10px; position: relative; height: 18px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">
+<span style="position: absolute; left: 0">stop <span style="color: #A8402D">$4,750.00</span></span>
+<span style="position: absolute; left: 33.3%; transform: translateX(-50%)">$5,000.00</span>
+<span style="position: absolute; left: 88%; transform: translateX(-50%); color: #1E1B22">$5,410.00</span>
+</div>
+<p style="margin: 20px 0 0; font-size: 13px; color: #67636B">the account stops itself at 5% down. no position over 3 times the account, $15,000. the loss is ours.</p>
+</div>
+</section>
+
+<section aria-label="Next rank" style="margin-top: 96px; display: flex; flex-wrap: wrap; gap: 24px 48px">
+<h2 style="flex: 0 0 240px; min-width: 0; margin: 0; font-size: 14px; font-weight: 500"><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px">03</span>next rank</h2>
+<div style="flex: 1 1 560px; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 24px 40px">
+<div style="flex: 1 1 320px; min-width: 0">
+<div style="display: flex; align-items: center; gap: 16px">
+<div aria-hidden="true" style="display: flex; gap: 6px"><span style="width: 28px; height: 28px; box-sizing: border-box; border: 1px solid rgba(30, 27, 34, 0.28); background: linear-gradient(128deg, #F7B79A 0%, #A8CBEC 100%)"></span><span style="width: 28px; height: 28px; box-sizing: border-box; border: 1px solid #D9D3C9"></span><span style="width: 28px; height: 28px; box-sizing: border-box; border: 1px solid #D9D3C9"></span></div>
+<span style="font-size: 17px">wins at this rank: 1 of 3</span>
+</div>
+<p style="margin: 14px 0 0; color: #67636B">two more winning sessions and the funded IV challenge, $25,000, is free. or buy a try for $1,499.</p>
+</div>
+<a href="Ranks.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; background: transparent; color: #1E1B22; border: 1px solid #1E1B22; box-sizing: border-box; font-size: 14px; font-weight: 500; text-decoration: none">all ranks</a>
+</div>
+</section>
+
+<section aria-label="Payouts" style="margin-top: 96px; display: flex; flex-wrap: wrap; gap: 24px 48px">
+<h2 style="flex: 0 0 240px; min-width: 0; margin: 0; font-size: 14px; font-weight: 500"><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px">04</span>payouts</h2>
+<div style="flex: 1 1 560px; min-width: 0">
+<table style="width: 100%; border-collapse: collapse; font-size: 15px">
+<thead>
+<tr style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px; color: #67636B; text-align: left">
+<th scope="col" style="padding: 0 12px 12px 0; font-weight: 400">date</th>
+<th scope="col" style="padding: 0 12px 12px; font-weight: 400">to</th>
+<th scope="col" style="padding: 0 0 12px 12px; font-weight: 400; text-align: right">amount</th>
+</tr>
+</thead>
+<tbody>
+<tr style="border-top: 1px solid #1E1B22">
+<td style="padding: 16px 12px 16px 0">nov 28</td>
+<td style="padding: 16px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">7xKp…3fQa</td>
+<td style="padding: 16px 0 16px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">$412.30</td>
+</tr>
+<tr style="border-top: 1px solid #D9D3C9">
+<td style="padding: 16px 12px 16px 0">nov 21</td>
+<td style="padding: 16px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">7xKp…3fQa</td>
+<td style="padding: 16px 0 16px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">$288.00</td>
+</tr>
+<tr style="border-top: 1px solid #D9D3C9">
+<td style="padding: 16px 12px 16px 0">nov 14</td>
+<td style="padding: 16px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">7xKp…3fQa</td>
+<td style="padding: 16px 0 16px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">$504.20</td>
+</tr>
+<tr style="border-top: 1px solid #1E1B22; border-bottom: 1px solid #D9D3C9">
+<td colspan="2" style="padding: 16px 12px 16px 0; font-weight: 500; font-size: 14px">paid out so far</td>
+<td style="padding: 16px 0 16px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">$1,204.50</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1600}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { paid: false }; }
+renderVals() {
+return {
+unpaid: !this.state.paid,
+paid: this.state.paid,
+withdraw: () => this.setState({ paid: true })
+};
+}
+}
+</script>
+</body>
+</html>

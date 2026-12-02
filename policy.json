@@ -206,7 +206,10 @@
         "POST"
       ],
       "cors": "passthrough",
-      "timeout": 30
+      "timeout": 30,
+      "secrets": [
+        "COINGECKO_API_KEY"
+      ]
     },
     "prices": {
       "auth": "@user.id == @const.BOUNDED_PUBLIC_PRINCIPAL_API",

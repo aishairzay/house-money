@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>house money: run one here</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@300;500&family=DM+Mono:wght@400&display=swap">
+<style>
+body{margin:0}
+a{color:#1E1B22}a:hover{color:#1E1B22}
+</style>
+</helmet>
+<div style="min-height: 1800px; box-sizing: border-box; background: #F3F0EA; color: #1E1B22; font-family: 'Funnel Display', system-ui, sans-serif; font-weight: 300; font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums">
+<div style="max-width: 1200px; margin: 0 auto; padding: 0 24px">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; min-height: 96px">
+<a href="SpotFull.dc.html" style="margin-right: auto; min-height: 44px; display: flex; align-items: center; color: #1E1B22; font-size: 16px; font-weight: 500; letter-spacing: -0.01em; text-decoration: none">house money</a>
+<span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">3 of 3</span>
+</header>
+
+<section aria-label="Run one here" style="padding-top: 72px; display: flex; flex-wrap: wrap; gap: 24px 48px">
+<div style="flex: 0 0 240px; min-width: 0"><a href="ChooseAI.dc.html" style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">back</a></div>
+<div style="flex: 1 1 560px; min-width: 0">
+<h1 style="margin: 0; font-size: clamp(30px, 3.2vw, 44px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">run one here</h1>
+<p style="margin: 16px 0 0; max-width: 560px; font-size: 18px">describe how it should trade in plain words and we run it. free at one look an hour.</p>
+</div>
+</section>
+
+<section aria-label="How it should trade" style="margin-top: 96px; display: flex; flex-wrap: wrap; gap: 24px 48px">
+<h2 style="flex: 0 0 240px; min-width: 0; margin: 0; font-size: 14px; font-weight: 500"><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px">01</span><label for="howtotrade">how it should trade</label></h2>
+<div style="flex: 1 1 560px; min-width: 0">
+<textarea id="howtotrade" rows="4" spellcheck="false" style="display: block; box-sizing: border-box; width: 100%; min-height: 168px; padding: 18px 20px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 300 clamp(19px, 1.8vw, 22px)/1.45 'Funnel Display', system-ui, sans-serif; letter-spacing: -0.01em; resize: vertical">quick in and out on SOL perps and meme coins. $400 at most a trade. take profit at 1% up, get out at 0.5% down. nothing held overnight.</textarea>
+<div style="margin-top: 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px">
+<label for="botname" style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">name</label>
+<input id="botname" type="text" value="scalper-2" autocomplete="off" spellcheck="false" style="box-sizing: border-box; width: 100%; max-width: 280px; min-height: 44px; padding: 0 14px; border: 1px solid #D9D3C9; border-radius: 0; background: transparent; color: #1E1B22; font: 300 16px 'Funnel Display', system-ui, sans-serif">
+</div>
+</div>
+</section>
+
+<section aria-label="What it may trade" style="margin-top: 96px; display: flex; flex-wrap: wrap; gap: 24px 48px">
+<h2 style="flex: 0 0 240px; min-width: 0; margin: 0; font-size: 14px; font-weight: 500"><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px">02</span>what it may trade</h2>
+<div role="group" aria-label="markets" style="flex: 1 1 560px; min-width: 0; display: flex; flex-wrap: wrap; gap: 12px">
+<button type="button" aria-pressed="{{memePressed}}" onClick="{{ tMeme }}" style="{{memeSt}}"><span style="display: flex; align-items: center; gap: 10px; font-size: 18px; letter-spacing: -0.01em"><img src="/_blob/e576a0570d5dc7f4c7b5fc4a3bcc7295" alt="" style="width: 20px; height: 20px">memes on solana</span><span style="display: block; margin-top: 4px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">{{memeNote}}</span></button>
+<button type="button" aria-pressed="{{perpPressed}}" onClick="{{ tPerp }}" style="{{perpSt}}"><span style="display: flex; align-items: center; gap: 10px; font-size: 18px; letter-spacing: -0.01em"><img src="/_blob/00e08c15bfbb3c79b188f5f56507b5d5" alt="" style="width: 20px; height: 20px">perps on phoenix</span><span style="display: block; margin-top: 4px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">{{perpNote}}</span></button>
+<button type="button" aria-pressed="{{predPressed}}" onClick="{{ tPred }}" style="{{predSt}}"><span style="display: flex; align-items: center; gap: 10px; font-size: 18px; letter-spacing: -0.01em">prediction markets</span><span style="display: block; margin-top: 4px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">{{predNote}}</span></button>
+</div>
+</section>
+
+<section aria-label="How often it looks" style="margin-top: 96px; display: flex; flex-wrap: wrap; gap: 24px 48px">
+<h2 style="flex: 0 0 240px; min-width: 0; margin: 0; font-size: 14px; font-weight: 500"><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px">03</span>how often it looks</h2>
+<div style="flex: 1 1 560px; min-width: 0">
+<div role="group" aria-label="how often it looks" style="display: flex; flex-wrap: wrap">
+<button type="button" aria-pressed="{{hourPressed}}" onClick="{{ pickHour }}" style="{{hourSt}}"><span style="display: block; font-size: 15px; font-weight: 500">every hour</span><span style="display: block; margin-top: 2px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px">free</span></button>
+<button type="button" aria-pressed="{{quarterPressed}}" onClick="{{ pickQuarter }}" style="{{quarterSt}}"><span style="display: block; font-size: 15px; font-weight: 500">every 15 minutes</span><span style="display: block; margin-top: 2px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px">$5 a month</span></button>
+<button type="button" aria-pressed="{{minutePressed}}" onClick="{{ pickMinute }}" style="{{minuteSt}}"><span style="display: block; font-size: 15px; font-weight: 500">every minute</span><span style="display: block; margin-top: 2px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px">$20 a month</span></button>
+</div>
+<p aria-live="polite" style="margin: 14px 0 0; font-size: 14px; color: #67636B">{{oftenNote}}</p>
+</div>
+</section>
+
+<section aria-label="What it understood" style="margin-top: 96px; display: flex; flex-wrap: wrap; gap: 24px 48px">
+<h2 style="flex: 0 0 240px; min-width: 0; margin: 0; font-size: 14px; font-weight: 500"><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px">04</span>what it understood</h2>
+<dl style="flex: 1 1 560px; min-width: 0; margin: 0; padding: 0; border-bottom: 1px solid #D9D3C9">
+<div style="display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 16px 0; border-top: 1px solid #1E1B22">
+<dt style="flex: 0 0 96px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; padding-top: 3px">trades</dt>
+<dd style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 17px">SOL perps on phoenix, meme coins on jupiter.</dd>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9">
+<dt style="flex: 0 0 96px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; padding-top: 3px">size</dt>
+<dd style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 17px">up to $400 a trade.</dd>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9">
+<dt style="flex: 0 0 96px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; padding-top: 3px">profit</dt>
+<dd style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 17px">sells at 1% up.</dd>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9">
+<dt style="flex: 0 0 96px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; padding-top: 3px">stop</dt>
+<dd style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 17px">gets out at 0.5% down.</dd>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9">
+<dt style="flex: 0 0 96px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; padding-top: 3px">overnight</dt>
+<dd style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 17px">closes everything before midnight.</dd>
+</div>
+</dl>
+</section>
+
+<section aria-label="Start" style="margin-top: 96px; display: flex; flex-wrap: wrap; gap: 24px 48px">
+<div style="flex: 0 0 240px; min-width: 0"></div>
+<div style="flex: 1 1 560px; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px">
+<a href="BotPage.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; background: #1E1B22; color: #F3F0EA; font-size: 14px; font-weight: 500; text-decoration: none">start it</a>
+<span style="font-size: 14px; color: #67636B">starts on for fun, on paper. put it on ranked from its page.</span>
+</div>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1800}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { often: 'quarter', meme: true, perp: true, pred: false }; }
+renderVals() {
+const s = this.state;
+const FONT = 'font-family: \'Funnel Display\', system-ui, sans-serif; font-weight: 300; cursor: pointer; transition: background 0.25s, color 0.25s, border-color 0.25s; ';
+const market = (on) => FONT + 'flex: 1 1 200px; min-width: 0; min-height: 72px; padding: 14px 16px; box-sizing: border-box; border-radius: 0; text-align: left; border: 1px solid ' + (on ? '#1E1B22' : '#D9D3C9') + '; background: ' + (on ? '#1E1B22' : 'transparent') + '; color: ' + (on ? '#F3F0EA' : '#1E1B22');
+const opt = (on, k) => FONT + 'flex: 1 1 160px; min-width: 0; min-height: 64px; padding: 10px 16px; box-sizing: border-box; border-radius: 0; text-align: left; border: 1px solid #1E1B22; ' + (k > 0 ? 'margin-left: -1px; ' : '') + 'background: ' + (on ? '#1E1B22' : 'transparent') + '; color: ' + (on ? '#F3F0EA' : '#1E1B22');
+const notes = {
+  hour: 'it wakes once an hour, looks, acts or waits. free.',
+  quarter: 'it wakes every 15 minutes, looks, acts or waits. $5 a month while you\'re on paper. we cover it once you\'re funded.',
+  minute: 'it wakes every minute, looks, acts or waits. $20 a month while you\'re on paper. we cover it once you\'re funded.'
+};
+const yn = (b) => (b ? 'true' : 'false');
+return {
+memeSt: market(s.meme), perpSt: market(s.perp), predSt: market(s.pred),
+memePressed: yn(s.meme), perpPressed: yn(s.perp), predPressed: yn(s.pred),
+memeNote: s.meme ? 'yes' : 'no', perpNote: s.perp ? 'yes' : 'no', predNote: s.pred ? 'yes' : 'no',
+tMeme: () => this.setState({ meme: !s.meme }),
+tPerp: () => this.setState({ perp: !s.perp }),
+tPred: () => this.setState({ pred: !s.pred }),
+hourSt: opt(s.often === 'hour', 0), quarterSt: opt(s.often === 'quarter', 1), minuteSt: opt(s.often === 'minute', 2),
+hourPressed: yn(s.often === 'hour'), quarterPressed: yn(s.often === 'quarter'), minutePressed: yn(s.often === 'minute'),
+oftenNote: notes[s.often],
+pickHour: () => this.setState({ often: 'hour' }),
+pickQuarter: () => this.setState({ often: 'quarter' }),
+pickMinute: () => this.setState({ often: 'minute' })
+};
+}
+}
+</script>
+</body>
+</html>

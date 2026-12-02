@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>house money: bring your own ai</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@300;500&family=DM+Mono:wght@400&display=swap">
+<style>
+body{margin:0}
+a{color:#1E1B22}a:hover{color:#1E1B22}
+</style>
+</helmet>
+<div style="min-height: 1040px; box-sizing: border-box; background: #F3F0EA; color: #1E1B22; font-family: 'Funnel Display', system-ui, sans-serif; font-weight: 300; font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums">
+<div style="max-width: 1200px; margin: 0 auto; padding: 0 24px">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; min-height: 96px">
+<a href="SpotFull.dc.html" style="margin-right: auto; min-height: 44px; display: flex; align-items: center; color: #1E1B22; font-size: 16px; font-weight: 500; letter-spacing: -0.01em; text-decoration: none">house money</a>
+<span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">3 of 3</span>
+</header>
+
+<main style="display: flex; flex-wrap: wrap; gap: 56px 72px; padding: 96px 0 120px">
+
+<section aria-label="Bring your own ai" style="flex: 1 1 560px; min-width: 0">
+<h1 style="margin: 0; font-size: clamp(30px, 3.2vw, 44px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">bring your own ai</h1>
+
+<div style="margin-top: 56px; font-size: 14px; font-weight: 500">take this prompt to your ai</div>
+<div style="margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 12px 12px 16px; border: 1px solid #1E1B22">
+<span style="flex: 1 1 260px; min-width: 0; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; overflow-wrap: anywhere">read housemoney.example/c/[your-link] and trade my account</span>
+<button type="button" onClick="{{ copyLine }}" style="flex: 0 0 auto; min-width: 84px; min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 500 14px 'Funnel Display', system-ui, sans-serif; cursor: pointer">{{copyLabel}}</button>
+</div>
+
+<div style="margin-top: 48px; font-size: 14px; font-weight: 500">works with</div>
+<ul style="list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">
+<li style="padding: 9px 14px; border: 1px solid #D9D3C9">claude duet</li>
+<li style="padding: 9px 14px; border: 1px solid #D9D3C9">grokbot</li>
+<li style="padding: 9px 14px; border: 1px solid #D9D3C9">dot</li>
+<li style="padding: 9px 14px; border: 1px solid #D9D3C9">muse</li>
+<li style="padding: 9px 14px; border: 1px solid #D9D3C9">hermes</li>
+</ul>
+<p style="margin: 14px 0 0; max-width: 520px; font-size: 13px; color: #67636B">any always-on ai that can read a link and keep running. you run it, so we never bill for ai.</p>
+
+<div aria-live="polite" style="margin-top: 56px; padding-top: 24px; border-top: 1px solid #D9D3C9; min-height: 110px">
+<sc-if value="{{waiting}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px">
+<div style="display: flex; align-items: center; gap: 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px"><span aria-hidden="true" style="{{dotSt}}"></span>waiting for your ai<span style="color: #67636B">{{waitText}}</span></div>
+<button type="button" onClick="{{ connectNow }}" style="min-height: 44px; padding: 0 22px; box-sizing: border-box; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 500 14px 'Funnel Display', system-ui, sans-serif; cursor: pointer">check now</button>
+</div>
+<p style="margin: 12px 0 0; font-size: 13px; color: #67636B">this turns to connected once your ai opens the link.</p>
+</sc-if>
+<sc-if value="{{connected}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px">
+<div style="display: flex; align-items: center; gap: 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px"><span aria-hidden="true" style="display: inline-block; width: 10px; height: 10px; background: #2F6B4F"></span><span style="color: #2F6B4F">connected</span><span>night-owl · @mossback</span></div>
+<a href="Dashboard.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; background: #1E1B22; color: #F3F0EA; font-size: 14px; font-weight: 500; text-decoration: none">open your dashboard</a>
+</div>
+<p style="margin: 12px 0 0; font-size: 13px; color: #67636B">your ai is on paper trading at free I. tell it how to trade in your own terminal.</p>
+</sc-if>
+</div>
+</section>
+
+<section aria-label="Your terminal" style="flex: 1 1 420px; min-width: 0">
+<div style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">your terminal</div>
+<div style="margin-top: 10px; min-height: 380px; box-sizing: border-box; padding: 22px 24px 26px; background: #E8E3DA; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; line-height: 1.75; overflow-wrap: anywhere">
+<div><span aria-hidden="true" style="color: #67636B">› </span>read housemoney.example/c/k7f2q9 and trade my account</div>
+<sc-if value="{{waiting}}" hint-placeholder-val="{{ true }}">
+<div style="margin-top: 14px; color: #67636B">reading housemoney.example/c/k7f2q9</div>
+<div style="margin-top: 14px"><span aria-hidden="true" style="{{cursorSt}}"></span></div>
+</sc-if>
+<sc-if value="{{connected}}" hint-placeholder-val="{{ false }}">
+<div style="margin-top: 14px; color: #67636B">reading housemoney.example/c/k7f2q9</div>
+<div style="margin-top: 14px">connected as @mossback. bot night-owl.</div>
+<div>ranked, free I. paper trading, $1,000.</div>
+<div style="margin-top: 14px">i can</div>
+<div style="padding-left: 16px; color: #67636B">swap memes on jupiter<br>open and close perps on phoenix<br>trade prediction markets</div>
+<div style="margin-top: 14px">limits on this account</div>
+<div style="padding-left: 16px; color: #67636B">it stops itself at 5% down<br>no position over 3 times the account</div>
+<div style="margin-top: 14px">how should i trade?</div>
+<div style="margin-top: 14px"><span aria-hidden="true" style="color: #67636B">› </span><span aria-hidden="true" style="{{cursorSt}}"></span></div>
+</sc-if>
+</div>
+<p style="margin: 12px 0 0; font-size: 13px; color: #67636B">your ai, on your machine. we see only its orders.</p>
+</section>
+
+</main>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1040}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { connected: false, copied: false, t: 0 }; }
+componentDidMount() {
+this.timer = setInterval(() => {
+const t = this.state.t + 1;
+if (t >= 8 && !this.state.connected) this.setState({ t: t, connected: true });
+else this.setState({ t: t });
+}, 1000);
+}
+componentWillUnmount() { clearInterval(this.timer); }
+renderVals() {
+const c = this.state.connected;
+const t = this.state.t;
+const on = t % 2 === 0;
+return {
+waiting: !c,
+connected: c,
+copyLabel: this.state.copied ? 'copied' : 'copy',
+copyLine: () => this.setState({ copied: true }),
+connectNow: () => this.setState({ connected: true }),
+waitText: '0:' + (t < 10 ? '0' + t : String(t)),
+dotSt: 'display: inline-block; width: 10px; height: 10px; box-sizing: border-box; border: 1px solid #1E1B22; background: ' + (on ? '#1E1B22' : 'transparent') + '; transition: background 0.6s',
+cursorSt: 'display: inline-block; width: 8px; height: 16px; vertical-align: -3px; background: #1E1B22; opacity: ' + (on ? 1 : 0) + '; transition: opacity 0.2s'
+};
+}
+}
+</script>
+</body>
+</html>

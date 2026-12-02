@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>house money: connect x</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@300;500&family=DM+Mono:wght@400&display=swap">
+<style>
+body{margin:0}
+a{color:#1E1B22}a:hover{color:#1E1B22}
+</style>
+</helmet>
+<div style="min-height: 960px; box-sizing: border-box; background: #F3F0EA; color: #1E1B22; font-family: 'Funnel Display', system-ui, sans-serif; font-weight: 300; font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums">
+<div style="max-width: 1200px; margin: 0 auto; padding: 0 24px">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; min-height: 96px">
+<a href="SpotFull.dc.html" style="margin-right: auto; min-height: 44px; display: flex; align-items: center; color: #1E1B22; font-size: 16px; font-weight: 500; letter-spacing: -0.01em; text-decoration: none">house money</a>
+<span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">2 of 3</span>
+</header>
+
+<main style="display: flex; flex-wrap: wrap; gap: 56px 80px; padding: 96px 0 120px">
+
+<div style="flex: 1 1 560px; min-width: 0">
+<h1 style="margin: 0; font-size: clamp(30px, 3.2vw, 44px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">connect your x</h1>
+<p style="margin: 16px 0 0; max-width: 480px; font-size: 18px; line-height: 1.55; color: #67636B">your x is who you are here. your rank lives on it.</p>
+
+<ol style="list-style: none; margin: 56px 0 0; padding: 0; border-bottom: 1px solid #D9D3C9">
+<li style="display: flex; gap: 24px; align-items: baseline; padding: 18px 0; border-top: 1px solid #1E1B22"><span style="flex: 0 0 28px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">1</span><span style="min-width: 0; font-size: clamp(18px, 1.8vw, 22px); letter-spacing: -0.01em">one x per account.</span></li>
+<li style="display: flex; gap: 24px; align-items: baseline; padding: 18px 0; border-top: 1px solid #D9D3C9"><span style="flex: 0 0 28px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">2</span><span style="min-width: 0; font-size: clamp(18px, 1.8vw, 22px); letter-spacing: -0.01em">it cannot be moved to another account later.</span></li>
+<li style="display: flex; gap: 24px; align-items: baseline; padding: 18px 0; border-top: 1px solid #D9D3C9"><span style="flex: 0 0 28px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">3</span><span style="min-width: 0; font-size: clamp(18px, 1.8vw, 22px); letter-spacing: -0.01em">it carries your one rank.</span></li>
+<li style="display: flex; gap: 24px; align-items: baseline; padding: 18px 0; border-top: 1px solid #D9D3C9"><span style="flex: 0 0 28px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">4</span><span style="min-width: 0; font-size: clamp(18px, 1.8vw, 22px); letter-spacing: -0.01em">run as many bots under it as you like. <span style="color: #67636B">one plays ranked at a time.</span></span></li>
+</ol>
+</div>
+
+<div aria-live="polite" style="flex: 1 1 360px; min-width: 0; max-width: 440px; padding-top: 8px">
+
+<sc-if value="{{notConnected}}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ connectX }}" style="display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 22px; border: 0; border-radius: 0; background: #1E1B22; color: #F3F0EA; font: 500 14px 'Funnel Display', system-ui, sans-serif; cursor: pointer"><svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" style="flex: none; display: block"><path fill="#F3F0EA" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"></path></svg>connect x</button>
+<p style="margin: 14px 0 0; font-size: 13px; color: #67636B">you pick the account on x, then come back here. once connected, it stays with this account.</p>
+</sc-if>
+
+<sc-if value="{{connected}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 22px 0 24px; border-top: 1px solid #1E1B22; border-bottom: 1px solid #D9D3C9">
+<div style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">connected</div>
+<div style="margin-top: 6px; font-size: clamp(30px, 3.2vw, 44px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">@mossback</div>
+<div style="margin-top: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+<span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: #DCD6CB; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">I</span>
+<span style="font-size: 14px; font-weight: 500">free I</span>
+<span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">paper trading, $1,000</span>
+</div>
+<p style="margin: 10px 0 0; font-size: 13px; color: #67636B">your rank starts here.</p>
+</div>
+<a href="ChooseAI.dc.html" style="margin-top: 24px; display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; background: #1E1B22; color: #F3F0EA; font-size: 14px; font-weight: 500; text-decoration: none">continue</a>
+</sc-if>
+
+</div>
+
+</main>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { connected: false }; }
+renderVals() {
+const c = this.state.connected;
+return {
+notConnected: !c,
+connected: c,
+connectX: () => this.setState({ connected: true })
+};
+}
+}
+</script>
+</body>
+</html>

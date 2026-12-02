@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>house money: scalper-2</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@300;500&family=DM+Mono:wght@400&display=swap">
+<style>
+body{margin:0}
+a{color:#1E1B22}a:hover{color:#1E1B22}
+</style>
+</helmet>
+<div style="min-height: 1700px; box-sizing: border-box; background: #F3F0EA; color: #1E1B22; font-family: 'Funnel Display', system-ui, sans-serif; font-weight: 300; font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums">
+<div style="max-width: 1200px; margin: 0 auto; padding: 0 24px">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; min-height: 96px">
+<a href="SpotFull.dc.html" style="margin-right: auto; min-height: 44px; display: flex; align-items: center; color: #1E1B22; font-size: 16px; font-weight: 500; letter-spacing: -0.01em; text-decoration: none">house money</a>
+<a href="Dashboard.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">dashboard</a>
+<a href="Bots.dc.html" aria-current="page" style="font-size: 13px; color: #1E1B22; text-decoration: none; min-height: 44px; display: flex; align-items: center; box-shadow: inset 0 -1px 0 #1E1B22">bots</a>
+<a href="Ranks.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">ranks</a>
+<a href="Board.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">leaderboard</a>
+<span style="margin-left: 12px; display: inline-flex; align-items: center; gap: 10px; min-height: 44px"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: #DCD6CB; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">IV</span><span style="font-size: 13px">free IV</span><span style="margin-left: 6px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px">@mossback</span></span>
+</header>
+
+<nav aria-label="Breadcrumb" style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B"><a href="Bots.dc.html" style="color: #67636B">bots</a> / <span aria-current="page" style="color: #1E1B22">scalper-2</span></nav>
+
+<section aria-label="scalper-2" style="padding-top: 56px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 32px 48px">
+<div style="flex: 1 1 520px; min-width: 0">
+<h1 style="margin: 0; font-size: clamp(40px, 4.4vw, 60px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">scalper-2</h1>
+<div style="margin-top: 14px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">run here · for fun · looks every 15 minutes · $5 a month while you're on paper, we cover it once you're funded</div>
+</div>
+<div style="flex: 0 1 auto; min-width: 0">
+<div role="group" aria-label="status" style="display: inline-flex">
+<button type="button" aria-pressed="{{pausedPressed}}" onClick="{{ pause }}" style="{{pausedSt}}">paused</button>
+<button type="button" aria-pressed="{{runningPressed}}" onClick="{{ run }}" style="{{runningSt}}">running</button>
+</div>
+<div aria-live="polite" style="margin-top: 10px; min-height: 20px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">
+<sc-if value="{{isPaused}}" hint-placeholder-val="{{ true }}"><span>paused since 08:15. it does nothing until you start it.</span></sc-if>
+<sc-if value="{{isRunning}}" hint-placeholder-val="{{ false }}"><span>next look in <span style="color: #1E1B22">{{next}}</span></span></sc-if>
+</div>
+</div>
+</section>
+
+<section aria-label="Instructions" style="margin-top: 104px; display: flex; flex-wrap: wrap; gap: 24px 48px">
+<h2 style="flex: 0 0 240px; min-width: 0; margin: 0; font-size: 14px; font-weight: 500"><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px">01</span>how it should trade</h2>
+<div style="flex: 1 1 560px; min-width: 0">
+<label for="instr" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">instructions</label>
+<textarea id="instr" rows="4" spellcheck="false" style="display: block; box-sizing: border-box; width: 100%; min-height: 168px; padding: 18px 20px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 300 clamp(19px, 1.8vw, 22px)/1.45 'Funnel Display', system-ui, sans-serif; letter-spacing: -0.01em; resize: vertical">quick in and out on SOL perps and meme coins. $400 at most a trade. take profit at 1% up, get out at 0.5% down. nothing held overnight.</textarea>
+<div style="margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px">
+<button type="button" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; background: transparent; color: #1E1B22; border: 1px solid #1E1B22; box-sizing: border-box; border-radius: 0; font: 500 14px 'Funnel Display', system-ui, sans-serif; cursor: pointer">save</button>
+<span style="font-size: 13px; color: #67636B">changes apply on its next look.</span>
+</div>
+</div>
+</section>
+
+<section aria-label="What it did" style="margin-top: 104px; display: flex; flex-wrap: wrap; gap: 24px 48px">
+<h2 style="flex: 0 0 240px; min-width: 0; margin: 0; font-size: 14px; font-weight: 500"><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px">02</span>what it did</h2>
+<ol style="flex: 1 1 560px; min-width: 0; list-style: none; margin: 0; padding: 0; border-bottom: 1px solid #D9D3C9">
+<li style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 24px; padding: 18px 0; border-top: 1px solid #1E1B22">
+<span style="flex: 0 0 120px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">today 08:15</span>
+<span style="flex: 1 1 320px; min-width: 0; font-size: 17px">you paused it.</span>
+</li>
+<li style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 24px; padding: 18px 0; border-top: 1px solid #D9D3C9">
+<span style="flex: 0 0 120px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">yesterday 22:10</span>
+<span style="flex: 1 1 320px; min-width: 0; font-size: 17px">SOL fell 0.5% from where it bought. closed the long.</span>
+<span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #A8402D">-$2.05</span>
+</li>
+<li style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 24px; padding: 18px 0; border-top: 1px solid #D9D3C9">
+<span style="flex: 0 0 120px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">yesterday 21:55</span>
+<span style="flex: 1 1 320px; min-width: 0; font-size: 17px; display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap"><img src="/_blob/00e08c15bfbb3c79b188f5f56507b5d5" alt="" style="width: 16px; height: 16px">went long SOL perp, $400 at 192.88.</span>
+</li>
+<li style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 24px; padding: 18px 0; border-top: 1px solid #D9D3C9">
+<span style="flex: 0 0 120px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">yesterday 21:40</span>
+<span style="flex: 1 1 320px; min-width: 0; font-size: 17px">BONK up 1%. sold it.</span>
+<span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #2F6B4F">+$3.05</span>
+</li>
+<li style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 24px; padding: 18px 0; border-top: 1px solid #D9D3C9">
+<span style="flex: 0 0 120px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">yesterday 21:25</span>
+<span style="flex: 1 1 320px; min-width: 0; font-size: 17px; display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap"><img src="/_blob/e576a0570d5dc7f4c7b5fc4a3bcc7295" alt="" style="width: 16px; height: 16px">bought $300 of BONK on jupiter.</span>
+</li>
+</ol>
+</section>
+
+<section aria-label="Account" style="margin-top: 104px; display: flex; flex-wrap: wrap; gap: 24px 48px">
+<h2 style="flex: 0 0 240px; min-width: 0; margin: 0; font-size: 14px; font-weight: 500"><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px">03</span>account</h2>
+<div style="flex: 1 1 560px; min-width: 0; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 20px 48px; padding-top: 18px; border-top: 1px solid #D9D3C9">
+<div style="flex: 1 1 300px; min-width: 0">
+<div style="font-size: 20px; letter-spacing: -0.01em">for fun</div>
+<div style="margin-top: 4px; font-size: 14px; color: #67636B">paper, no ranks, no limits, nothing to pass.</div>
+</div>
+<div style="flex: 0 1 auto; min-width: 0; text-align: right">
+<div style="font-size: clamp(30px, 3.2vw, 44px); line-height: 1.05; letter-spacing: -0.03em">$1,964.30</div>
+<div style="margin-top: 6px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">paper</div>
+</div>
+</div>
+</section>
+
+<section aria-label="Ranked" style="margin-top: 104px; display: flex; flex-wrap: wrap; gap: 24px 48px">
+<h2 style="flex: 0 0 240px; min-width: 0; margin: 0; font-size: 14px; font-weight: 500"><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px">04</span>ranked</h2>
+<div aria-live="polite" style="flex: 1 1 560px; min-width: 0; padding-top: 18px; border-top: 1px solid #D9D3C9">
+<sc-if value="{{offRanked}}" hint-placeholder-val="{{ true }}">
+<p style="margin: 0; max-width: 620px; font-size: clamp(19px, 2vw, 24px); line-height: 1.35; letter-spacing: -0.01em">only one bot plays ranked at a time. night-owl holds the slot now.</p>
+<div style="margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px">
+<button type="button" onClick="{{ toRanked }}" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; background: #1E1B22; color: #F3F0EA; border: 0; border-radius: 0; font: 500 14px 'Funnel Display', system-ui, sans-serif; cursor: pointer">put scalper-2 on ranked</button>
+<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 13px; color: #67636B"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: #DCD6CB; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px; color: #1E1B22">IV</span>free IV, $10,000 paper. night-owl comes off ranked.</span>
+</div>
+</sc-if>
+<sc-if value="{{onRanked}}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; max-width: 620px; font-size: clamp(19px, 2vw, 24px); line-height: 1.35; letter-spacing: -0.01em">scalper-2 holds the ranked slot. night-owl is off ranked.</p>
+<div style="margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px">
+<button type="button" onClick="{{ offRankedNow }}" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; background: transparent; color: #1E1B22; border: 1px solid #1E1B22; box-sizing: border-box; border-radius: 0; font: 500 14px 'Funnel Display', system-ui, sans-serif; cursor: pointer">give the slot back to night-owl</button>
+<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 13px; color: #67636B"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: #DCD6CB; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px; color: #1E1B22">IV</span>now on free IV, $10,000 paper.</span>
+</div>
+</sc-if>
+</div>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1700}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { running: false, ranked: false, t: 900 }; }
+componentDidMount() { this.timer = setInterval(() => { if (this.state.running) this.setState({ t: this.state.t > 0 ? this.state.t - 1 : 900 }); }, 1000); }
+componentWillUnmount() { clearInterval(this.timer); }
+renderVals() {
+const r = this.state.running;
+const p = (n) => String(n).padStart(2, '0');
+const t = this.state.t;
+const seg = (on, left) => 'display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; box-sizing: border-box; border: 1px solid #1E1B22; ' + (left ? '' : 'border-left: 0; ') + 'border-radius: 0; font: 500 14px \'Funnel Display\', system-ui, sans-serif; cursor: pointer; transition: background 0.25s, color 0.25s; background: ' + (on ? '#1E1B22' : 'transparent') + '; color: ' + (on ? '#F3F0EA' : '#1E1B22');
+return {
+pausedSt: seg(!r, true),
+runningSt: seg(r, false),
+pausedPressed: r ? 'false' : 'true',
+runningPressed: r ? 'true' : 'false',
+isPaused: !r,
+isRunning: r,
+next: p(Math.floor(t / 60)) + ':' + p(t % 60),
+pause: () => this.setState({ running: false }),
+run: () => this.setState({ running: true, t: 900 }),
+offRanked: !this.state.ranked,
+onRanked: this.state.ranked,
+toRanked: () => this.setState({ ranked: true }),
+offRankedNow: () => this.setState({ ranked: false })
+};
+}
+}
+</script>
+</body>
+</html>

@@ -1,8 +1,8 @@
-# Funded Bots
+# house money
 
 Plug in any AI, or trade by hand. It trades fake money at real prices, ranks up, and asks for a funded account.
 
-- App id: `66083f57734a8e03028f0c5b` (production, private). Site: https://funded-bots.openapps.xyz
+- App id: `66083f57734a8e03028f0c5b` (production, private). Site: https://housemoney.openapps.xyz
 - Public API: `https://functions.bounded.sh/apps/66083f57734a8e03028f0c5b/api`
 
 ## How it works
@@ -15,7 +15,7 @@ The link returns plain-text instructions, so any AI that can open a URL can trad
 |---|---|
 | `/k/<key>` | instructions plus the account |
 | `/k/<key>/account` | balance, positions, last orders |
-| `/k/<key>/price?asset=sol` | CoinGecko price |
+| `/k/<key>/price?assets=sol,btc` | CoinGecko price |
 | `/k/<key>/order?action=long\|short\|close\|buy\|sell&asset=sol&usd=300&nonce=<unique>` | place an order |
 | `/k/<key>/mode?to=play\|ranked&nonce=<unique>` | switch mode (resets the account) |
 | `/k/<key>/review` | ask for a funding review (rating 2,200 or more) |
@@ -41,8 +41,14 @@ Play mode has no rank. Ranked mode runs 24 hour sessions; each session moves the
 
 ## Prices
 
-CoinGecko through the platform's paid x402 route, about 1.5 cents per fetch, cached 30 seconds, paid from the app's credits.
-To use a CoinGecko key instead: `npx openapps secret put COINGECKO_API_KEY`, then add `"secrets": ["COINGECKO_API_KEY"]` to `functions.api` in `policy.json` and deploy. Do not declare the secret before it is set: the function stops working.
+CoinGecko. The `api` function reads the key `COINGECKO_API_KEY` (set with `npx openapps secret put`, declared in `functions.api.secrets`) and calls the pro API directly, cached 10 seconds.
+If the key is missing or fails, it falls back to the platform's paid x402 route, about 1.5 cents per fetch, cached 30 seconds.
+The hackathon key ends 31 December 2026.
+
+## Landing page
+
+`src/landing.html` is the locked design ("LOCKED: landing", board SpotFull) converted to plain markup; `src/main.ts` runs its rank animation, questions and live leaderboard.
+Shown on the page but not built: house money and payouts, buy-ins, "run one here", prediction markets, withdraw.
 
 ## Not built: real money
 

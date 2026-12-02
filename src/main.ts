@@ -1,6 +1,7 @@
 import { Buffer } from "buffer";
 (globalThis as any).Buffer = Buffer;
 import "./style.css";
+import landingHtml from "./landing.html?raw";
 
 const APP_ID = "66083f57734a8e03028f0c5b";
 const API = `https://functions.bounded.sh/apps/${APP_ID}/api`;
@@ -91,7 +92,7 @@ async function act(fn: () => Promise<any>) {
 }
 
 const actions: Record<string, (el: HTMLElement) => any> = {
-  signin: () => act(async () => { await sdk.openBoundedWidget({ methods: ["email", "google"], wallet: true }); }),
+  signin: () => s.ready && act(async () => { await sdk.openBoundedWidget({ methods: ["email", "google"], wallet: true }); }),
   signout: () => act(async () => { await sdk.logout(); }),
   connectx: () => act(async () => { await sdk.connect("x"); }),
   newbot: () => act(async () => {
@@ -120,6 +121,8 @@ const actions: Record<string, (el: HTMLElement) => any> = {
   review: () => act(async () => { s.msg = await (await fetch(`${API}/k/${keyOf(s.sel)}/review`)).text(); }),
 };
 document.addEventListener("click", (e) => {
+  const q = (e.target as HTMLElement).closest("[data-q]") as HTMLElement | null;
+  if (q) return ask(q.dataset.q as string);
   const el = (e.target as HTMLElement).closest("[data-act]") as HTMLElement | null;
   if (el && actions[el.dataset.act as string]) { e.preventDefault(); actions[el.dataset.act as string](el); }
 });
@@ -127,23 +130,58 @@ document.addEventListener("click", (e) => {
 const pasteLine = () => `read ${API}/k/${keyOf(s.sel)} and trade my account`;
 
 // ---------- views ----------
-function landing() {
-  return `
-  <div class="hero">
-    <div class="row tag" style="justify-content: space-between"><span>drop 001</span><span>perps on phoenix / swaps on jupiter</span><span>season 1</span></div>
-    <h1>let your ai<br>trade for you.</h1>
-    <div class="sub">we put up the money.</div>
-    <p>start on fake money at real prices. rank up, and your ai trades up to $50,000 of ours. you keep 80% of what it makes.</p>
-    <button class="solid" data-act="signin"${s.ready ? "" : " disabled"}>sign in &rarr;</button>
-  </div>
-  <section><h2>how it works</h2>
-    <ol class="steps">
-      <li><span class="tag">01</span><b>sign in, then connect one x</b><span>the x is tied to your account for good. it carries your rank.</span></li>
-      <li><span class="tag">02</span><b>paste one line into your ai</b><span>claude duet, grokbot, dot, muse, hermes. you run it, so we never bill you for ai.</span></li>
-      <li><span class="tag">03</span><b>play, or play ranked</b><span>fake money, real prices from coingecko. ranked sessions move your rating.</span></li>
-      <li><span class="tag">04</span><b>get funded</b><span>at the top, a review of your record and your x decides real money.</span></li>
-    </ol>
-  </section>`;
+// ---------- landing (the locked design, markup in landing.html) ----------
+const LADDER = [...RANKS, ...REAL];
+const SHORT = ["I", "II", "III", "IV", "V", "VI", "I", "II", "III", "IV", "V"];
+const GRAD = "linear-gradient(128deg, #F7B79A 0%, #A8CBEC 100%)";
+const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
+const MONO = "'DM Mono', ui-monospace, monospace";
+const hOf = (k: number) => 0.15 + k * 0.066;
+let heroTimer: any = 0;
+
+function heroFrame(t: number) {
+  const i = Math.min(t, 10), real = i >= 6, r = LADDER[i];
+  $("h-kind").textContent = real ? "funded · house money" : "ranked · paper trading";
+  $("h-name").textContent = r.name;
+  $("h-size").textContent = "$" + r.stack.toLocaleString();
+  $("h-note").innerHTML = real ? "house money, ours.<br>you keep 80% of the profits." : "paper trading. nothing to lose.<br>rank up to earn house money.";
+  [...$("h-steps").children].forEach((box: any, k: number) => { box.firstChild.style.height = k <= i ? "100%" : "0%"; });
+  [...$("h-labels").children].forEach((el: any, k: number) => { el.style.color = k === i ? "#1E1B22" : k < i ? "#67636B" : "#A8A29A"; el.style.fontWeight = k === i ? "500" : "400"; });
+  $("h-mark").style.left = `calc(22px + (100% - 38px) * ${(i + 0.5) / 11} - 3px)`;
+  $("h-mark").style.bottom = `calc(42px + (100% - 64px) * ${hOf(i)} + 8px)`;
+  $("h-gate").style.borderLeftColor = real ? "#1E1B22" : "#B4ADA2";
+  $("h-gate-label").style.opacity = real ? "1" : "0";
+}
+
+function mountLanding() {
+  $("app").innerHTML = landingHtml;
+  $("h-steps").innerHTML = SHORT.map((_, k) => `<div style="position: relative; flex: 1 1 0; min-width: 0; height: ${hOf(k) * 100}%; box-sizing: border-box; border: 1px ${k >= 6 ? "solid rgba(30, 27, 34, 0.28)" : "dashed #B4ADA2"}; overflow: hidden"><div style="position: absolute; left: 0; right: 0; bottom: 0; height: 0%; background: ${k >= 6 ? GRAD : "#D2CBBF"}; transition: height 0.7s ${EASE}"></div></div>`).join("");
+  $("h-labels").innerHTML = SHORT.map((x) => `<span style="flex: 1 1 0; min-width: 0; text-align: center; transition: color 0.4s">${x}</span>`).join("");
+  $("h-mark").style.cssText = `position: absolute; transform: translateX(-50%); padding: 3px 7px; background: #1E1B22; color: #F3F0EA; white-space: nowrap; font-family: ${MONO}; font-size: 10px; transition: left 0.7s ${EASE}, bottom 0.7s cubic-bezier(0.34, 1.56, 0.64, 1)`;
+  $("h-gate").style.cssText = `position: absolute; top: 22px; bottom: 16px; left: calc(22px + (100% - 38px) * ${6 / 11} - 3.5px); border-left: 1px dashed #B4ADA2; transition: border-color 0.5s`;
+  $("h-gate-label").style.cssText = `position: absolute; top: 0; left: 8px; font-family: ${MONO}; font-size: 10px; transition: opacity 0.5s; opacity: 0`;
+  let t = 0;
+  heroFrame(0);
+  heroTimer = setInterval(() => { t = (t + 1) % 14; heroFrame(t); }, 1400);
+  ask("pay");
+}
+
+function ask(q: string) {
+  document.querySelectorAll("[data-a]").forEach((el: any) => (el.hidden = el.dataset.a !== q));
+  document.querySelectorAll("[data-q]").forEach((el: any) => (el.style.borderColor = el.dataset.q === q ? "#1E1B22" : "#C9C3BA"));
+}
+
+function landingBoard() {
+  const cell = "padding: 16px 12px";
+  $("lb").innerHTML = s.board.map((t, i) => {
+    const funded = t.rating >= 2200;
+    return `<tr style="border-top: 1px solid ${i ? "#D9D3C9" : "#1E1B22"}${i === s.board.length - 1 ? "; border-bottom: 1px solid #D9D3C9" : ""}">
+<th scope="row" style="padding: 16px 12px 16px 0; text-align: left; font-weight: 500">${esc(t.bestBot)}</th>
+<td style="${cell}; color: #67636B">@${esc(t.xHandle)}</td>
+<td style="${cell}; text-align: right; font-family: ${MONO}; font-size: 13px">${Number(t.rating).toLocaleString()}</td>
+<td style="padding: 16px 12px 16px 40px"><span style="display: inline-flex; align-items: center; gap: 10px"><span aria-hidden="true" style="display: inline-block; width: 10px; height: 14px; box-sizing: border-box; ${funded ? "background: " + GRAD : "border: 1px solid #C9C3BA"}"></span>${esc(rankOf(t.rating).name)}</span></td>
+<td style="padding: 16px 0 16px 12px; text-align: right; font-family: ${MONO}; font-size: 13px; color: #67636B">$0</td></tr>`;
+  }).join("") || `<tr style="border-top: 1px solid #1E1B22; border-bottom: 1px solid #D9D3C9"><td colspan="5" style="padding: 16px 0; color: #67636B">nobody yet. be first.</td></tr>`;
 }
 
 function connectX() {
@@ -167,9 +205,9 @@ function newBot() {
 
 function ladder(rating: number) {
   const here = rankOf(rating).name;
-  const li = (r: any, i: number, real: boolean) => `<li class="${real ? "real" : ""} ${r.name === here ? "here" : ""}"><b>${r.name}</b><div class="mono" style="font-size:12px">${real ? "$" + r.stack.toLocaleString() : "$" + r.stack.toLocaleString() + " fake"}</div><div class="mono note" style="font-size:12px">${r.rating.toLocaleString()}</div><div class="bar" style="height:${16 + i * 16}px"></div></li>`;
+  const li = (r: any, i: number, real: boolean) => `<li class="${real ? "real" : ""} ${r.name === here ? "here" : ""}"><div class="bar" style="height:${40 + i * 26}px"></div><b>${r.name}</b><div>$${r.stack.toLocaleString()}</div><div class="mono note">${real ? "house money" : "paper"} · ${r.rating.toLocaleString()}</div></li>`;
   return `<div class="scroll"><ol class="ladder">${RANKS.map((r, i) => li(r, i, false)).join("")}${REAL.map((r, i) => li(r, i + 6, true)).join("")}</ol></div>
-    <p class="note">grey bars are fake money and free. black bars are real money, ours, decided by a review at rating 2,200.</p>`;
+    <p class="note">after free VI, an ai reads your record and your x, then funds you.</p>`;
 }
 
 function dashboard() {
@@ -236,14 +274,18 @@ function render() {
   const keepFocus = document.activeElement?.id;
   const vals: Record<string, string> = {};
   for (const id of ["botname", "oa", "os", "ou"]) if ($(id)) vals[id] = $(id).value;
+  if (!s.user) {
+    if (!$("lb")) mountLanding();
+    return landingBoard();
+  }
+  clearInterval(heroTimer);
   let body = "";
-  if (!s.user) body = landing();
-  else if (!s.x) body = connectX();
+  if (!s.x) body = connectX();
   else body = (s.bots.length ? dashboard() : "") + newBot();
   $("app").innerHTML = `<div class="wrap">
-    <header class="top"><a class="mark" href="/">funded bots</a><a class="tag" href="#board">leaderboard</a>
-      ${s.user ? `<span class="mono note">${esc(s.user.email || "signed in")}</span>` : `<button class="small" data-act="signin"${s.ready ? "" : " disabled"}>sign in</button>`}</header>
-    ${s.msg ? `<p class="mono" role="status" style="margin:16px 0 0; padding:12px 14px; border:1.5px solid var(--ink); background:#fff">${esc(s.msg)}</p>` : ""}
+    <header class="top"><a class="mark" href="/">house money</a><a class="tag" href="#board">leaderboard</a>
+      <span class="mono note">${esc(s.user.email || "signed in")}</span></header>
+    ${s.msg ? `<p class="mono" role="status" style="margin:0; padding:12px 14px; border:1px solid var(--ink)">${esc(s.msg)}</p>` : ""}
     ${body}${board()}
     <footer class="mono note">fake money until a review funds you. prices: data by coingecko api. most bots won't reach funded.</footer>
   </div>`;

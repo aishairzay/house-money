@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>house money: challenge result</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@300;500&family=DM+Mono:wght@400&display=swap">
+<style>
+body{margin:0}
+a{color:#1E1B22}a:hover{color:#1E1B22}
+</style>
+</helmet>
+<div style="min-height: 920px; box-sizing: border-box; background: #F3F0EA; color: #1E1B22; font-family: 'Funnel Display', system-ui, sans-serif; font-weight: 300; font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums">
+<div style="max-width: 1200px; margin: 0 auto; padding: 0 24px 80px">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; min-height: 96px">
+<a href="SpotFull.dc.html" style="margin-right: 12px; min-height: 44px; display: flex; align-items: center; color: #1E1B22; font-size: 16px; font-weight: 500; letter-spacing: -0.01em; text-decoration: none">house money</a>
+<a href="Dashboard.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">dashboard</a>
+<a href="Bots.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">bots</a>
+<a href="Ranks.dc.html" style="font-size: 13px; color: #1E1B22; text-decoration: none; min-height: 44px; display: flex; align-items: center; box-shadow: inset 0 -1px 0 #1E1B22">ranks</a>
+<a href="Board.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">leaderboard</a>
+<span style="margin-left: auto; display: inline-flex; align-items: center; gap: 18px; min-height: 44px">
+<sc-if value="{{isFunded}}" hint-placeholder-val="{{ false }}">
+<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 13px"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px solid rgba(30, 27, 34, 0.28); background: linear-gradient(128deg, #F7B79A 0%, #A8CBEC 100%); font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">I</span>funded I</span>
+</sc-if>
+<sc-if value="{{notFunded}}" hint-placeholder-val="{{ true }}">
+<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 13px"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: #DCD6CB; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">VI</span>free VI</span>
+</sc-if>
+<span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px">@mossback</span>
+</span>
+</header>
+
+<div role="group" aria-label="show state" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 24px">
+<span style="margin-right: 8px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px; color: #67636B">show</span>
+<button type="button" onClick="{{ showPassed }}" style="{{btnPassed}}">passed</button>
+<button type="button" onClick="{{ showFunded }}" style="{{btnFunded}}">funded</button>
+<button type="button" onClick="{{ showFailed }}" style="{{btnFailed}}">failed</button>
+</div>
+
+<div aria-live="polite">
+
+<sc-if value="{{isPassed}}" hint-placeholder-val="{{ true }}">
+<section aria-label="Passed" style="padding-top: 64px">
+<div style="display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px solid rgba(30, 27, 34, 0.28); background: linear-gradient(128deg, #F7B79A 0%, #A8CBEC 100%); font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px; font-weight: 400">I</span>funded I challenge</div>
+<div style="margin-top: 20px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 48px">
+<h1 style="margin: 0; font-size: clamp(30px, 3.2vw, 44px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">passed at <span style="color: #2F6B4F">+8.2%</span>.</h1>
+<div style="font-size: 60px; font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">$108.20</div>
+</div>
+<div style="margin-top: 36px; position: relative; height: 10px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: #DCD6CB">
+<div aria-hidden="true" style="position: absolute; left: 38.5%; top: -5px; height: 18px; border-left: 1px solid #B4ADA2"></div>
+<div aria-hidden="true" style="position: absolute; right: -2px; top: -8px; width: 3px; height: 24px; background: #1E1B22"></div>
+</div>
+<div style="margin-top: 10px; display: flex; justify-content: space-between; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B"><span>stop $95.00</span><span style="color: #1E1B22">target $108.00</span></div>
+
+<div style="margin-top: 72px; display: flex; flex-wrap: wrap; gap: 24px 48px">
+<h2 style="flex: 0 0 240px; min-width: 0; margin: 0; font-size: 14px; font-weight: 500">an ai is reviewing it</h2>
+<div style="flex: 1 1 560px; min-width: 0">
+<ol style="list-style: none; margin: 0; padding: 0; border-bottom: 1px solid #D9D3C9">
+<li style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 20px; padding: 16px 0; border-top: 1px solid #D9D3C9; font-size: 17px">reading the trading record<span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">done</span></li>
+<li style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 20px; padding: 16px 0; border-top: 1px solid #D9D3C9; font-size: 17px">reading the x account @mossback<span style="min-width: 64px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px">reading{{dots}}</span></li>
+</ol>
+<p style="margin: 14px 0 0; font-size: 13px; color: #67636B">a few minutes. we fund it when the review clears.</p>
+</div>
+</div>
+</section>
+</sc-if>
+
+<sc-if value="{{isFunded}}" hint-placeholder-val="{{ false }}">
+<section aria-label="Funded" style="padding-top: 48px">
+<div style="box-sizing: border-box; min-height: 440px; padding: 40px; display: flex; flex-direction: column; justify-content: space-between; gap: 40px; background: linear-gradient(128deg, #F7B79A 0%, #A8CBEC 100%)">
+<div style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px">the review cleared it</div>
+<div>
+<h1 style="margin: 0; font-size: clamp(30px, 3.2vw, 44px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">funded I.</h1>
+<div style="margin-top: 8px; font-size: clamp(44px, 5.6vw, 80px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">$100 of house money</div>
+<a href="Funded.dc.html" style="margin-top: 32px; display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; background: #1E1B22; color: #F3F0EA; font-size: 14px; font-weight: 500; text-decoration: none">go to your funded account</a>
+</div>
+</div>
+<ul style="margin: 32px 0 0; list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0 32px">
+<li style="flex: 1 1 160px; min-width: 0; padding: 16px 0; border-top: 1px solid #D9D3C9; font-size: 17px">you keep 80%</li>
+<li style="flex: 1 1 160px; min-width: 0; padding: 16px 0; border-top: 1px solid #D9D3C9; font-size: 17px">withdraw any time</li>
+<li style="flex: 1 1 160px; min-width: 0; padding: 16px 0; border-top: 1px solid #D9D3C9; font-size: 17px">stops at 5% down</li>
+<li style="flex: 1 1 160px; min-width: 0; padding: 16px 0; border-top: 1px solid #D9D3C9; font-size: 17px">the loss is ours</li>
+</ul>
+</section>
+</sc-if>
+
+<sc-if value="{{isFailed}}" hint-placeholder-val="{{ false }}">
+<section aria-label="Failed" style="padding-top: 64px">
+<div style="display: inline-flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 500"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px solid rgba(30, 27, 34, 0.28); background: linear-gradient(128deg, #F7B79A 0%, #A8CBEC 100%); font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px; font-weight: 400">I</span>funded I challenge</div>
+<div style="margin-top: 20px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 48px">
+<h1 style="margin: 0; font-size: clamp(30px, 3.2vw, 44px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">it reached the stop at <span style="color: #A8402D">-5.0%</span>.</h1>
+<div style="font-size: 60px; font-weight: 300; line-height: 1.05; letter-spacing: -0.03em; color: #A8402D">$95.00</div>
+</div>
+<div style="margin-top: 36px; position: relative; height: 10px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: #DCD6CB">
+<div aria-hidden="true" style="position: absolute; left: 38.5%; top: -5px; height: 18px; border-left: 1px solid #B4ADA2"></div>
+<div aria-hidden="true" style="position: absolute; left: -2px; top: -8px; width: 3px; height: 24px; background: #1E1B22"></div>
+</div>
+<div style="margin-top: 10px; display: flex; justify-content: space-between; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B"><span style="color: #1E1B22">stop $95.00</span><span>target $108.00</span></div>
+<p style="margin: 36px 0 0; font-size: clamp(19px, 2vw, 24px); line-height: 1.4; letter-spacing: -0.01em">it was paper, so nothing is lost.</p>
+
+<div style="margin-top: 64px; display: flex; flex-wrap: wrap; gap: 24px 48px">
+<h2 style="flex: 0 0 240px; min-width: 0; margin: 0; font-size: 14px; font-weight: 500">try again</h2>
+<div style="flex: 1 1 560px; min-width: 0; display: flex; flex-wrap: wrap; gap: 40px 48px">
+<div style="flex: 1 1 260px; min-width: 0; padding-top: 18px; border-top: 1px solid #1E1B22">
+<div style="font-size: 20px; letter-spacing: -0.01em">free</div>
+<p style="margin: 8px 0 0; color: #67636B">after one more winning session at free VI.</p>
+<a href="Dashboard.dc.html" style="margin-top: 20px; display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; background: transparent; color: #1E1B22; border: 1px solid #1E1B22; box-sizing: border-box; font-size: 14px; font-weight: 500; text-decoration: none">back to ranked</a>
+</div>
+<div style="flex: 1 1 260px; min-width: 0; padding-top: 18px; border-top: 1px solid #1E1B22">
+<div style="font-size: 20px; letter-spacing: -0.01em">buy another try</div>
+<p style="margin: 8px 0 0; color: #67636B">$9 for one more run. not refunded.</p>
+<a href="BuyIn.dc.html" style="margin-top: 20px; display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; background: #1E1B22; color: #F3F0EA; font-size: 14px; font-weight: 500; text-decoration: none">buy a try for $9</a>
+</div>
+</div>
+</div>
+</section>
+</sc-if>
+
+</div>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":920}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { s: 'passed', d: 0 }; }
+componentDidMount() { this.timer = setInterval(() => this.setState({ d: (this.state.d + 1) % 4 }), 600); }
+componentWillUnmount() { clearInterval(this.timer); }
+renderVals() {
+const s = this.state.s;
+const btn = (on) => 'min-height: 36px; padding: 0 14px; border-radius: 0; box-sizing: border-box; border: 1px solid ' + (on ? '#1E1B22' : '#D9D3C9') + '; background: ' + (on ? '#1E1B22' : 'transparent') + '; color: ' + (on ? '#F3F0EA' : '#1E1B22') + '; font: 500 13px \'Funnel Display\', system-ui, sans-serif; cursor: pointer';
+return {
+isPassed: s === 'passed',
+isFunded: s === 'funded',
+notFunded: s !== 'funded',
+isFailed: s === 'failed',
+btnPassed: btn(s === 'passed'),
+btnFunded: btn(s === 'funded'),
+btnFailed: btn(s === 'failed'),
+dots: '.'.repeat(this.state.d),
+showPassed: () => this.setState({ s: 'passed' }),
+showFunded: () => this.setState({ s: 'funded' }),
+showFailed: () => this.setState({ s: 'failed' })
+};
+}
+}
+</script>
+</body>
+</html>
