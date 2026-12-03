@@ -1,4 +1,4 @@
-// Runs every minute. It asks the public API to judge ranked accounts nobody is calling.
+// Runs every 15 minutes (the cadence is `schedule.every` in policy.json). It asks the public API to judge ranked accounts nobody is calling.
 // The API does the work under its own rules, so this function needs no write access of its own.
 // It uses the app's own api host: a function cannot reach functions.bounded.sh (the platform answers 522).
 export default async function sweep() {

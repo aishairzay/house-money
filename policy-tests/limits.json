@@ -471,24 +471,6 @@
     {
       "op": "expect",
       "expr": "get(/accounts/a1).passed == true && get(/accounts/a1).wins == 2"
-    },
-    {
-      "op": "set",
-      "path": "prices/sweep",
-      "data": {
-        "json": "",
-        "ts": 8,
-        "source": "sweep"
-      }
-    },
-    {
-      "op": "set",
-      "path": "prices/sweep",
-      "data": {
-        "json": "",
-        "ts": 9,
-        "source": "sweep"
-      }
     }
   ]
 }

@@ -407,7 +407,6 @@ export default async function api(req: Request, ctx: any) {
     }
     if (parts[0] === "sweep") {
       // Judge ranked accounts nobody is calling, so a quiet bot cannot sit on a loss. Safe for anyone to trigger.
-      await ctx.bounded.set("prices/sweep", { json: "", ts: now(), source: "sweep" });
       const due = rows(await ctx.bounded.get("accounts", { filter: { mode: "ranked" }, limit: 200 }))
         .filter((a) => a.exposureMicro > 0 || (a.stage !== "challenge" && a.sessionEndsAt <= now())).slice(0, 20);
       let ended = 0;

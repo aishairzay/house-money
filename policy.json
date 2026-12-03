@@ -176,7 +176,7 @@
       "delete": "false"
     },
     "schedule": {
-      "every": "1m",
+      "every": "15m",
       "run": "sweep"
     }
   },

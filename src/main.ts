@@ -120,12 +120,13 @@ async function refresh() {
     if (r.account) { s.acct = r.account; s.positions = withIds(r.positions); }
   } catch { /* the page still works from stored data */ }
 }
-setInterval(async () => {
-  if (document.hidden || path() !== "/app" || !s.acct) return;
+// No polling. The account arrives over the live subscription whenever a trade or a check writes it.
+// Coming back to the tab asks once for current prices, and the clock for "time left" ticks in the browser.
+document.addEventListener("visibilitychange", async () => { if (!document.hidden && path() === "/app" && s.acct) { await refresh(); render(); } });
+setInterval(() => {
   s.now = Math.floor(Date.now() / 1000);
-  await refresh();
-  if (document.activeElement?.tagName !== "SELECT") render();
-}, 10000);
+  if (!document.hidden && path() === "/app" && s.acct && document.activeElement?.tagName !== "SELECT") render();
+}, 60000);
 
 async function loadScreen() {
   const p = path();

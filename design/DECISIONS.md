@@ -15,10 +15,10 @@ Each decision has: the question, my pick, the other option, and what was actuall
 | Limits: 3 times the account, stop at 5% down, 20% in predictions | Built. |
 | Rank per bot, 3 day sessions, win 3 before lose 3, up and down | Built. |
 | The funded I challenge on paper ($100, +8% before 5% down) | Built. Passing it is recorded. It does not fund anything yet. |
-| Minute check of quiet ranked bots | Built. |
+| Check of quiet ranked bots | Built. Every 15 minutes while it is just us (one line to change). |
 | Trade history, public bot profile, private open positions | Built. |
 | Screens: setup, dashboard, bots, markets, ranks, leaderboard, public profile, landing | Built from the locked design. |
-| Live ticking prices (decision 7) | Parked. The dashboard refreshes every 10 seconds. |
+| Live ticking prices (decision 7) | Parked. The dashboard does not poll: it updates when a trade or a check writes the account, and when you come back to the tab. |
 | House money, payouts, buy-ins, AI review, withdraw | Not built. Nothing moves real money. |
 | Bots we run, your own account | Not built. |
 
