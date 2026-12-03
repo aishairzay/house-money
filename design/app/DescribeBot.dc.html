@@ -14,7 +14,7 @@ body{margin:0}
 a{color:#1E1B22}a:hover{color:#1E1B22}
 </style>
 </helmet>
-<div style="min-height: 1800px; box-sizing: border-box; background: #F3F0EA; color: #1E1B22; font-family: 'Funnel Display', system-ui, sans-serif; font-weight: 300; font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums">
+<div style="min-height: 2000px; box-sizing: border-box; background: #F3F0EA; color: #1E1B22; font-family: 'Funnel Display', system-ui, sans-serif; font-weight: 300; font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums">
 <div style="max-width: 1200px; margin: 0 auto; padding: 0 24px">
 
 <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; min-height: 96px">
@@ -33,7 +33,7 @@ a{color:#1E1B22}a:hover{color:#1E1B22}
 <section aria-label="How it should trade" style="margin-top: 96px; display: flex; flex-wrap: wrap; gap: 24px 48px">
 <h2 style="flex: 0 0 240px; min-width: 0; margin: 0; font-size: 14px; font-weight: 500"><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px">01</span><label for="howtotrade">how it should trade</label></h2>
 <div style="flex: 1 1 560px; min-width: 0">
-<textarea id="howtotrade" rows="4" spellcheck="false" style="display: block; box-sizing: border-box; width: 100%; min-height: 168px; padding: 18px 20px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 300 clamp(19px, 1.8vw, 22px)/1.45 'Funnel Display', system-ui, sans-serif; letter-spacing: -0.01em; resize: vertical">quick in and out on SOL perps and meme coins. $400 at most a trade. take profit at 1% up, get out at 0.5% down. nothing held overnight.</textarea>
+<textarea id="howtotrade" rows="4" spellcheck="false" style="display: block; box-sizing: border-box; width: 100%; min-height: 168px; padding: 18px 20px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 300 clamp(19px, 1.8vw, 22px)/1.45 'Funnel Display', system-ui, sans-serif; letter-spacing: -0.01em; resize: vertical">quick in and out on SOL perps. meme coins only once they are up 10% in the hour. $400 at most a trade. take profit at 1% up, get out at 0.5% down. nothing held overnight. small yes bets on prediction markets, $50 at most, held till they settle.</textarea>
 <div style="margin-top: 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px">
 <label for="botname" style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">name</label>
 <input id="botname" type="text" value="scalper-2" autocomplete="off" spellcheck="false" style="box-sizing: border-box; width: 100%; max-width: 280px; min-height: 44px; padding: 0 14px; border: 1px solid #D9D3C9; border-radius: 0; background: transparent; color: #1E1B22; font: 300 16px 'Funnel Display', system-ui, sans-serif">
@@ -67,7 +67,15 @@ a{color:#1E1B22}a:hover{color:#1E1B22}
 <dl style="flex: 1 1 560px; min-width: 0; margin: 0; padding: 0; border-bottom: 1px solid #D9D3C9">
 <div style="display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 16px 0; border-top: 1px solid #1E1B22">
 <dt style="flex: 0 0 96px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; padding-top: 3px">trades</dt>
-<dd style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 17px">SOL perps on phoenix, meme coins on jupiter.</dd>
+<dd style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 17px">SOL perps on phoenix, meme coins on jupiter, prediction markets.</dd>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9">
+<dt style="flex: 0 0 96px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; padding-top: 3px">memes</dt>
+<dd style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 17px">buys a coin only once it is up 10% in the hour.</dd>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9">
+<dt style="flex: 0 0 96px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; padding-top: 3px">predictions</dt>
+<dd style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 17px">buys yes only, $50 at most, holds until it settles.</dd>
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9">
 <dt style="flex: 0 0 96px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; padding-top: 3px">size</dt>
@@ -83,25 +91,35 @@ a{color:#1E1B22}a:hover{color:#1E1B22}
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9">
 <dt style="flex: 0 0 96px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; padding-top: 3px">overnight</dt>
-<dd style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 17px">closes everything before midnight.</dd>
+<dd style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 17px">closes perps and memes before midnight.</dd>
 </div>
 </dl>
+</section>
+
+<section aria-label="Where it starts" style="margin-top: 96px; display: flex; flex-wrap: wrap; gap: 24px 48px">
+<h2 style="flex: 0 0 240px; min-width: 0; margin: 0; font-size: 14px; font-weight: 500"><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px">05</span>where it starts</h2>
+<div style="flex: 1 1 560px; min-width: 0">
+<div role="group" aria-label="where it starts" style="display: flex; flex-wrap: wrap">
+<button type="button" aria-pressed="{{rankedPressed}}" onClick="{{ pickRanked }}" style="{{rankedSt}}"><span style="display: block; font-size: 15px; font-weight: 500">ranked</span><span style="display: block; margin-top: 2px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px">free I, paper $1,000</span></button>
+<button type="button" aria-pressed="{{funPressed}}" onClick="{{ pickFun }}" style="{{funSt}}"><span style="display: block; font-size: 15px; font-weight: 500">for fun</span><span style="display: block; margin-top: 2px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px">paper, no ranks</span></button>
+</div>
+</div>
 </section>
 
 <section aria-label="Start" style="margin-top: 96px; display: flex; flex-wrap: wrap; gap: 24px 48px">
 <div style="flex: 0 0 240px; min-width: 0"></div>
 <div style="flex: 1 1 560px; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px">
 <a href="BotPage.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; background: #1E1B22; color: #F3F0EA; font-size: 14px; font-weight: 500; text-decoration: none">start it</a>
-<span style="font-size: 14px; color: #67636B">starts on for fun, on paper. put it on ranked from its page.</span>
+<span aria-live="polite" style="font-size: 14px; color: #67636B">{{startNote}}</span>
 </div>
 </section>
 
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1800}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2000}}'>
 class Component extends DCLogic {
-constructor(props) { super(props); this.state = { often: 'quarter', meme: true, perp: true, pred: false }; }
+constructor(props) { super(props); this.state = { often: 'quarter', meme: true, perp: true, pred: true, ranked: true }; }
 renderVals() {
 const s = this.state;
 const FONT = 'font-family: \'Funnel Display\', system-ui, sans-serif; font-weight: 300; cursor: pointer; transition: background 0.25s, color 0.25s, border-color 0.25s; ';
@@ -125,7 +143,12 @@ hourPressed: yn(s.often === 'hour'), quarterPressed: yn(s.often === 'quarter'), 
 oftenNote: notes[s.often],
 pickHour: () => this.setState({ often: 'hour' }),
 pickQuarter: () => this.setState({ often: 'quarter' }),
-pickMinute: () => this.setState({ often: 'minute' })
+pickMinute: () => this.setState({ often: 'minute' }),
+rankedSt: opt(s.ranked, 0), funSt: opt(!s.ranked, 1),
+rankedPressed: yn(s.ranked), funPressed: yn(!s.ranked),
+startNote: s.ranked ? 'starts ranked at free I, paper $1,000, with its own rank.' : 'starts on for fun, on paper. no ranks.',
+pickRanked: () => this.setState({ ranked: true }),
+pickFun: () => this.setState({ ranked: false })
 };
 }
 }

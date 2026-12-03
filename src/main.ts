@@ -13,7 +13,6 @@ const REAL = [
   { name: "funded I", rating: 2200, stack: 100 }, { name: "funded II", rating: 2400, stack: 1000 }, { name: "funded III", rating: 2600, stack: 5000 },
   { name: "funded IV", rating: 2800, stack: 25000 }, { name: "funded V", rating: 3000, stack: 50000 },
 ];
-const ASSETS = ["sol", "btc", "eth", "jup", "bonk", "wif", "hype", "doge", "xrp", "sui", "pengu", "pump", "fartcoin", "ray", "jto", "pyth", "link", "avax", "bnb", "zec"];
 
 type S = {
   ready: boolean; known: boolean; user: any; x: any; xError: string; bots: any[]; sel: string; acct: any; positions: any[]; orders: any[];
@@ -132,7 +131,7 @@ const actions: Record<string, (el: HTMLElement) => any> = {
   copy: () => { navigator.clipboard?.writeText(pasteLine()); s.msg = "copied."; render(); },
   mode: (el) => act(async () => { s.msg = await (await fetch(`${API}/k/${keyOf(s.sel)}/mode?to=${el.dataset.to}&nonce=${nonce()}`)).text(); }),
   order: () => act(async () => {
-    const q = new URLSearchParams({ action: $("oa").value, asset: $("os").value, usd: String($("ou").value || ""), nonce: nonce(), by: "you" });
+    const q = new URLSearchParams({ action: $("oa").value, asset: String($("os").value || "").trim(), usd: String($("ou").value || ""), nonce: nonce(), by: "you" });
     s.msg = await (await fetch(`${API}/k/${keyOf(s.sel)}/order?${q}`)).text();
   }),
   review: () => act(async () => { s.msg = await (await fetch(`${API}/k/${keyOf(s.sel)}/review`)).text(); }),
@@ -267,13 +266,13 @@ function dashboard() {
         <span class="mono note">${a.mode === "ranked" ? `session ${a.sessionNo}, ends ${new Date(a.sessionEndsAt * 1000).toLocaleString()}` : "paper trading, no ranks, nothing to pass"}</span></div>
       <div class="big" style="margin-top:18px">${usd(a.equityMicro)}</div>
       <div class="mono ${pct >= 0 ? "up" : "down"}">${pct >= 0 ? "+" : ""}${pct.toFixed(2)}% &middot; started ${usd(a.startMicro)} paper</div>
-      <p class="mono note">at work ${usd(a.exposureMicro)} of ${usd(3 * a.equityMicro)} allowed. stops at ${usd(Math.round(a.startMicro * 0.95))}.${a.stopped ? ' <span class="err">stopped: only closing trades work.</span>' : ""}</p>
+      <p class="mono note">at work ${usd(a.exposureMicro)} of ${usd(3 * a.equityMicro)} allowed. closes itself at ${usd(Math.round(a.startMicro * 0.95))}.${a.stopped ? ' <span class="err">stopped at 5% down. everything was closed. switch mode to start again.</span>' : ""}</p>
     </div>
     <div class="card">
       <b>trade by hand</b>
       <div class="row" style="margin-top:12px">
         <div><label for="oa">action</label><select id="oa"><option value="long">long perp</option><option value="short">short perp</option><option value="close">close perp</option><option value="buy">swap into</option><option value="sell">swap out</option></select></div>
-        <div><label for="os">asset</label><select id="os">${ASSETS.map((x) => `<option>${x}</option>`).join("")}</select></div>
+        <div><label for="os">perp symbol, coin, or coin address</label><input id="os" placeholder="SOL" style="width:220px"></div>
         <div><label for="ou">size, usd</label><input id="ou" type="number" min="1" placeholder="300" style="width:120px"></div>
         <button class="solid" data-act="order"${s.busy || !key ? " disabled" : ""}>place</button>
       </div>

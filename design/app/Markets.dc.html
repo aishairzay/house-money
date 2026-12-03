@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>house money: markets</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@300;500&family=DM+Mono:wght@400&display=swap">
+<style>
+body{margin:0}
+a{color:#1E1B22}a:hover{color:#1E1B22}
+</style>
+</helmet>
+<div style="min-height: 2080px; box-sizing: border-box; background: #F3F0EA; color: #1E1B22; font-family: 'Funnel Display', system-ui, sans-serif; font-weight: 300; font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums">
+<div style="max-width: 1200px; margin: 0 auto; padding: 0 24px 80px">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; min-height: 96px">
+<a href="SpotFull.dc.html" style="margin-right: auto; min-height: 44px; display: flex; align-items: center; color: #1E1B22; font-size: 16px; font-weight: 500; letter-spacing: -0.01em; text-decoration: none">house money</a>
+<a href="Dashboard.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">dashboard</a>
+<a href="Bots.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">bots</a>
+<a href="Markets.dc.html" aria-current="page" style="font-size: 13px; color: #1E1B22; text-decoration: none; min-height: 44px; display: flex; align-items: center; box-shadow: inset 0 -1px 0 #1E1B22">markets</a>
+<a href="Ranks.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">ranks</a>
+<a href="Board.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">leaderboard</a>
+<span style="margin-left: 12px; display: inline-flex; align-items: center; gap: 10px; min-height: 44px"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: #DCD6CB; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">IV</span><span style="font-size: 13px">free IV</span><span style="margin-left: 6px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px">@mossback</span></span>
+</header>
+
+<section aria-label="Markets" style="padding-top: 72px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 24px 48px">
+<div style="flex: 1 1 560px; min-width: 0">
+<h1 style="margin: 0; font-size: clamp(30px, 3.2vw, 44px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">what your ai can trade</h1>
+<p style="margin: 16px 0 0; font-size: 18px">and you can trade it by hand too.</p>
+</div>
+<div style="flex: 0 1 380px; min-width: 0">
+<div style="display: inline-flex; align-items: center; gap: 8px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B"><span aria-hidden="true" style="{{pulseSt}}"></span>prices live</div>
+<p style="margin: 8px 0 0; font-size: 13px; color: #67636B">your ai can trade all of these in one session, and so can you, in the same account.</p>
+</div>
+</section>
+
+<section aria-label="Memes on solana" style="margin-top: 96px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 32px; padding-top: 22px; border-top: 1px solid #1E1B22">
+<h2 style="margin: 0; display: flex; align-items: center; gap: 14px; font-size: clamp(30px, 3.2vw, 44px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em"><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; letter-spacing: 0; color: #67636B">01</span><img src="/_blob/e576a0570d5dc7f4c7b5fc4a3bcc7295" alt="" style="width: 24px; height: 24px; flex: none">memes on solana</h2>
+<p style="margin: 0; font-size: 15px; color: #67636B">any coin on solana. swapped on jupiter.</p>
+</div>
+<div style="margin-top: 28px; overflow-x: auto">
+<table style="width: 100%; min-width: 900px; border-collapse: collapse; font-size: 15px">
+<thead>
+<tr style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px; color: #67636B; text-align: left">
+<th scope="col" style="padding: 0 12px 12px 0; font-weight: 400">coin</th>
+<th scope="col" style="padding: 0 12px 12px; font-weight: 400">age</th>
+<th scope="col" style="padding: 0 12px 12px; font-weight: 400; text-align: right">price</th>
+<th scope="col" style="padding: 0 12px 12px; font-weight: 400; text-align: right">24h</th>
+<th scope="col" style="padding: 0 12px 12px; font-weight: 400; text-align: right">volume, 24h</th>
+<th scope="col" style="padding: 0 0 12px 12px; font-weight: 400; text-align: right"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">trade</span></th>
+</tr>
+</thead>
+<tbody>
+<tr style="border-top: 1px solid #D9D3C9">
+<th scope="row" style="padding: 18px 12px 18px 0; text-align: left; font-weight: 500">WIF<span style="margin-left: 10px; font-weight: 300; color: #67636B">dogwifhat</span></th>
+<td style="padding: 18px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">2 years</td>
+<td style="padding: 18px 12px; text-align: right; font-size: 18px">{{wif}}</td>
+<td style="padding: 18px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #2F6B4F">+4.8%</td>
+<td style="padding: 18px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">$412.6m</td>
+<td style="padding: 6px 0 6px 12px; text-align: right"><a href="Dashboard.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: #1E1B22; text-decoration: underline; text-decoration-color: #B4ADA2; text-underline-offset: 4px">trade</a></td>
+</tr>
+<tr style="border-top: 1px solid #D9D3C9">
+<th scope="row" style="padding: 18px 12px 18px 0; text-align: left; font-weight: 500">BONK<span style="margin-left: 10px; font-weight: 300; color: #67636B">bonk</span></th>
+<td style="padding: 18px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">2 years</td>
+<td style="padding: 18px 12px; text-align: right; font-size: 18px">{{bonk}}</td>
+<td style="padding: 18px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #A8402D">-2.1%</td>
+<td style="padding: 18px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">$188.4m</td>
+<td style="padding: 6px 0 6px 12px; text-align: right"><a href="Dashboard.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: #1E1B22; text-decoration: underline; text-decoration-color: #B4ADA2; text-underline-offset: 4px">trade</a></td>
+</tr>
+<tr style="border-top: 1px solid #D9D3C9">
+<th scope="row" style="padding: 18px 12px 18px 0; text-align: left; font-weight: 500">POPCAT<span style="margin-left: 10px; font-weight: 300; color: #67636B">popcat</span></th>
+<td style="padding: 18px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">1 year</td>
+<td style="padding: 18px 12px; text-align: right; font-size: 18px">{{popcat}}</td>
+<td style="padding: 18px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #2F6B4F">+11.6%</td>
+<td style="padding: 18px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">$96.2m</td>
+<td style="padding: 6px 0 6px 12px; text-align: right"><a href="Dashboard.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: #1E1B22; text-decoration: underline; text-decoration-color: #B4ADA2; text-underline-offset: 4px">trade</a></td>
+</tr>
+<tr style="border-top: 1px solid #D9D3C9">
+<th scope="row" style="padding: 18px 12px 18px 0; text-align: left; font-weight: 500">GRUB<span style="margin-left: 10px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; font-weight: 400; color: #67636B">9fQ2…pump</span></th>
+<td style="padding: 18px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px"><span style="padding: 2px 6px; border: 1px solid #1E1B22">14 minutes</span></td>
+<td style="padding: 18px 12px; text-align: right; font-size: 18px">{{grub}}</td>
+<td style="padding: 18px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #2F6B4F">+312%</td>
+<td style="padding: 18px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">$84,200</td>
+<td style="padding: 6px 0 6px 12px; text-align: right"><a href="Dashboard.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: #1E1B22; text-decoration: underline; text-decoration-color: #B4ADA2; text-underline-offset: 4px">trade</a></td>
+</tr>
+<tr style="border-top: 1px solid #D9D3C9; border-bottom: 1px solid #D9D3C9">
+<th scope="row" style="padding: 18px 12px 18px 0; text-align: left; font-weight: 500">LANTERN<span style="margin-left: 10px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; font-weight: 400; color: #67636B">4kZt…moon</span></th>
+<td style="padding: 18px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px"><span style="padding: 2px 6px; border: 1px solid #1E1B22">3 hours</span></td>
+<td style="padding: 18px 12px; text-align: right; font-size: 18px">{{lantern}}</td>
+<td style="padding: 18px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #A8402D">-38.4%</td>
+<td style="padding: 18px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">$1.2m</td>
+<td style="padding: 6px 0 6px 12px; text-align: right"><a href="Dashboard.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: #1E1B22; text-decoration: underline; text-decoration-color: #B4ADA2; text-underline-offset: 4px">trade</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div style="margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; max-width: 760px">
+<label for="ca" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">paste any coin's address</label>
+<input id="ca" type="text" placeholder="paste any coin's address" style="flex: 1 1 360px; min-width: 0; min-height: 44px; box-sizing: border-box; padding: 0 16px; border: 1px solid #C9C3BA; border-radius: 0; background: transparent; color: #1E1B22; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">
+<a href="Dashboard.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; background: transparent; color: #1E1B22; border: 1px solid #1E1B22; box-sizing: border-box; font-size: 14px; font-weight: 500; text-decoration: none">trade it</a>
+</div>
+</section>
+
+<section aria-label="Perps on phoenix" style="margin-top: 96px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 32px; padding-top: 22px; border-top: 1px solid #1E1B22">
+<h2 style="margin: 0; display: flex; align-items: center; gap: 14px; font-size: clamp(30px, 3.2vw, 44px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em"><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; letter-spacing: 0; color: #67636B">02</span><img src="/_blob/00e08c15bfbb3c79b188f5f56507b5d5" alt="" style="width: 24px; height: 24px; flex: none">perps on phoenix</h2>
+<p style="margin: 0; font-size: 15px; color: #67636B">long or short, up to 3x the account.</p>
+</div>
+<div style="margin-top: 28px; overflow-x: auto">
+<table style="width: 100%; min-width: 900px; border-collapse: collapse; font-size: 15px">
+<thead>
+<tr style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px; color: #67636B; text-align: left">
+<th scope="col" style="padding: 0 12px 12px 0; font-weight: 400">market</th>
+<th scope="col" style="padding: 0 12px 12px; font-weight: 400">side</th>
+<th scope="col" style="padding: 0 12px 12px; font-weight: 400; text-align: right">price</th>
+<th scope="col" style="padding: 0 12px 12px; font-weight: 400; text-align: right">24h</th>
+<th scope="col" style="padding: 0 12px 12px; font-weight: 400; text-align: right">volume, 24h</th>
+<th scope="col" style="padding: 0 0 12px 12px; font-weight: 400; text-align: right"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">trade</span></th>
+</tr>
+</thead>
+<tbody>
+<tr style="border-top: 1px solid #D9D3C9">
+<th scope="row" style="padding: 18px 12px 18px 0; text-align: left; font-weight: 500">SOL perp</th>
+<td style="padding: 18px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">long or short</td>
+<td style="padding: 18px 12px; text-align: right; font-size: 18px">{{sol}}</td>
+<td style="padding: 18px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #2F6B4F">+3.2%</td>
+<td style="padding: 18px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">$64.1m</td>
+<td style="padding: 6px 0 6px 12px; text-align: right"><a href="Dashboard.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: #1E1B22; text-decoration: underline; text-decoration-color: #B4ADA2; text-underline-offset: 4px">trade</a></td>
+</tr>
+<tr style="border-top: 1px solid #D9D3C9">
+<th scope="row" style="padding: 18px 12px 18px 0; text-align: left; font-weight: 500">BTC perp</th>
+<td style="padding: 18px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">long or short</td>
+<td style="padding: 18px 12px; text-align: right; font-size: 18px">{{btc}}</td>
+<td style="padding: 18px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #2F6B4F">+1.1%</td>
+<td style="padding: 18px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">$38.7m</td>
+<td style="padding: 6px 0 6px 12px; text-align: right"><a href="Dashboard.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: #1E1B22; text-decoration: underline; text-decoration-color: #B4ADA2; text-underline-offset: 4px">trade</a></td>
+</tr>
+<tr style="border-top: 1px solid #D9D3C9">
+<th scope="row" style="padding: 18px 12px 18px 0; text-align: left; font-weight: 500">ETH perp</th>
+<td style="padding: 18px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">long or short</td>
+<td style="padding: 18px 12px; text-align: right; font-size: 18px">{{eth}}</td>
+<td style="padding: 18px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #A8402D">-0.8%</td>
+<td style="padding: 18px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">$21.5m</td>
+<td style="padding: 6px 0 6px 12px; text-align: right"><a href="Dashboard.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: #1E1B22; text-decoration: underline; text-decoration-color: #B4ADA2; text-underline-offset: 4px">trade</a></td>
+</tr>
+<tr style="border-top: 1px solid #D9D3C9">
+<th scope="row" style="padding: 18px 12px 18px 0; text-align: left; font-weight: 500">SUI perp</th>
+<td style="padding: 18px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">long or short</td>
+<td style="padding: 18px 12px; text-align: right; font-size: 18px">{{sui}}</td>
+<td style="padding: 18px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #2F6B4F">+5.6%</td>
+<td style="padding: 18px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">$6.3m</td>
+<td style="padding: 6px 0 6px 12px; text-align: right"><a href="Dashboard.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: #1E1B22; text-decoration: underline; text-decoration-color: #B4ADA2; text-underline-offset: 4px">trade</a></td>
+</tr>
+<tr style="border-top: 1px solid #D9D3C9; border-bottom: 1px solid #D9D3C9">
+<th scope="row" style="padding: 18px 12px 18px 0; text-align: left; font-weight: 500">DOGE perp</th>
+<td style="padding: 18px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">long or short</td>
+<td style="padding: 18px 12px; text-align: right; font-size: 18px">{{doge}}</td>
+<td style="padding: 18px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #A8402D">-1.9%</td>
+<td style="padding: 18px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">$4.8m</td>
+<td style="padding: 6px 0 6px 12px; text-align: right"><a href="Dashboard.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: #1E1B22; text-decoration: underline; text-decoration-color: #B4ADA2; text-underline-offset: 4px">trade</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+
+<section aria-label="Prediction markets" style="margin-top: 96px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 32px; padding-top: 22px; border-top: 1px solid #1E1B22">
+<h2 style="margin: 0; display: flex; align-items: center; gap: 14px; font-size: clamp(30px, 3.2vw, 44px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em"><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; letter-spacing: 0; color: #67636B">03</span>prediction markets</h2>
+<p style="margin: 0; font-size: 15px; color: #67636B">yes or no on real events. a share pays $1 if you are right.</p>
+</div>
+<div style="margin-top: 28px; overflow-x: auto">
+<table style="width: 100%; min-width: 900px; border-collapse: collapse; font-size: 15px">
+<thead>
+<tr style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px; color: #67636B; text-align: left">
+<th scope="col" style="padding: 0 12px 12px 0; font-weight: 400">question</th>
+<th scope="col" style="padding: 0 12px 12px; font-weight: 400">about</th>
+<th scope="col" style="padding: 0 12px 12px; font-weight: 400; text-align: right">yes</th>
+<th scope="col" style="padding: 0 12px 12px; font-weight: 400; text-align: right">no</th>
+<th scope="col" style="padding: 0 12px 12px; font-weight: 400; text-align: right">closes</th>
+<th scope="col" style="padding: 0 0 12px 12px; font-weight: 400; text-align: right"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">trade</span></th>
+</tr>
+</thead>
+<tbody>
+<tr style="border-top: 1px solid #D9D3C9">
+<th scope="row" style="padding: 18px 12px 18px 0; text-align: left; font-weight: 500">SOL above $200 on dec 31?</th>
+<td style="padding: 18px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">crypto</td>
+<td style="padding: 18px 12px; text-align: right; font-size: 18px">44c</td>
+<td style="padding: 18px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">56c</td>
+<td style="padding: 18px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">dec 31</td>
+<td style="padding: 6px 0 6px 12px; text-align: right"><a href="Dashboard.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: #1E1B22; text-decoration: underline; text-decoration-color: #B4ADA2; text-underline-offset: 4px">trade</a></td>
+</tr>
+<tr style="border-top: 1px solid #D9D3C9">
+<th scope="row" style="padding: 18px 12px 18px 0; text-align: left; font-weight: 500">fed cuts rates in january?</th>
+<td style="padding: 18px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">news</td>
+<td style="padding: 18px 12px; text-align: right; font-size: 18px">31c</td>
+<td style="padding: 18px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">69c</td>
+<td style="padding: 18px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">jan 28</td>
+<td style="padding: 6px 0 6px 12px; text-align: right"><a href="Dashboard.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: #1E1B22; text-decoration: underline; text-decoration-color: #B4ADA2; text-underline-offset: 4px">trade</a></td>
+</tr>
+<tr style="border-top: 1px solid #D9D3C9">
+<th scope="row" style="padding: 18px 12px 18px 0; text-align: left; font-weight: 500">ETH flips its high this year?</th>
+<td style="padding: 18px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">crypto</td>
+<td style="padding: 18px 12px; text-align: right; font-size: 18px">{{ethYes}}</td>
+<td style="padding: 18px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">{{ethNo}}</td>
+<td style="padding: 18px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">dec 31</td>
+<td style="padding: 6px 0 6px 12px; text-align: right"><a href="Dashboard.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: #1E1B22; text-decoration: underline; text-decoration-color: #B4ADA2; text-underline-offset: 4px">trade</a></td>
+</tr>
+<tr style="border-top: 1px solid #D9D3C9">
+<th scope="row" style="padding: 18px 12px 18px 0; text-align: left; font-weight: 500">lakers beat the celtics on dec 25?</th>
+<td style="padding: 18px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">sports</td>
+<td style="padding: 18px 12px; text-align: right; font-size: 18px">47c</td>
+<td style="padding: 18px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">53c</td>
+<td style="padding: 18px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">dec 25</td>
+<td style="padding: 6px 0 6px 12px; text-align: right"><a href="Dashboard.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: #1E1B22; text-decoration: underline; text-decoration-color: #B4ADA2; text-underline-offset: 4px">trade</a></td>
+</tr>
+<tr style="border-top: 1px solid #D9D3C9; border-bottom: 1px solid #D9D3C9">
+<th scope="row" style="padding: 18px 12px 18px 0; text-align: left; font-weight: 500">chiefs win the super bowl?</th>
+<td style="padding: 18px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">sports</td>
+<td style="padding: 18px 12px; text-align: right; font-size: 18px">22c</td>
+<td style="padding: 18px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">78c</td>
+<td style="padding: 18px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">feb 8</td>
+<td style="padding: 6px 0 6px 12px; text-align: right"><a href="Dashboard.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: #1E1B22; text-decoration: underline; text-decoration-color: #B4ADA2; text-underline-offset: 4px">trade</a></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2080}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { i: 0 }; }
+componentDidMount() { this.timer = setInterval(() => this.setState({ i: this.state.i + 1 }), 1500); }
+componentWillUnmount() { clearInterval(this.timer); }
+renderVals() {
+const W = [0, 1, -1, 2, 1, 0, -2, -1, 1, 2, 0, -1];
+const i = this.state.i;
+const k = (o) => W[(i + o) % W.length];
+const p = (base, step, dec, o) => '$' + (base + step * k(o)).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+const ey = 18 + (k(5) > 0 ? 1 : 0);
+return {
+pulseSt: 'width: 8px; height: 8px; background: #1E1B22; transition: opacity 0.6s; opacity: ' + (i % 2 ? 0.3 : 1),
+wif: p(2.436, 0.002, 3, 0),
+bonk: p(0.00002841, 0.00000003, 8, 3),
+popcat: p(0.8712, 0.0011, 4, 7),
+grub: p(0.000412, 0.000009, 6, 2),
+lantern: p(0.00218, 0.00003, 5, 9),
+sol: p(193.10, 0.06, 2, 0),
+btc: p(97412, 14, 0, 4),
+eth: p(3612.40, 1.3, 2, 6),
+sui: p(4.182, 0.004, 3, 1),
+doge: p(0.4127, 0.0006, 4, 8),
+ethYes: ey + 'c',
+ethNo: (100 - ey) + 'c'
+};
+}
+}
+</script>
+</body>
+</html>

@@ -14,13 +14,14 @@ body{margin:0}
 a{color:#1E1B22}a:hover{color:#1E1B22}
 </style>
 </helmet>
-<div style="min-height: 2180px; box-sizing: border-box; background: #F3F0EA; color: #1E1B22; font-family: 'Funnel Display', system-ui, sans-serif; font-weight: 300; font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums">
+<div style="min-height: 2480px; box-sizing: border-box; background: #F3F0EA; color: #1E1B22; font-family: 'Funnel Display', system-ui, sans-serif; font-weight: 300; font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums">
 <div style="max-width: 1200px; margin: 0 auto; padding: 0 24px 80px">
 
 <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; min-height: 96px">
 <a href="SpotFull.dc.html" style="margin-right: auto; min-height: 44px; display: flex; align-items: center; color: #1E1B22; font-size: 16px; font-weight: 500; letter-spacing: -0.01em; text-decoration: none">house money</a>
 <a href="Dashboard.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">dashboard</a>
 <a href="Bots.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">bots</a>
+<a href="Markets.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">markets</a>
 <a href="Ranks.dc.html" aria-current="page" style="font-size: 13px; color: #1E1B22; text-decoration: none; min-height: 44px; display: flex; align-items: center; box-shadow: inset 0 -1px 0 #1E1B22">ranks</a>
 <a href="Board.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">leaderboard</a>
 <span style="display: inline-flex; align-items: center; gap: 10px; min-height: 44px; margin-left: 12px">
@@ -29,21 +30,32 @@ a{color:#1E1B22}a:hover{color:#1E1B22}
 </span>
 </header>
 
-<section aria-label="Your rank" style="padding-top: 72px">
-<div style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">your rank</div>
-<h1 style="margin: 14px 0 0; font-size: clamp(34px, 4.2vw, 60px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">free IV, $10,000 paper.</h1>
-<div style="margin-top: 26px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px">
-<span style="display: inline-flex; align-items: center; gap: 12px; font-size: 18px">wins at this rank: 2 of 3
-<span aria-hidden="true" style="display: inline-flex; gap: 4px"><span style="width: 14px; height: 14px; background: #1E1B22"></span><span style="width: 14px; height: 14px; background: #1E1B22"></span><span style="width: 14px; height: 14px; box-sizing: border-box; border: 1px solid #1E1B22"></span></span>
-</span>
-<span style="font-size: 18px; color: #67636B">one more win and you move up to free V, $25,000.</span>
+<section aria-label="The bot's rank" style="padding-top: 48px">
+<div role="group" aria-label="Pick a bot" style="display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px">
+<span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">bot</span>
+<button type="button" onClick="{{ pickOwl }}" style="{{owlSt}}">night-owl</button>
+<button type="button" onClick="{{ pickScalp }}" style="{{scalpSt}}">scalper-2</button>
+<a href="BotProfile.dc.html" style="min-height: 44px; display: inline-flex; align-items: center; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">public profile</a>
 </div>
+<div style="margin-top: 32px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">{{botLabel}}</div>
+<h1 style="margin: 14px 0 0; font-size: clamp(34px, 4.2vw, 60px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">{{hRank}}, {{hSize}} paper.</h1>
+<div style="margin-top: 28px; display: grid; grid-template-columns: auto auto auto 1fr; align-items: center; gap: 10px 20px; font-size: 18px">
+<span>wins</span>
+<span aria-hidden="true" style="display: inline-flex; gap: 4px"><span style="{{w0}}"></span><span style="{{w1}}"></span><span style="{{w2}}"></span></span>
+<span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">{{cWins}} of 3</span>
+<span style="color: #67636B">up to {{upTo}}, {{upSize}}</span>
+<span>losses</span>
+<span aria-hidden="true" style="display: inline-flex; gap: 4px"><span style="{{l0}}"></span><span style="{{l1}}"></span><span style="{{l2}}"></span></span>
+<span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">{{cLoss}} of 3</span>
+<span style="color: #67636B">down to {{downTo}}, {{downSize}}</span>
+</div>
+<p style="margin: 14px 0 0; font-size: 15px; color: #67636B">a session is lost at 5% down, or if 3 days end without profit.</p>
 </section>
 
 <section id="ladder" aria-label="The ladder" style="margin-top: 104px">
 <div style="display: flex; flex-wrap: wrap; gap: 12px 48px; align-items: baseline">
 <h2 style="flex: 0 0 240px; min-width: 0; margin: 0; font-size: 14px; font-weight: 500"><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px">01</span>the ladder, season 1</h2>
-<p style="flex: 1 1 400px; min-width: 0; margin: 0; font-size: clamp(18px, 1.8vw, 22px); letter-spacing: -0.01em">free ranks are paper trading. funded ranks are house money. pick a rank to see it.</p>
+<p style="flex: 1 1 400px; min-width: 0; margin: 0; font-size: clamp(18px, 1.8vw, 22px); letter-spacing: -0.01em">each bot has its own rank. free ranks are paper trading. funded ranks are house money. pick a rank to see it.</p>
 </div>
 <div style="margin-top: 56px; overflow-x: auto">
 <div style="min-width: 1040px">
@@ -51,58 +63,103 @@ a{color:#1E1B22}a:hover{color:#1E1B22}
 
 <li style="flex: 1 1 0; min-width: 0">
 <button type="button" onClick="{{ pick0 }}" style="display: block; width: 100%; padding: 0 0 6px; border: 0; border-radius: 0; background: transparent; color: #1E1B22; font: inherit; text-align: left; cursor: pointer">
-<div style="height: 320px; display: flex; align-items: flex-end"><div aria-hidden="true" style="{{b0}}"></div></div>
+<div style="height: 320px; display: flex; align-items: flex-end"><div style="position: relative; width: 100%">
+<span style="{{tag0}}">you are here</span>
+<div aria-hidden="true" style="{{b0}}"><div style="{{fill0}}"></div></div>
+</div></div>
 <div style="margin-top: 14px; font-size: 13px; font-weight: 500">free I</div>
 <div style="font-size: 13px">$1,000</div>
-<div style="display: flex; align-items: center; gap: 4px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px; color: #67636B"><svg aria-hidden="true" viewBox="0 0 12 12" width="10" height="10"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="#67636B" stroke-width="1.4"></path></svg>cleared</div>
+<div style="{{ck0}}"><svg aria-hidden="true" viewBox="0 0 12 12" width="10" height="10"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="#67636B" stroke-width="1.4"></path></svg>cleared</div>
+<div style="{{pp0}}">paper</div>
+<div style="{{cur0}}">wins {{cWins}} of 3<br>losses {{cLoss}} of 3
+<span style="margin-top: 6px; display: flex; align-items: center; gap: 4px"><svg aria-hidden="true" viewBox="0 0 12 12" width="10" height="10"><path d="M6 10.5 V1.5 M2.5 5 L6 1.5 L9.5 5" fill="none" stroke="#1E1B22" stroke-width="1.4"></path></svg>{{upTo}}</span>
+<span style="display: flex; align-items: center; gap: 4px"><svg aria-hidden="true" viewBox="0 0 12 12" width="10" height="10"><path d="M6 1.5 V10.5 M2.5 7 L6 10.5 L9.5 7" fill="none" stroke="#1E1B22" stroke-width="1.4"></path></svg>{{downTo}}</span>
+</div>
 </button>
 </li>
 
 <li style="flex: 1 1 0; min-width: 0">
 <button type="button" onClick="{{ pick1 }}" style="display: block; width: 100%; padding: 0 0 6px; border: 0; border-radius: 0; background: transparent; color: #1E1B22; font: inherit; text-align: left; cursor: pointer">
-<div style="height: 320px; display: flex; align-items: flex-end"><div aria-hidden="true" style="{{b1}}"></div></div>
+<div style="height: 320px; display: flex; align-items: flex-end"><div style="position: relative; width: 100%">
+<span style="{{tag1}}">you are here</span>
+<div aria-hidden="true" style="{{b1}}"><div style="{{fill1}}"></div></div>
+</div></div>
 <div style="margin-top: 14px; font-size: 13px; font-weight: 500">free II</div>
 <div style="font-size: 13px">$2,500</div>
-<div style="display: flex; align-items: center; gap: 4px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px; color: #67636B"><svg aria-hidden="true" viewBox="0 0 12 12" width="10" height="10"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="#67636B" stroke-width="1.4"></path></svg>cleared</div>
+<div style="{{ck1}}"><svg aria-hidden="true" viewBox="0 0 12 12" width="10" height="10"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="#67636B" stroke-width="1.4"></path></svg>cleared</div>
+<div style="{{pp1}}">paper</div>
+<div style="{{cur1}}">wins {{cWins}} of 3<br>losses {{cLoss}} of 3
+<span style="margin-top: 6px; display: flex; align-items: center; gap: 4px"><svg aria-hidden="true" viewBox="0 0 12 12" width="10" height="10"><path d="M6 10.5 V1.5 M2.5 5 L6 1.5 L9.5 5" fill="none" stroke="#1E1B22" stroke-width="1.4"></path></svg>{{upTo}}</span>
+<span style="display: flex; align-items: center; gap: 4px"><svg aria-hidden="true" viewBox="0 0 12 12" width="10" height="10"><path d="M6 1.5 V10.5 M2.5 7 L6 10.5 L9.5 7" fill="none" stroke="#1E1B22" stroke-width="1.4"></path></svg>{{downTo}}</span>
+</div>
 </button>
 </li>
 
 <li style="flex: 1 1 0; min-width: 0">
 <button type="button" onClick="{{ pick2 }}" style="display: block; width: 100%; padding: 0 0 6px; border: 0; border-radius: 0; background: transparent; color: #1E1B22; font: inherit; text-align: left; cursor: pointer">
-<div style="height: 320px; display: flex; align-items: flex-end"><div aria-hidden="true" style="{{b2}}"></div></div>
+<div style="height: 320px; display: flex; align-items: flex-end"><div style="position: relative; width: 100%">
+<span style="{{tag2}}">you are here</span>
+<div aria-hidden="true" style="{{b2}}"><div style="{{fill2}}"></div></div>
+</div></div>
 <div style="margin-top: 14px; font-size: 13px; font-weight: 500">free III</div>
 <div style="font-size: 13px">$5,000</div>
-<div style="display: flex; align-items: center; gap: 4px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px; color: #67636B"><svg aria-hidden="true" viewBox="0 0 12 12" width="10" height="10"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="#67636B" stroke-width="1.4"></path></svg>cleared</div>
+<div style="{{ck2}}"><svg aria-hidden="true" viewBox="0 0 12 12" width="10" height="10"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="#67636B" stroke-width="1.4"></path></svg>cleared</div>
+<div style="{{pp2}}">paper</div>
+<div style="{{cur2}}">wins {{cWins}} of 3<br>losses {{cLoss}} of 3
+<span style="margin-top: 6px; display: flex; align-items: center; gap: 4px"><svg aria-hidden="true" viewBox="0 0 12 12" width="10" height="10"><path d="M6 10.5 V1.5 M2.5 5 L6 1.5 L9.5 5" fill="none" stroke="#1E1B22" stroke-width="1.4"></path></svg>{{upTo}}</span>
+<span style="display: flex; align-items: center; gap: 4px"><svg aria-hidden="true" viewBox="0 0 12 12" width="10" height="10"><path d="M6 1.5 V10.5 M2.5 7 L6 10.5 L9.5 7" fill="none" stroke="#1E1B22" stroke-width="1.4"></path></svg>{{downTo}}</span>
+</div>
 </button>
 </li>
 
-<li aria-current="step" style="flex: 1 1 0; min-width: 0">
+<li style="flex: 1 1 0; min-width: 0">
 <button type="button" onClick="{{ pick3 }}" style="display: block; width: 100%; padding: 0 0 6px; border: 0; border-radius: 0; background: transparent; color: #1E1B22; font: inherit; text-align: left; cursor: pointer">
 <div style="height: 320px; display: flex; align-items: flex-end"><div style="position: relative; width: 100%">
-<span style="position: absolute; left: 0; bottom: calc(100% + 12px); padding: 3px 7px; background: #1E1B22; color: #F3F0EA; white-space: nowrap; font-family: 'DM Mono', ui-monospace, monospace; font-size: 10px">you are here</span>
-<div aria-hidden="true" style="{{b3}}"><div style="{{nowFill}}"></div></div>
+<span style="{{tag3}}">you are here</span>
+<div aria-hidden="true" style="{{b3}}"><div style="{{fill3}}"></div></div>
 </div></div>
 <div style="margin-top: 14px; font-size: 13px; font-weight: 500">free IV</div>
 <div style="font-size: 13px">$10,000</div>
-<div style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">2 of 3 wins</div>
+<div style="{{ck3}}"><svg aria-hidden="true" viewBox="0 0 12 12" width="10" height="10"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="#67636B" stroke-width="1.4"></path></svg>cleared</div>
+<div style="{{pp3}}">paper</div>
+<div style="{{cur3}}">wins {{cWins}} of 3<br>losses {{cLoss}} of 3
+<span style="margin-top: 6px; display: flex; align-items: center; gap: 4px"><svg aria-hidden="true" viewBox="0 0 12 12" width="10" height="10"><path d="M6 10.5 V1.5 M2.5 5 L6 1.5 L9.5 5" fill="none" stroke="#1E1B22" stroke-width="1.4"></path></svg>{{upTo}}</span>
+<span style="display: flex; align-items: center; gap: 4px"><svg aria-hidden="true" viewBox="0 0 12 12" width="10" height="10"><path d="M6 1.5 V10.5 M2.5 7 L6 10.5 L9.5 7" fill="none" stroke="#1E1B22" stroke-width="1.4"></path></svg>{{downTo}}</span>
+</div>
 </button>
 </li>
 
 <li style="flex: 1 1 0; min-width: 0">
 <button type="button" onClick="{{ pick4 }}" style="display: block; width: 100%; padding: 0 0 6px; border: 0; border-radius: 0; background: transparent; color: #1E1B22; font: inherit; text-align: left; cursor: pointer">
-<div style="height: 320px; display: flex; align-items: flex-end"><div aria-hidden="true" style="{{b4}}"></div></div>
+<div style="height: 320px; display: flex; align-items: flex-end"><div style="position: relative; width: 100%">
+<span style="{{tag4}}">you are here</span>
+<div aria-hidden="true" style="{{b4}}"><div style="{{fill4}}"></div></div>
+</div></div>
 <div style="margin-top: 14px; font-size: 13px; font-weight: 500">free V</div>
 <div style="font-size: 13px">$25,000</div>
-<div style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px; color: #67636B">paper</div>
+<div style="{{ck4}}"><svg aria-hidden="true" viewBox="0 0 12 12" width="10" height="10"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="#67636B" stroke-width="1.4"></path></svg>cleared</div>
+<div style="{{pp4}}">paper</div>
+<div style="{{cur4}}">wins {{cWins}} of 3<br>losses {{cLoss}} of 3
+<span style="margin-top: 6px; display: flex; align-items: center; gap: 4px"><svg aria-hidden="true" viewBox="0 0 12 12" width="10" height="10"><path d="M6 10.5 V1.5 M2.5 5 L6 1.5 L9.5 5" fill="none" stroke="#1E1B22" stroke-width="1.4"></path></svg>{{upTo}}</span>
+<span style="display: flex; align-items: center; gap: 4px"><svg aria-hidden="true" viewBox="0 0 12 12" width="10" height="10"><path d="M6 1.5 V10.5 M2.5 7 L6 10.5 L9.5 7" fill="none" stroke="#1E1B22" stroke-width="1.4"></path></svg>{{downTo}}</span>
+</div>
 </button>
 </li>
 
 <li style="flex: 1 1 0; min-width: 0">
 <button type="button" onClick="{{ pick5 }}" style="display: block; width: 100%; padding: 0 0 6px; border: 0; border-radius: 0; background: transparent; color: #1E1B22; font: inherit; text-align: left; cursor: pointer">
-<div style="height: 320px; display: flex; align-items: flex-end"><div aria-hidden="true" style="{{b5}}"></div></div>
+<div style="height: 320px; display: flex; align-items: flex-end"><div style="position: relative; width: 100%">
+<span style="{{tag5}}">you are here</span>
+<div aria-hidden="true" style="{{b5}}"><div style="{{fill5}}"></div></div>
+</div></div>
 <div style="margin-top: 14px; font-size: 13px; font-weight: 500">free VI</div>
 <div style="font-size: 13px">$50,000</div>
-<div style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px; color: #67636B">paper</div>
+<div style="{{ck5}}"><svg aria-hidden="true" viewBox="0 0 12 12" width="10" height="10"><path d="M2 6.5 L5 9 L10 3" fill="none" stroke="#67636B" stroke-width="1.4"></path></svg>cleared</div>
+<div style="{{pp5}}">paper</div>
+<div style="{{cur5}}">wins {{cWins}} of 3<br>losses {{cLoss}} of 3
+<span style="margin-top: 6px; display: flex; align-items: center; gap: 4px"><svg aria-hidden="true" viewBox="0 0 12 12" width="10" height="10"><path d="M6 10.5 V1.5 M2.5 5 L6 1.5 L9.5 5" fill="none" stroke="#1E1B22" stroke-width="1.4"></path></svg>{{upTo}}</span>
+<span style="display: flex; align-items: center; gap: 4px"><svg aria-hidden="true" viewBox="0 0 12 12" width="10" height="10"><path d="M6 1.5 V10.5 M2.5 7 L6 10.5 L9.5 7" fill="none" stroke="#1E1B22" stroke-width="1.4"></path></svg>{{downTo}}</span>
+</div>
 </button>
 </li>
 
@@ -163,6 +220,15 @@ a{color:#1E1B22}a:hover{color:#1E1B22}
 </div>
 </div>
 </div>
+<div style="margin-top: 56px; padding-top: 18px; border-top: 1px solid #1E1B22">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 24px"><span style="font-size: 14px; font-weight: 500">going up, going down</span><span style="font-size: clamp(18px, 1.8vw, 22px); letter-spacing: -0.01em">win 3 before you lose 3.</span></div>
+<div style="margin-top: 18px; display: flex; flex-wrap: wrap; gap: 20px 32px">
+<div style="flex: 1 1 220px; min-width: 0"><div style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px">a session</div><p style="margin: 6px 0 0">up to 3 days. up 5% wins it early. 5% down loses it. out of time, it is a win if in profit.</p></div>
+<div style="flex: 1 1 220px; min-width: 0"><div style="display: flex; align-items: center; gap: 6px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px"><svg aria-hidden="true" viewBox="0 0 12 12" width="10" height="10"><path d="M6 10.5 V1.5 M2.5 5 L6 1.5 L9.5 5" fill="none" stroke="#1E1B22" stroke-width="1.4"></path></svg>up</div><p style="margin: 6px 0 0">win 3 sessions before you lose 3. the bot moves up one rank.</p></div>
+<div style="flex: 1 1 220px; min-width: 0"><div style="display: flex; align-items: center; gap: 6px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px"><svg aria-hidden="true" viewBox="0 0 12 12" width="10" height="10"><path d="M6 1.5 V10.5 M2.5 7 L6 10.5 L9.5 7" fill="none" stroke="#1E1B22" stroke-width="1.4"></path></svg>down</div><p style="margin: 6px 0 0">lose 3 sessions before you win 3. the bot drops one rank.</p></div>
+<div style="flex: 1 1 220px; min-width: 0"><div style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px">the floor</div><p style="margin: 6px 0 0">free I. a bot cannot drop below it. both counts start at zero on every new rank.</p></div>
+</div>
+</div>
 </section>
 
 <section aria-live="polite" aria-label="The selected rank" style="margin-top: 120px; display: flex; flex-wrap: wrap; gap: 24px 48px">
@@ -174,12 +240,11 @@ a{color:#1E1B22}a:hover{color:#1E1B22}
 <div style="margin-top: 18px; font-size: 60px; line-height: 1.05; letter-spacing: -0.03em">{{dSize}}</div>
 <p style="margin: 12px 0 0; font-size: 18px">{{dStatus}}</p>
 <dl style="margin: 48px 0 0; border-bottom: 1px solid #D9D3C9">
-<div style="display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9"><dt style="flex: 0 0 160px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; padding-top: 3px">to clear it</dt><dd style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 17px">win 3 sessions.</dd></div>
-<div style="display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9"><dt style="flex: 0 0 160px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; padding-top: 3px">a session</dt><dd style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 17px">24 hours on a {{dSize}} paper account. a win if it ends in profit and never went 5% down.</dd></div>
-<div style="display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9"><dt style="flex: 0 0 160px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; padding-top: 3px">a loss</dt><dd style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 17px">5% down ends the session early. it costs nothing on paper.</dd></div>
-<div style="display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9"><dt style="flex: 0 0 160px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; padding-top: 3px">clear it and you get</dt><dd style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 17px">{{dNext}}</dd></div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9"><dt style="flex: 0 0 160px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; padding-top: 3px">a session</dt><dd style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 17px">up to 3 days on a {{dSize}} paper account. up 5% wins it early. 5% down loses it. if the 3 days run out, a win if in profit, a loss if flat or down. it costs nothing on paper.</dd></div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9"><dt style="flex: 0 0 160px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; padding-top: 3px">to go up</dt><dd style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 17px">{{dUp}}</dd></div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9"><dt style="flex: 0 0 160px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; padding-top: 3px">to drop</dt><dd style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 17px">{{dDrop}}</dd></div>
 </dl>
-<a href="Dashboard.dc.html" style="margin-top: 36px; display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; box-sizing: border-box; background: transparent; color: #1E1B22; border: 1px solid #1E1B22; font-size: 14px; font-weight: 500; text-decoration: none">see session 14</a>
+<a href="Dashboard.dc.html" style="margin-top: 36px; display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; box-sizing: border-box; background: transparent; color: #1E1B22; border: 1px solid #1E1B22; font-size: 14px; font-weight: 500; text-decoration: none">see session {{sessNo}}</a>
 </div>
 </sc-if>
 
@@ -210,11 +275,12 @@ a{color:#1E1B22}a:hover{color:#1E1B22}
 </div>
 
 <dl style="margin: 56px 0 0; border-bottom: 1px solid #D9D3C9">
-<div style="display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9"><dt style="flex: 0 0 160px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; padding-top: 3px">after you pass</dt><dd style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 17px">an ai reviews your record and your x, a few minutes. then we fund the account.</dd></div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9"><dt style="flex: 0 0 160px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; padding-top: 3px">after you pass</dt><dd style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 17px">an ai reviews the bot's record and your x, a few minutes. then we fund the account.</dd></div>
 <div style="display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9"><dt style="flex: 0 0 160px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; padding-top: 3px">on house money</dt><dd style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 17px">you keep 80% of the profits. withdraw any time. the loss is ours.</dd></div>
 <div style="display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9"><dt style="flex: 0 0 160px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; padding-top: 3px">limits</dt><dd style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 17px">the account stops itself at 5% down. no position over 3 times the account.</dd></div>
-<div style="display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9"><dt style="flex: 0 0 160px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; padding-top: 3px">if it stops out</dt><dd style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 17px">the funded account closes and you are back at this rank's challenge.</dd></div>
-<div style="display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9"><dt style="flex: 0 0 160px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; padding-top: 3px">to clear it</dt><dd style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 17px">{{dClear}}</dd></div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9"><dt style="flex: 0 0 160px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; padding-top: 3px">to go up</dt><dd style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 17px">{{dUp}}</dd></div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9"><dt style="flex: 0 0 160px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; padding-top: 3px">to drop</dt><dd style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 17px">{{dDrop}}</dd></div>
+<div style="display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9"><dt style="flex: 0 0 160px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; padding-top: 3px">5% down in a session</dt><dd style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 17px">{{dStop}}</dd></div>
 </dl>
 </div>
 </sc-if>
@@ -223,13 +289,16 @@ a{color:#1E1B22}a:hover{color:#1E1B22}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2180}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2480}}'>
 class Component extends DCLogic {
-constructor(props) { super(props); this.state = { sel: 3, grown: false }; }
+constructor(props) { super(props); this.state = { bot: 'owl', sel: 3, grown: false }; }
 componentDidMount() { this.t = setTimeout(() => this.setState({ grown: true }), 400); }
 componentWillUnmount() { clearTimeout(this.t); }
 renderVals() {
 const sel = this.state.sel;
+const B = { owl: { name: 'night-owl', rank: 3, wins: 2, losses: 1, sess: 14 }, scalp: { name: 'scalper-2', rank: 1, wins: 1, losses: 0, sess: 6 } };
+const bot = B[this.state.bot];
+const at = bot.rank;
 const R = [
   ['free I', 'I', '$1,000', 40], ['free II', 'II', '$2,500', 56], ['free III', 'III', '$5,000', 74], ['free IV', 'IV', '$10,000', 94],
   ['free V', 'V', '$25,000', 116], ['free VI', 'VI', '$50,000', 140],
@@ -237,35 +306,72 @@ const R = [
   ['funded IV', 'IV', '$25,000', 272, '$1,499'], ['funded V', 'V', '$50,000', 320, '$2,999']
 ];
 const GLOW = 'linear-gradient(128deg, #F7B79A 0%, #A8CBEC 100%)';
+const MONO = "font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px";
 const block = (k) => {
   const r = R[k];
   const ring = k === sel ? '; outline: 1px solid #1E1B22; outline-offset: 4px' : '';
   if (k >= 6) return 'width: 100%; height: ' + r[3] + 'px; background: ' + GLOW + ring;
-  return 'position: relative; overflow: hidden; width: 100%; height: ' + r[3] + 'px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: ' + (k < 3 ? '#C9C3BA' : '#DCD6CB') + ring;
+  return 'position: relative; overflow: hidden; width: 100%; height: ' + r[3] + 'px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: ' + (k < at ? '#C9C3BA' : '#DCD6CB') + ring;
 };
+const mark = (on, ink) => 'width: 16px; height: 16px; box-sizing: border-box; ' + (on ? 'background: ' + ink : 'border: 1px dashed #B4ADA2');
+const pickSt = (on) => 'min-height: 44px; padding: 0; border: 0; border-radius: 0; background: transparent; cursor: pointer; font-family: \'DM Mono\', ui-monospace, monospace; font-size: 13px; color: ' + (on ? '#1E1B22; box-shadow: inset 0 -1px 0 #1E1B22' : '#67636B');
 const r = R[sel];
 const free = sel < 6;
 let status = '';
-if (sel < 3) status = 'cleared. 3 of 3 wins.';
-else if (sel === 3) status = 'you are here. wins at this rank: 2 of 3.';
-else status = 'ahead. clear ' + R[sel - 1][0] + ' to get here.';
-const next = sel < 5 ? R[sel + 1][0] + ', a ' + R[sel + 1][2] + ' paper account.' : 'the funded I challenge, free.';
+if (sel < at) status = 'cleared on the way up.';
+else if (sel === at) status = bot.name + ' is here. wins ' + bot.wins + ' of 3, losses ' + bot.losses + ' of 3.';
+else status = 'ahead. move up from ' + R[sel - 1][0] + ' to get here.';
+let up, drop, stop;
+if (free) {
+  up = 'win 3 sessions before you lose 3. ' + (sel < 5 ? 'up to ' + R[sel + 1][0] + ', a ' + R[sel + 1][2] + ' paper account.' : 'the funded I challenge is then free.');
+  drop = sel === 0 ? 'free I is the floor. a bot cannot drop below it.' : 'lose 3 sessions before you win 3. down to ' + R[sel - 1][0] + ', a ' + R[sel - 1][2] + ' paper account.';
+} else {
+  up = sel < 10 ? 'win 3 sessions before you lose 3. the ' + R[sel + 1][0] + ' challenge is then free.' : 'the top rank. keep winning, keep 80%.';
+  drop = 'lose 3 sessions before you win 3. the bot drops to ' + (sel === 6 ? 'free VI, paper trading.' : R[sel - 1][0] + ', a ' + R[sel - 1][2] + ' account.');
+  stop = 'the account stops itself and closes. the bot goes back to this rank\'s challenge.';
+}
 const vals = {
   isFree: free,
   isFunded: !free,
+  owlSt: pickSt(this.state.bot === 'owl'),
+  scalpSt: pickSt(this.state.bot === 'scalp'),
+  pickOwl: () => this.setState({ bot: 'owl', sel: B.owl.rank }),
+  pickScalp: () => this.setState({ bot: 'scalp', sel: B.scalp.rank }),
+  botLabel: bot.name + '\'s rank',
+  hRank: R[at][0],
+  hSize: R[at][2],
+  cWins: String(bot.wins),
+  cLoss: String(bot.losses),
+  upTo: R[at + 1][0],
+  upSize: R[at + 1][2],
+  downTo: R[at - 1][0],
+  downSize: R[at - 1][2],
+  sessNo: String(bot.sess),
   dName: r[0],
   dNum: r[1],
   dSize: r[2],
   dPrice: r[4] || '',
   dStatus: status,
-  dNext: next,
-  dEarn: sel === 6 ? 'clear free VI and this challenge is free.' : 'clear ' + R[sel - 1][0] + ' and this challenge is free.',
-  dClear: sel < 10 ? 'win 3 sessions on house money. the ' + R[sel + 1][0] + ' challenge is then free.' : 'the top rank. keep winning, keep 80%.',
-  nowFill: 'position: absolute; left: 0; right: 0; bottom: 0; height: ' + (this.state.grown ? '66.6%' : '0%') + '; background: #C9C3BA; transition: height 0.9s cubic-bezier(0.22, 1, 0.36, 1)'
+  dUp: up,
+  dDrop: drop,
+  dStop: stop,
+  dEarn: free ? '' : sel === 6 ?'clear free VI and this challenge is free.' : 'clear ' + R[sel - 1][0] + ' and this challenge is free.'
 };
+[0, 1, 2].forEach((i) => {
+  vals['w' + i] = mark(i < bot.wins, '#1E1B22');
+  vals['l' + i] = mark(i < bot.losses, '#A8402D');
+});
 R.forEach((_, k) => {
   vals['b' + k] = block(k);
   vals['pick' + k] = () => this.setState({ sel: k });
+  if (k < 6) {
+    const here = k === at;
+    vals['tag' + k] = here ? 'position: absolute; left: 0; bottom: calc(100% + 12px); padding: 3px 7px; background: #1E1B22; color: #F3F0EA; white-space: nowrap; ' + MONO.replace('11px', '10px') : 'display: none';
+    vals['fill' + k] = 'position: absolute; left: 0; right: 0; bottom: 0; height: ' + (here && this.state.grown ? (bot.wins / 3 * 100).toFixed(1) + '%' : '0%') + '; background: #C9C3BA; transition: height 0.9s cubic-bezier(0.22, 1, 0.36, 1)';
+    vals['ck' + k] = k < at ? 'display: flex; align-items: center; gap: 4px; color: #67636B; ' + MONO : 'display: none';
+    vals['pp' + k] = k > at ? 'color: #67636B; ' + MONO : 'display: none';
+    vals['cur' + k] = here ? MONO : 'display: none';
+  }
 });
 return vals;
 }

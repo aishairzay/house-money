@@ -1,11 +1,13 @@
 // Shared by the public API and the price job.
 
-// Ticker -> CoinGecko id. Anything else can be traded as "cg:<coingecko-id>".
-export const ASSETS: Record<string, string> = {
-  sol: "solana", btc: "bitcoin", eth: "ethereum", jup: "jupiter-exchange-solana", bonk: "bonk",
-  wif: "dogwifcoin", hype: "hyperliquid", doge: "dogecoin", xrp: "ripple", sui: "sui",
-  pengu: "pudgy-penguins", pump: "pump-fun", fartcoin: "fartcoin", ray: "raydium", jto: "jito-governance-token",
-  pyth: "pyth-network", link: "chainlink", avax: "avalanche-2", bnb: "binancecoin", zec: "zcash",
+// Every rule number in one place.
+export const SETTINGS = {
+  stopPct: 5,              // the account closes itself this far down (policy.json holds the same number)
+  maxAtWorkX: 3,           // most money at work, as a multiple of the account (policy.json holds the same number)
+  sessionSeconds: 86400,   // ranked session length
+  minPoolUsd: 100000,      // a coin needs at least this much in its pools to be traded
+  maxPoolSharePct: 2,      // one position can be at most this share of the coin's pools
+  priceTtlSeconds: 10,     // how long a position's value is reused before it is fetched again
 };
 
 // The ladder. Paper ranks trade a fake account of `stack` dollars. Real-money ranks are decided by review.
@@ -23,13 +25,6 @@ export function rankFor(rating: number) {
   let r = RANKS[0];
   for (const x of RANKS) if (rating >= x.rating) r = x;
   return r;
-}
-
-export function cgId(asset: string): string | null {
-  const a = String(asset || "").toLowerCase().trim();
-  if (ASSETS[a]) return ASSETS[a];
-  if (a.startsWith("cg:") && /^[a-z0-9-]{1,60}$/.test(a.slice(3))) return a.slice(3);
-  return null;
 }
 
 export const now = () => Math.floor(Date.now() / 1000);

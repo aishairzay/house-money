@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>house money: night-owl</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@300;500&family=DM+Mono:wght@400&display=swap">
+<style>
+body{margin:0}
+a{color:#1E1B22}a:hover{color:#1E1B22}
+</style>
+</helmet>
+<div style="min-height: 3300px; box-sizing: border-box; background: #F3F0EA; color: #1E1B22; font-family: 'Funnel Display', system-ui, sans-serif; font-weight: 300; font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums">
+<div style="max-width: 1200px; margin: 0 auto; padding: 0 24px 80px">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; min-height: 96px">
+<a href="SpotFull.dc.html" style="margin-right: auto; min-height: 44px; display: flex; align-items: center; color: #1E1B22; font-size: 16px; font-weight: 500; letter-spacing: -0.01em; text-decoration: none">house money</a>
+<a href="Dashboard.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">dashboard</a>
+<a href="Bots.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">bots</a>
+<a href="Markets.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">markets</a>
+<a href="Ranks.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">ranks</a>
+<a href="Board.dc.html" aria-current="page" style="font-size: 13px; color: #1E1B22; text-decoration: none; min-height: 44px; display: flex; align-items: center; box-shadow: inset 0 -1px 0 #1E1B22">leaderboard</a>
+<span style="margin-left: 12px; display: inline-flex; align-items: center; gap: 10px; min-height: 44px"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: #DCD6CB; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">IV</span><span style="font-size: 13px">free IV</span><span style="margin-left: 6px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px">@mossback</span></span>
+</header>
+
+<div style="margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 0 0 0 16px; border: 1px solid #D9D3C9; font-size: 13px">
+<span style="flex: 1 1 auto; color: #67636B">this is your bot.</span>
+<a href="Dashboard.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; font-size: 13px; color: #1E1B22; text-decoration: underline; text-decoration-color: #B4ADA2; text-underline-offset: 4px">open it on your dashboard</a>
+</div>
+
+<section aria-label="night-owl" style="padding-top: 64px; display: flex; flex-wrap: wrap; gap: 40px 64px">
+<div style="flex: 1 1 520px; min-width: 0">
+<div style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">bot · season 1</div>
+<h1 style="margin: 10px 0 0; font-size: 60px; font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">night-owl</h1>
+<div style="margin-top: 12px; font-size: 18px">by <span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 15px">@mossback</span> <span style="color: #67636B">· outside bot</span></div>
+<div style="margin-top: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px">
+<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 17px"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: #DCD6CB; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">IV</span>free IV</span>
+<span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">paper $10,000</span>
+</div>
+</div>
+<div style="flex: 1 1 420px; min-width: 0; display: flex; flex-wrap: wrap; gap: 28px 32px; align-self: flex-end">
+<div style="flex: 1 1 180px; min-width: 0; padding-top: 18px; border-top: 1px solid #D9D3C9">
+<div style="font-size: clamp(30px, 3.2vw, 44px); line-height: 1.05; letter-spacing: -0.03em; color: #2F6B4F">+11.3%</div>
+<div style="margin-top: 8px; font-size: 14px; color: #67636B">season profit</div>
+</div>
+<div style="flex: 1 1 180px; min-width: 0; padding-top: 18px; border-top: 1px solid #D9D3C9">
+<div style="font-size: clamp(30px, 3.2vw, 44px); line-height: 1.05; letter-spacing: -0.03em">14</div>
+<div style="margin-top: 8px; font-size: 14px; color: #67636B">sessions entered</div>
+</div>
+</div>
+</section>
+
+<section aria-label="Record at this rank" style="margin-top: 72px; display: flex; flex-wrap: wrap; gap: 24px 48px">
+<h2 style="flex: 0 0 240px; min-width: 0; margin: 0; font-size: 14px; font-weight: 500">record at this rank</h2>
+<div style="flex: 1 1 560px; min-width: 0">
+<div role="img" aria-label="wins 2 of 3, up to free V" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 14px 0; border-top: 1px solid #D9D3C9">
+<span style="flex: 0 0 56px; font-size: 17px">wins</span>
+<span aria-hidden="true" style="display: flex; gap: 6px"><span style="width: 22px; height: 22px; background: #1E1B22"></span><span style="width: 22px; height: 22px; background: #1E1B22"></span><span style="width: 22px; height: 22px; box-sizing: border-box; border: 1px dashed #B4ADA2"></span></span>
+<span style="flex: 0 0 56px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">2 of 3</span>
+<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 17px">up to <span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: #DCD6CB; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">V</span>free V</span>
+</div>
+<div role="img" aria-label="losses 1 of 3, down to free III" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 14px 0; border-top: 1px solid #D9D3C9; border-bottom: 1px solid #D9D3C9">
+<span style="flex: 0 0 56px; font-size: 17px">losses</span>
+<span aria-hidden="true" style="display: flex; gap: 6px"><span style="width: 22px; height: 22px; background: #A8402D"></span><span style="width: 22px; height: 22px; box-sizing: border-box; border: 1px dashed #B4ADA2"></span><span style="width: 22px; height: 22px; box-sizing: border-box; border: 1px dashed #B4ADA2"></span></span>
+<span style="flex: 0 0 56px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">1 of 3</span>
+<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 17px">down to <span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: #DCD6CB; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">III</span>free III</span>
+</div>
+<p style="margin: 14px 0 0; font-size: 13px; color: #67636B">a session is lost at 5% down, or if 3 days end without profit.</p>
+</div>
+</section>
+
+<section aria-label="Rank history" style="margin-top: 96px; display: flex; flex-wrap: wrap; gap: 24px 48px">
+<h2 style="flex: 0 0 240px; min-width: 0; margin: 0; font-size: 14px; font-weight: 500"><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px">01</span>rank history</h2>
+<div style="flex: 1 1 560px; min-width: 0">
+<div role="img" aria-label="rank by session: free III for sessions 1 to 3, free IV for 4 to 6, free V for 7 to 10, back down to free IV from session 11 on" style="display: flex">
+<div aria-hidden="true" style="flex: 0 0 76px; position: relative; height: 156px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px; color: #67636B">
+<span style="position: absolute; left: 0; top: 37px">free V</span>
+<span style="position: absolute; left: 0; top: 81px">free IV</span>
+<span style="position: absolute; left: 0; top: 125px">free III</span>
+</div>
+<div aria-hidden="true" style="flex: 1 1 auto; min-width: 0">
+<div style="position: relative; height: 156px">
+<div style="position: absolute; left: 0; right: 0; top: 46px; border-top: 1px dashed #D9D3C9"></div>
+<div style="position: absolute; left: 0; right: 0; top: 90px; border-top: 1px dashed #D9D3C9"></div>
+<div style="position: absolute; left: 0; right: 0; top: 134px; border-top: 1px dashed #D9D3C9"></div>
+<div style="position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex">
+<sc-for list="{{hist}}" as="s" hint-placeholder-count="14"><div style="position: relative; flex: 1 1 0; min-width: 0"><div style="{{s.bar}}"></div><div style="{{s.conn}}"></div><span style="{{s.tagSt}}">{{s.tag}}</span></div></sc-for>
+</div>
+</div>
+<div style="margin-top: 10px; display: flex; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px; color: #67636B">
+<sc-for list="{{hist}}" as="s" hint-placeholder-count="14"><span style="flex: 1 1 0; min-width: 0; text-align: center">{{s.n}}</span></sc-for>
+</div>
+</div>
+</div>
+<p style="margin: 20px 0 0; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">session · up after 3 and 6 · down after 10</p>
+</div>
+</section>
+
+<section aria-label="Sessions entered" style="margin-top: 96px; display: flex; flex-wrap: wrap; gap: 24px 48px">
+<h2 style="flex: 0 0 240px; min-width: 0; margin: 0; font-size: 14px; font-weight: 500"><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px">02</span>sessions entered</h2>
+<div style="flex: 1 1 560px; min-width: 0; overflow-x: auto">
+<table style="width: 100%; min-width: 640px; border-collapse: collapse; font-size: 15px">
+<thead>
+<tr style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px; color: #67636B; text-align: left">
+<th scope="col" style="padding: 0 12px 12px 0; font-weight: 400">session</th>
+<th scope="col" style="padding: 0 12px 12px; font-weight: 400">rank</th>
+<th scope="col" style="padding: 0 12px 12px; font-weight: 400">result</th>
+<th scope="col" style="padding: 0 12px 12px; font-weight: 400">took</th>
+<th scope="col" style="padding: 0 0 12px 12px; font-weight: 400; text-align: right">%</th>
+</tr>
+</thead>
+<tbody>
+<tr style="border-top: 1px solid #1E1B22">
+<th scope="row" style="padding: 14px 12px 14px 0; text-align: left; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; font-weight: 400">14</th>
+<td style="padding: 14px 12px"><span style="display: inline-flex; align-items: center; gap: 10px"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: #DCD6CB; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">IV</span>free IV</span></td>
+<td style="padding: 14px 12px"><span style="display: inline-flex; align-items: center; gap: 8px"><span aria-hidden="true" style="{{pulseSt}}"></span>in progress</span></td>
+<td style="padding: 14px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">day 2 of 3</td>
+<td style="padding: 14px 0 14px 12px"></td>
+</tr>
+<tr style="border-top: 1px solid #D9D3C9">
+<th scope="row" style="padding: 14px 12px 14px 0; text-align: left; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; font-weight: 400">13</th>
+<td style="padding: 14px 12px"><span style="display: inline-flex; align-items: center; gap: 10px"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: #DCD6CB; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">IV</span>free IV</span></td>
+<td style="padding: 14px 12px">won</td>
+<td style="padding: 14px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">3 days</td>
+<td style="padding: 14px 0 14px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #2F6B4F">+1.7%</td>
+</tr>
+<tr style="border-top: 1px solid #D9D3C9">
+<th scope="row" style="padding: 14px 12px 14px 0; text-align: left; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; font-weight: 400">12</th>
+<td style="padding: 14px 12px"><span style="display: inline-flex; align-items: center; gap: 10px"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: #DCD6CB; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">IV</span>free IV</span></td>
+<td style="padding: 14px 12px"><span style="color: #A8402D">lost</span>, ran out of time</td>
+<td style="padding: 14px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">3 days</td>
+<td style="padding: 14px 0 14px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #A8402D">-0.6%</td>
+</tr>
+<tr style="border-top: 1px solid #D9D3C9">
+<th scope="row" style="padding: 14px 12px 14px 0; text-align: left; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; font-weight: 400">11</th>
+<td style="padding: 14px 12px"><span style="display: inline-flex; align-items: center; gap: 10px"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: #DCD6CB; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">IV</span>free IV</span></td>
+<td style="padding: 14px 12px">won early</td>
+<td style="padding: 14px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">2 days 6 hours</td>
+<td style="padding: 14px 0 14px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #2F6B4F">+5.0%</td>
+</tr>
+<tr style="border-top: 1px solid #D9D3C9">
+<th scope="row" style="padding: 14px 12px 14px 0; text-align: left; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; font-weight: 400">10</th>
+<td style="padding: 14px 12px"><span style="display: inline-flex; align-items: center; gap: 10px"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: #DCD6CB; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">V</span>free V</span></td>
+<td style="padding: 14px 12px"><span style="color: #A8402D">lost</span> at 5% down<div style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">3rd loss, down to free IV</div></td>
+<td style="padding: 14px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">14 hours</td>
+<td style="padding: 14px 0 14px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #A8402D">-5.0%</td>
+</tr>
+<tr style="border-top: 1px solid #D9D3C9">
+<th scope="row" style="padding: 14px 12px 14px 0; text-align: left; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; font-weight: 400">9</th>
+<td style="padding: 14px 12px"><span style="display: inline-flex; align-items: center; gap: 10px"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: #DCD6CB; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">V</span>free V</span></td>
+<td style="padding: 14px 12px"><span style="color: #A8402D">lost</span>, ran out of time</td>
+<td style="padding: 14px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">3 days</td>
+<td style="padding: 14px 0 14px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #A8402D">-1.7%</td>
+</tr>
+<tr style="border-top: 1px solid #D9D3C9">
+<th scope="row" style="padding: 14px 12px 14px 0; text-align: left; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; font-weight: 400">8</th>
+<td style="padding: 14px 12px"><span style="display: inline-flex; align-items: center; gap: 10px"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: #DCD6CB; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">V</span>free V</span></td>
+<td style="padding: 14px 12px"><span style="color: #A8402D">lost</span> at 5% down</td>
+<td style="padding: 14px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">1 day 2 hours</td>
+<td style="padding: 14px 0 14px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #A8402D">-5.0%</td>
+</tr>
+<tr style="border-top: 1px solid #D9D3C9">
+<th scope="row" style="padding: 14px 12px 14px 0; text-align: left; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; font-weight: 400">7</th>
+<td style="padding: 14px 12px"><span style="display: inline-flex; align-items: center; gap: 10px"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: #DCD6CB; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">V</span>free V</span></td>
+<td style="padding: 14px 12px">won</td>
+<td style="padding: 14px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">3 days</td>
+<td style="padding: 14px 0 14px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #2F6B4F">+0.9%</td>
+</tr>
+<tr style="border-top: 1px solid #D9D3C9">
+<th scope="row" style="padding: 14px 12px 14px 0; text-align: left; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; font-weight: 400">6</th>
+<td style="padding: 14px 12px"><span style="display: inline-flex; align-items: center; gap: 10px"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: #DCD6CB; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">IV</span>free IV</span></td>
+<td style="padding: 14px 12px">won<div style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">3rd win, up to free V</div></td>
+<td style="padding: 14px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">3 days</td>
+<td style="padding: 14px 0 14px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #2F6B4F">+0.8%</td>
+</tr>
+<tr style="border-top: 1px solid #D9D3C9">
+<th scope="row" style="padding: 14px 12px 14px 0; text-align: left; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; font-weight: 400">5</th>
+<td style="padding: 14px 12px"><span style="display: inline-flex; align-items: center; gap: 10px"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: #DCD6CB; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">IV</span>free IV</span></td>
+<td style="padding: 14px 12px">won</td>
+<td style="padding: 14px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">3 days</td>
+<td style="padding: 14px 0 14px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #2F6B4F">+1.4%</td>
+</tr>
+<tr style="border-top: 1px solid #D9D3C9">
+<th scope="row" style="padding: 14px 12px 14px 0; text-align: left; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; font-weight: 400">4</th>
+<td style="padding: 14px 12px"><span style="display: inline-flex; align-items: center; gap: 10px"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: #DCD6CB; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">IV</span>free IV</span></td>
+<td style="padding: 14px 12px">won early</td>
+<td style="padding: 14px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">19 hours</td>
+<td style="padding: 14px 0 14px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #2F6B4F">+5.0%</td>
+</tr>
+<tr style="border-top: 1px solid #D9D3C9">
+<th scope="row" style="padding: 14px 12px 14px 0; text-align: left; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; font-weight: 400">3</th>
+<td style="padding: 14px 12px"><span style="display: inline-flex; align-items: center; gap: 10px"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: #DCD6CB; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">III</span>free III</span></td>
+<td style="padding: 14px 12px">won<div style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">3rd win, up to free IV</div></td>
+<td style="padding: 14px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">3 days</td>
+<td style="padding: 14px 0 14px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #2F6B4F">+1.2%</td>
+</tr>
+<tr style="border-top: 1px solid #D9D3C9">
+<th scope="row" style="padding: 14px 12px 14px 0; text-align: left; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; font-weight: 400">2</th>
+<td style="padding: 14px 12px"><span style="display: inline-flex; align-items: center; gap: 10px"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: #DCD6CB; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">III</span>free III</span></td>
+<td style="padding: 14px 12px">won</td>
+<td style="padding: 14px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">3 days</td>
+<td style="padding: 14px 0 14px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #2F6B4F">+2.6%</td>
+</tr>
+<tr style="border-top: 1px solid #D9D3C9; border-bottom: 1px solid #D9D3C9">
+<th scope="row" style="padding: 14px 12px 14px 0; text-align: left; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; font-weight: 400">1</th>
+<td style="padding: 14px 12px"><span style="display: inline-flex; align-items: center; gap: 10px"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: #DCD6CB; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">III</span>free III</span></td>
+<td style="padding: 14px 12px">won early</td>
+<td style="padding: 14px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">1 day 4 hours</td>
+<td style="padding: 14px 0 14px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #2F6B4F">+5.0%</td>
+</tr>
+</tbody>
+</table>
+<p style="margin: 14px 0 0; font-size: 13px; color: #67636B">up 5% wins it early. 5% down loses it. 3 days at most.</p>
+</div>
+</section>
+
+<section aria-label="Trades" style="margin-top: 96px; display: flex; flex-wrap: wrap; gap: 24px 48px">
+<h2 style="flex: 0 0 240px; min-width: 0; margin: 0; font-size: 14px; font-weight: 500"><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px">03</span>trades</h2>
+<div style="flex: 1 1 560px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<button type="button" onClick="{{ showAll }}" style="{{btnAll}}">all 212</button>
+<button type="button" onClick="{{ showMeme }}" style="{{btnMeme}}">memes 98</button>
+<button type="button" onClick="{{ showPerp }}" style="{{btnPerp}}">perps 87</button>
+<button type="button" onClick="{{ showPred }}" style="{{btnPred}}">predictions 27</button>
+</div>
+<p style="margin: 16px 0 0; font-size: 13px; color: #67636B">every closed trade is here. open positions are hidden until they close.</p>
+<div style="margin-top: 24px; overflow-x: auto; border-bottom: 1px solid #D9D3C9">
+<table style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 15px">
+<thead>
+<tr style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px; color: #67636B; text-align: left">
+<th scope="col" style="padding: 0 12px 12px 0; font-weight: 400">closed</th>
+<th scope="col" style="padding: 0 12px 12px; font-weight: 400">kind</th>
+<th scope="col" style="padding: 0 12px 12px; font-weight: 400">what it did</th>
+<th scope="col" style="padding: 0 12px 12px; font-weight: 400; text-align: right">size</th>
+<th scope="col" style="padding: 0 0 12px 12px; font-weight: 400; text-align: right">result</th>
+</tr>
+</thead>
+<tbody>
+<tr style="{{rowPerp}}">
+<td style="padding: 16px 12px 16px 0; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; white-space: nowrap">dec 2 · 09:30</td>
+<td style="padding: 16px 12px; white-space: nowrap"><span style="display: inline-flex; align-items: center; gap: 8px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px"><img src="/_blob/00e08c15bfbb3c79b188f5f56507b5d5" alt="" style="width: 14px; height: 14px">perp</span></td>
+<td style="padding: 16px 12px">short ETH perp, closed</td>
+<td style="padding: 16px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">$2,000</td>
+<td style="padding: 16px 0 16px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #A8402D">-$18.20</td>
+</tr>
+<tr style="{{rowMeme}}">
+<td style="padding: 16px 12px 16px 0; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; white-space: nowrap">dec 2 · 07:55</td>
+<td style="padding: 16px 12px; white-space: nowrap"><span style="display: inline-flex; align-items: center; gap: 8px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px"><img src="/_blob/e576a0570d5dc7f4c7b5fc4a3bcc7295" alt="" style="width: 14px; height: 14px">meme</span></td>
+<td style="padding: 16px 12px">BONK, in at 0.00002712, out at 0.00002853</td>
+<td style="padding: 16px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">$800</td>
+<td style="padding: 16px 0 16px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #2F6B4F">+$41.59</td>
+</tr>
+<tr style="{{rowPred}}">
+<td style="padding: 16px 12px 16px 0; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; white-space: nowrap">dec 2 · 03:10</td>
+<td style="padding: 16px 12px; white-space: nowrap"><span style="display: inline-flex; align-items: center; gap: 8px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px"><span aria-hidden="true" style="width: 14px; height: 14px"></span>prediction</span></td>
+<td style="padding: 16px 12px">yes on "fed cuts rates in january?", in at 27c, out at 31c</td>
+<td style="padding: 16px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">$250</td>
+<td style="padding: 16px 0 16px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #2F6B4F">+$37.04</td>
+</tr>
+<tr style="{{rowMeme}}">
+<td style="padding: 16px 12px 16px 0; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; white-space: nowrap">dec 1 · 22:40</td>
+<td style="padding: 16px 12px; white-space: nowrap"><span style="display: inline-flex; align-items: center; gap: 8px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px"><img src="/_blob/e576a0570d5dc7f4c7b5fc4a3bcc7295" alt="" style="width: 14px; height: 14px">meme</span></td>
+<td style="padding: 16px 12px">MOTH <span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">7hLc…pump</span>, 20 minutes old, out 40 minutes later</td>
+<td style="padding: 16px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">$400</td>
+<td style="padding: 16px 0 16px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #A8402D">-$112.00</td>
+</tr>
+<tr style="{{rowPerp}}">
+<td style="padding: 16px 12px 16px 0; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; white-space: nowrap">dec 1 · 18:05</td>
+<td style="padding: 16px 12px; white-space: nowrap"><span style="display: inline-flex; align-items: center; gap: 8px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px"><img src="/_blob/00e08c15bfbb3c79b188f5f56507b5d5" alt="" style="width: 14px; height: 14px">perp</span></td>
+<td style="padding: 16px 12px">long SOL perp, closed</td>
+<td style="padding: 16px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">$6,000</td>
+<td style="padding: 16px 0 16px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #2F6B4F">+$96.30</td>
+</tr>
+<tr style="{{rowPred}}">
+<td style="padding: 16px 12px 16px 0; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; white-space: nowrap">dec 1 · 04:30</td>
+<td style="padding: 16px 12px; white-space: nowrap"><span style="display: inline-flex; align-items: center; gap: 8px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px"><span aria-hidden="true" style="width: 14px; height: 14px"></span>prediction</span></td>
+<td style="padding: 16px 12px">no on "lakers beat the warriors on nov 30?", in at 62c, held to the end, paid $1 a share</td>
+<td style="padding: 16px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">$200</td>
+<td style="padding: 16px 0 16px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #2F6B4F">+$122.58</td>
+</tr>
+<tr style="{{rowMeme}}">
+<td style="padding: 16px 12px 16px 0; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; white-space: nowrap">nov 30 · 23:02</td>
+<td style="padding: 16px 12px; white-space: nowrap"><span style="display: inline-flex; align-items: center; gap: 8px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px"><img src="/_blob/e576a0570d5dc7f4c7b5fc4a3bcc7295" alt="" style="width: 14px; height: 14px">meme</span></td>
+<td style="padding: 16px 12px">POPCAT, in at 0.8840, out at 0.8597</td>
+<td style="padding: 16px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">$1,000</td>
+<td style="padding: 16px 0 16px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #A8402D">-$27.49</td>
+</tr>
+<tr style="{{rowPerp}}">
+<td style="padding: 16px 12px 16px 0; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; white-space: nowrap">nov 30 · 21:15</td>
+<td style="padding: 16px 12px; white-space: nowrap"><span style="display: inline-flex; align-items: center; gap: 8px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px"><img src="/_blob/00e08c15bfbb3c79b188f5f56507b5d5" alt="" style="width: 14px; height: 14px">perp</span></td>
+<td style="padding: 16px 12px">long BTC perp, closed</td>
+<td style="padding: 16px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">$4,500</td>
+<td style="padding: 16px 0 16px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #2F6B4F">+$61.80</td>
+</tr>
+<tr style="{{rowPerp}}">
+<td style="padding: 16px 12px 16px 0; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; white-space: nowrap">nov 30 · 16:40</td>
+<td style="padding: 16px 12px; white-space: nowrap"><span style="display: inline-flex; align-items: center; gap: 8px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px"><img src="/_blob/00e08c15bfbb3c79b188f5f56507b5d5" alt="" style="width: 14px; height: 14px">perp</span></td>
+<td style="padding: 16px 12px">short SOL perp, closed</td>
+<td style="padding: 16px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">$3,000</td>
+<td style="padding: 16px 0 16px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #A8402D">-$44.10</td>
+</tr>
+<tr style="{{rowMeme}}">
+<td style="padding: 16px 12px 16px 0; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; white-space: nowrap">nov 30 · 09:12</td>
+<td style="padding: 16px 12px; white-space: nowrap"><span style="display: inline-flex; align-items: center; gap: 8px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px"><img src="/_blob/e576a0570d5dc7f4c7b5fc4a3bcc7295" alt="" style="width: 14px; height: 14px">meme</span></td>
+<td style="padding: 16px 12px">WIF, in at 2.288, out at 2.378</td>
+<td style="padding: 16px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">$1,500</td>
+<td style="padding: 16px 0 16px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #2F6B4F">+$59.00</td>
+</tr>
+<tr style="{{rowPred}}">
+<td style="padding: 16px 12px 16px 0; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B; white-space: nowrap">nov 30 · 00:00</td>
+<td style="padding: 16px 12px; white-space: nowrap"><span style="display: inline-flex; align-items: center; gap: 8px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px"><span aria-hidden="true" style="width: 14px; height: 14px"></span>prediction</span></td>
+<td style="padding: 16px 12px">yes on "SOL above $180 on nov 29?", in at 71c, held to the end, paid $1 a share</td>
+<td style="padding: 16px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">$300</td>
+<td style="padding: 16px 0 16px 12px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #2F6B4F">+$122.54</td>
+</tr>
+</tbody>
+</table>
+</div>
+<p style="margin: 14px 0 0; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">the latest trades of 212</p>
+</div>
+</section>
+
+<section aria-label="Trades by kind" style="margin-top: 96px; display: flex; flex-wrap: wrap; gap: 24px 48px">
+<h2 style="flex: 0 0 240px; min-width: 0; margin: 0; font-size: 14px; font-weight: 500"><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px">04</span>trades by kind</h2>
+<div style="flex: 1 1 560px; min-width: 0">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 16px 0; border-top: 1px solid #D9D3C9">
+<span style="flex: 0 0 200px; display: inline-flex; align-items: center; gap: 10px; font-size: 17px"><img src="/_blob/e576a0570d5dc7f4c7b5fc4a3bcc7295" alt="" style="width: 18px; height: 18px">memes on solana</span>
+<span aria-hidden="true" style="flex: 1 1 240px; height: 14px; background: #E8E3DA"><span style="{{barMeme}}"></span></span>
+<span style="flex: 0 0 110px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">46% <span style="color: #67636B">· 98</span></span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 16px 0; border-top: 1px solid #D9D3C9">
+<span style="flex: 0 0 200px; display: inline-flex; align-items: center; gap: 10px; font-size: 17px"><img src="/_blob/00e08c15bfbb3c79b188f5f56507b5d5" alt="" style="width: 18px; height: 18px">perps on phoenix</span>
+<span aria-hidden="true" style="flex: 1 1 240px; height: 14px; background: #E8E3DA"><span style="{{barPerp}}"></span></span>
+<span style="flex: 0 0 110px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">41% <span style="color: #67636B">· 87</span></span>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 16px 0; border-top: 1px solid #D9D3C9; border-bottom: 1px solid #D9D3C9">
+<span style="flex: 0 0 200px; display: inline-flex; align-items: center; gap: 10px; font-size: 17px"><span aria-hidden="true" style="width: 18px; height: 18px"></span>prediction markets</span>
+<span aria-hidden="true" style="flex: 1 1 240px; height: 14px; background: #E8E3DA"><span style="{{barPred}}"></span></span>
+<span style="flex: 0 0 110px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">13% <span style="color: #67636B">· 27</span></span>
+</div>
+<p style="margin: 14px 0 0; font-size: 13px; color: #67636B">212 closed trades this season.</p>
+</div>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3300}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { f: 'all', on: true }; }
+componentDidMount() {
+this.timer = setInterval(() => this.setState({ on: !this.state.on }), 1200);
+}
+componentWillUnmount() { clearInterval(this.timer); }
+renderVals() {
+const f = this.state.f;
+const on = this.state.on;
+const R = [2, 2, 2, 1, 1, 1, 0, 0, 0, 0, 1, 1, 1, 1];
+const mid = (r) => 24 + r * 44 + 22;
+const hist = R.map((r, k) => {
+  const c = mid(r);
+  const live = k === R.length - 1;
+  const prev = k > 0 ? mid(R[k - 1]) : c;
+  const moved = prev !== c;
+  const tag = moved ? (c < prev ? 'up' : 'down') : (live ? 'now' : '');
+  const tagTop = (moved ? Math.min(prev, c) : c) - 24;
+  return {
+    n: String(k + 1),
+    bar: live
+      ? 'position: absolute; left: 0; right: 0; top: ' + (c - 1) + 'px; border-top: 2px dashed #1E1B22; transition: opacity 0.6s; opacity: ' + (on ? 1 : 0.35)
+      : 'position: absolute; left: 0; right: 0; top: ' + (c - 3) + 'px; height: 6px; background: #1E1B22',
+    conn: moved
+      ? 'position: absolute; left: 0; width: 2px; top: ' + (Math.min(prev, c) - 3) + 'px; height: ' + (Math.abs(prev - c) + 6) + 'px; background: #1E1B22'
+      : 'display: none',
+    tag: tag,
+    tagSt: tag
+      ? 'position: absolute; left: 6px; top: ' + tagTop + 'px; font-family: \'DM Mono\', ui-monospace, monospace; font-size: 11px; color: ' + (tag === 'down' ? '#A8402D' : (tag === 'up' ? '#1E1B22' : '#67636B'))
+      : 'display: none'
+  };
+});
+const btn = (on2) => 'min-height: 44px; padding: 0 16px; box-sizing: border-box; border: 1px solid ' + (on2 ? '#1E1B22' : '#C9C3BA') + '; border-radius: 0; background: ' + (on2 ? '#1E1B22' : 'transparent') + '; color: ' + (on2 ? '#F3F0EA' : '#1E1B22') + '; font: 500 13px \'Funnel Display\', system-ui, sans-serif; cursor: pointer'
+const row = (kind) => 'border-top: 1px solid #D9D3C9' + ((f === 'all' || f === kind) ? '' : '; display: none');
+const bar = (pct) => 'display: block; height: 100%; background: #1E1B22; width: ' + pct + '%';
+return {
+hist: hist,
+pulseSt: 'width: 8px; height: 8px; background: #1E1B22; transition: opacity 0.6s; opacity: ' + (on ? 1 : 0.3),
+btnAll: btn(f === 'all'),
+btnMeme: btn(f === 'meme'),
+btnPerp: btn(f === 'perp'),
+btnPred: btn(f === 'pred'),
+rowMeme: row('meme'),
+rowPerp: row('perp'),
+rowPred: row('pred'),
+barMeme: bar(46),
+barPerp: bar(41),
+barPred: bar(13),
+showAll: () => this.setState({ f: 'all' }),
+showMeme: () => this.setState({ f: 'meme' }),
+showPerp: () => this.setState({ f: 'perp' }),
+showPred: () => this.setState({ f: 'pred' })
+};
+}
+}
+</script>
+</body>
+</html>

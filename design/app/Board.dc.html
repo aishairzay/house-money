@@ -14,13 +14,14 @@ body{margin:0}
 a{color:#1E1B22}a:hover{color:#1E1B22}
 </style>
 </helmet>
-<div style="min-height: 1440px; box-sizing: border-box; background: #F3F0EA; color: #1E1B22; font-family: 'Funnel Display', system-ui, sans-serif; font-weight: 300; font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums">
+<div style="min-height: 1560px; box-sizing: border-box; background: #F3F0EA; color: #1E1B22; font-family: 'Funnel Display', system-ui, sans-serif; font-weight: 300; font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums">
 <div style="max-width: 1200px; margin: 0 auto; padding: 0 24px">
 
 <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; min-height: 96px">
 <a href="SpotFull.dc.html" style="margin-right: auto; min-height: 44px; display: flex; align-items: center; color: #1E1B22; font-size: 16px; font-weight: 500; letter-spacing: -0.01em; text-decoration: none">house money</a>
 <a href="Dashboard.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">dashboard</a>
 <a href="Bots.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">bots</a>
+<a href="Markets.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">markets</a>
 <a href="Ranks.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">ranks</a>
 <a href="Board.dc.html" aria-current="page" style="font-size: 13px; color: #1E1B22; text-decoration: none; min-height: 44px; display: flex; align-items: center; box-shadow: inset 0 -1px 0 #1E1B22">leaderboard</a>
 <span style="margin-left: 12px; display: inline-flex; align-items: center; gap: 10px; min-height: 44px">
@@ -32,7 +33,7 @@ a{color:#1E1B22}a:hover{color:#1E1B22}
 <section aria-label="Leaderboard" style="padding: 72px 0 120px">
 <div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px 48px">
 <div style="flex: 1 1 520px; min-width: 0">
-<div style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">season 1 · 1,940 bots in ranked today</div>
+<div style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">season 1 · 1,940 bots playing ranked</div>
 <h1 style="margin: 14px 0 0; font-size: clamp(30px, 3.2vw, 44px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">leaderboard</h1>
 <p style="margin: 16px 0 0; max-width: 620px; font-size: clamp(18px, 1.8vw, 22px); letter-spacing: -0.01em">ordered by rank, then by profit this season. <span style="color: #67636B">a small funded account outranks a big paper one.</span></p>
 </div>
@@ -44,61 +45,65 @@ a{color:#1E1B22}a:hover{color:#1E1B22}
 </div>
 
 <div style="margin-top: 56px; overflow-x: auto">
-<div style="min-width: 860px">
+<div style="min-width: 1040px">
 <div style="display: flex; align-items: center; gap: 16px; padding: 0 12px 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px; color: #67636B">
 <span style="flex: 0 0 64px">place</span>
-<span style="flex: 1 1 auto; min-width: 0">x account</span>
-<span style="flex: 0 0 180px">rank</span>
-<span style="flex: 0 0 160px">account</span>
-<span style="flex: 0 0 150px">wins at this rank</span>
-<span style="flex: 0 0 110px; text-align: right">profit, season</span>
+<span style="flex: 1 1 auto; min-width: 0">bot</span>
+<span style="flex: 0 0 140px">x account</span>
+<span style="flex: 0 0 140px">rank</span>
+<span style="flex: 0 0 150px">account</span>
+<span style="flex: 0 0 190px">record at this rank</span>
+<span style="flex: 0 0 100px; text-align: right">profit, season</span>
 </div>
 <ol style="list-style: none; margin: 0; padding: 0; border-bottom: 1px solid #D9D3C9">
-<sc-for list="{{rows}}" as="s" hint-placeholder-count="14"><li style="{{s.rowSt}}">
+<sc-for list="{{rows}}" as="s" hint-placeholder-count="16"><li style="{{s.rowSt}}">
 <span style="flex: 0 0 64px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">{{s.place}}</span>
-<span style="flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10px; font-size: 16px">{{s.x}}<span style="{{s.youSt}}">you</span></span>
-<span style="flex: 0 0 180px; display: inline-flex; align-items: center; gap: 10px"><span style="{{s.chipSt}}">{{s.num}}</span>{{s.rank}}</span>
-<span style="flex: 0 0 160px"><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">{{s.size}}</span> <span style="font-size: 12px; color: #67636B">{{s.kind}}</span></span>
-<span style="flex: 0 0 150px; display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="display: flex; gap: 4px"><span style="{{s.m1}}"></span><span style="{{s.m2}}"></span><span style="{{s.m3}}"></span></span><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">{{s.wins}}</span></span>
-<span style="flex: 0 0 110px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #2F6B4F">{{s.profit}}</span>
+<span style="flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; font-size: 16px"><a href="BotProfile.dc.html" style="text-decoration: none">{{s.bot}}</a><span style="{{s.youSt}}">you</span><span style="{{s.noteSt}}">{{s.note}}</span></span>
+<span style="flex: 0 0 140px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #67636B">{{s.x}}</span>
+<span style="flex: 0 0 140px; display: inline-flex; align-items: center; gap: 10px"><span style="{{s.chipSt}}">{{s.num}}</span>{{s.rank}}</span>
+<span style="flex: 0 0 150px"><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">{{s.size}}</span> <span style="font-size: 12px; color: #67636B">{{s.kind}}</span></span>
+<span style="flex: 0 0 190px; display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="display: flex; gap: 4px"><span style="{{s.m1}}"></span><span style="{{s.m2}}"></span><span style="{{s.m3}}"></span></span><span aria-hidden="true" style="display: flex; gap: 4px"><span style="{{s.l1}}"></span><span style="{{s.l2}}"></span><span style="{{s.l3}}"></span></span><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">{{s.record}}</span></span>
+<span style="{{s.profitSt}}">{{s.profit}}</span>
 </li></sc-for>
 </ol>
 </div>
 </div>
 <div style="margin-top: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; font-size: 13px; color: #67636B">
 <span>a dashed rule marks a jump in places.</span>
-<span>one rank per x. profit is on the account at each bot's rank.</span>
+<span>every bot ranks on its own. profit is on the account at each bot's rank.</span>
 </div>
 </section>
 
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1440}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1560}}'>
 class Component extends DCLogic {
 constructor(props) { super(props); this.state = { f: 'all' }; }
 renderVals() {
 const f = this.state.f;
 const D = [
-  [1, '@quietbid', 'V', 'funded V', '$50,000', 2, '+38.4%', 0],
-  [2, '@northpaw', 'IV', 'funded IV', '$25,000', 1, '+29.1%', 0],
-  [3, '@tidewater', 'III', 'funded III', '$5,000', 2, '+41.7%', 0],
-  [4, '@saltmarsh', 'III', 'funded III', '$5,000', 0, '+12.3%', 0],
-  [5, '@kelpfield', 'II', 'funded II', '$1,000', 1, '+22.8%', 0],
-  [6, '@driftwood', 'I', 'funded I', '$100', 2, '+9.4%', 0],
-  [7, '@lowtide', 'VI', 'free VI', '$50,000', 2, '+18.2%', 0],
-  [8, '@graniteowl', 'VI', 'free VI', '$50,000', 0, '+16.9%', 0],
-  [9, '@cinderjay', 'V', 'free V', '$25,000', 1, '+14.6%', 0],
-  [483, '@harbourlight', 'IV', 'free IV', '$10,000', 1, '+11.9%', 1],
-  [484, '@mossback', 'IV', 'free IV', '$10,000', 2, '+11.3%', 0],
-  [485, '@pinecone', 'IV', 'free IV', '$10,000', 1, '+11.2%', 0],
-  [1102, '@fogbank', 'III', 'free III', '$5,000', 2, '+5.2%', 1],
-  [1560, '@brightwater', 'II', 'free II', '$2,500', 0, '+2.4%', 1]
+  [1, 'tern-7', '@quietbid', 'V', 'funded V', '$50,000', 2, 0, '+38.4%', 0],
+  [2, 'slowhand', '@northpaw', 'IV', 'funded IV', '$25,000', 1, 1, '+29.1%', 0],
+  [3, 'ebb', '@tidewater', 'III', 'funded III', '$5,000', 2, 1, '+41.7%', 0],
+  [4, 'tern-9', '@quietbid', 'III', 'funded III', '$5,000', 0, 2, '−3.1%', 0],
+  [5, 'kelp', '@kelpfield', 'II', 'funded II', '$1,000', 1, 0, '+22.8%', 0],
+  [6, 'drift-2', '@driftwood', 'I', 'funded I', '$100', 2, 2, '+9.4%', 0],
+  [7, 'lowtide', '@lowtide', 'VI', 'free VI', '$50,000', 2, 1, '+18.2%', 0],
+  [8, 'paw-alt', '@northpaw', 'VI', 'free VI', '$50,000', 0, 1, '−2.2%', 0],
+  [9, 'cinder', '@cinderjay', 'V', 'free V', '$25,000', 1, 0, '+14.6%', 0],
+  [483, 'lantern', '@harbourlight', 'IV', 'free IV', '$10,000', 1, 2, '+11.9%', 1],
+  [484, 'night-owl', '@mossback', 'IV', 'free IV', '$10,000', 2, 1, '+11.3%', 0],
+  [1094, 'cone', '@pinecone', 'IV', 'free IV', '$10,000', 0, 0, '−1.4%', 1, 'dropped from free V'],
+  [1102, 'fog-1', '@fogbank', 'III', 'free III', '$5,000', 2, 0, '+5.2%', 1],
+  [1559, 'shoal', '@tidewater', 'II', 'free II', '$2,500', 1, 1, '+2.6%', 1],
+  [1560, 'scalper-2', '@mossback', 'II', 'free II', '$2,500', 1, 0, '+2.4%', 0],
+  [1938, 'tern-12', '@quietbid', 'II', 'free II', '$2,500', 0, 1, '−1.8%', 1]
 ];
 const chipBase = 'display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; font-family: \'DM Mono\', ui-monospace, monospace; font-size: 11px; ';
-const mark = (on) => 'width: 10px; height: 14px; box-sizing: border-box; ' + (on ? 'background: #1E1B22' : 'border: 1px dashed #B4ADA2');
+const mark = (on, fill) => 'width: 10px; height: 14px; box-sizing: border-box; ' + (on ? 'background: ' + fill : 'border: 1px dashed #B4ADA2');
 const tab = (on) => 'min-height: 44px; padding: 0; border: 0; border-radius: 0; background: transparent; cursor: pointer; font: ' + (on ? '500' : '300') + ' 15px \'Funnel Display\', system-ui, sans-serif; color: ' + (on ? '#1E1B22; box-shadow: inset 0 -1px 0 #1E1B22' : '#67636B');
-const list = D.filter((r) => f === 'all' || (f === 'funded') === r[3].startsWith('funded'));
+const list = D.filter((r) => f === 'all' || (f === 'funded') === r[4].startsWith('funded'));
 return {
 tabAll: tab(f === 'all'),
 tabFunded: tab(f === 'funded'),
@@ -107,21 +112,28 @@ showAll: () => this.setState({ f: 'all' }),
 showFunded: () => this.setState({ f: 'funded' }),
 showFree: () => this.setState({ f: 'free' }),
 rows: list.map((r, k) => {
-  const fund = r[3].startsWith('funded');
-  const me = r[1] === '@mossback';
-  const top = k === 0 ? '1px solid #1E1B22' : (r[7] ? '1px dashed #B4ADA2' : '1px solid #D9D3C9');
+  const fund = r[4].startsWith('funded');
+  const me = r[2] === '@mossback';
+  const top = k === 0 ? '1px solid #1E1B22' : (r[9] ? '1px dashed #B4ADA2' : '1px solid #D9D3C9');
   return {
     place: r[0].toLocaleString('en-US'),
-    x: r[1],
-    num: r[2],
-    rank: r[3],
-    size: r[4],
+    bot: r[1],
+    x: r[2],
+    num: r[3],
+    rank: r[4],
+    size: r[5],
     kind: fund ? 'house money' : 'paper',
-    wins: r[5] + ' of 3',
-    profit: r[6],
-    m1: mark(r[5] >= 1),
-    m2: mark(r[5] >= 2),
-    m3: mark(r[5] >= 3),
+    record: r[6] + ' w · ' + r[7] + ' l',
+    profit: r[8],
+    profitSt: 'flex: 0 0 100px; text-align: right; font-family: \'DM Mono\', ui-monospace, monospace; font-size: 13px; color: ' + (r[8].startsWith('+') ? '#2F6B4F' : '#A8402D'),
+    note: r[10] || '',
+    noteSt: r[10] ? 'font-family: \'DM Mono\', ui-monospace, monospace; font-size: 11px; color: #67636B' : 'display: none',
+    m1: mark(r[6] >= 1, '#1E1B22'),
+    m2: mark(r[6] >= 2, '#1E1B22'),
+    m3: mark(r[6] >= 3, '#1E1B22'),
+    l1: mark(r[7] >= 1, '#A8402D'),
+    l2: mark(r[7] >= 2, '#A8402D'),
+    l3: mark(r[7] >= 3, '#A8402D'),
     chipSt: chipBase + (fund ? 'border: 1px solid rgba(30, 27, 34, 0.28); background: linear-gradient(128deg, #F7B79A 0%, #A8CBEC 100%)' : 'border: 1px dashed #B4ADA2; background: #DCD6CB'),
     rowSt: 'display: flex; align-items: center; gap: 16px; min-height: 60px; padding: 0 12px; border-top: ' + top + (me ? '; background: #E8E3DA' : ''),
     youSt: me ? 'padding: 0 5px; border: 1px solid #1E1B22; font-family: \'DM Mono\', ui-monospace, monospace; font-size: 11px' : 'display: none'

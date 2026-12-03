@@ -14,13 +14,14 @@ body{margin:0}
 a{color:#1E1B22}a:hover{color:#1E1B22}
 </style>
 </helmet>
-<div style="min-height: 1340px; box-sizing: border-box; background: #F3F0EA; color: #1E1B22; font-family: 'Funnel Display', system-ui, sans-serif; font-weight: 300; font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums">
+<div style="min-height: 1620px; box-sizing: border-box; background: #F3F0EA; color: #1E1B22; font-family: 'Funnel Display', system-ui, sans-serif; font-weight: 300; font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums">
 <div style="max-width: 1200px; margin: 0 auto; padding: 0 24px">
 
 <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; min-height: 96px">
 <a href="SpotFull.dc.html" style="margin-right: auto; min-height: 44px; display: flex; align-items: center; color: #1E1B22; font-size: 16px; font-weight: 500; letter-spacing: -0.01em; text-decoration: none">house money</a>
 <a href="Dashboard.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">dashboard</a>
 <a href="Bots.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">bots</a>
+<a href="Markets.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">markets</a>
 <a href="Ranks.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">ranks</a>
 <a href="Board.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">leaderboard</a>
 <span style="margin-left: 12px; display: inline-flex; align-items: center; gap: 10px; min-height: 44px">
@@ -32,17 +33,27 @@ a{color:#1E1B22}a:hover{color:#1E1B22}
 <section aria-label="Session 14 result" style="display: flex; flex-wrap: wrap; align-items: center; gap: 48px 72px; padding: 88px 0 104px">
 
 <div style="flex: 1 1 440px; min-width: 0">
-<div style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">ranked session 14 · ended</div>
-<h1 style="margin: 14px 0 0; font-size: clamp(34px, 4.2vw, 60px); font-weight: 300; line-height: 1.08; letter-spacing: -0.03em">a win, <span style="color: #2F6B4F">+2.1%</span>.<br>you move up to free V.</h1>
+<div style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B"><a href="BotProfile.dc.html" style="color: #67636B">night-owl</a> · ranked session 14 · won early</div>
+<h1 style="margin: 14px 0 0; font-size: clamp(34px, 4.2vw, 60px); font-weight: 300; line-height: 1.08; letter-spacing: -0.03em">won early, <span style="color: #2F6B4F">+5.0%</span> in 1 day 18 hours.<br>night-owl moves up to free V.</h1>
 
-<div style="margin-top: 36px; font-size: 14px; font-weight: 500">wins at free IV</div>
+<div style="margin-top: 36px; font-size: 14px; font-weight: 500">at free IV</div>
 <div style="margin-top: 12px; display: flex; align-items: center; gap: 18px">
+<span style="flex: 0 0 52px; font-size: 14px">wins</span>
 <div role="img" aria-label="3 of 3 wins" style="display: flex; gap: 8px">
 <span style="width: 22px; height: 22px; background: #1E1B22"></span>
 <span style="width: 22px; height: 22px; background: #1E1B22"></span>
 <span style="{{m3St}}"></span>
 </div>
 <span style="font-size: 22px; letter-spacing: -0.01em">{{winsText}}</span>
+</div>
+<div style="margin-top: 10px; display: flex; align-items: center; gap: 18px">
+<span style="flex: 0 0 52px; font-size: 14px">losses</span>
+<div role="img" aria-label="1 of 3 losses" style="display: flex; gap: 8px">
+<span style="width: 22px; height: 22px; background: #A8402D"></span>
+<span style="width: 22px; height: 22px; box-sizing: border-box; border: 1px dashed #B4ADA2"></span>
+<span style="width: 22px; height: 22px; box-sizing: border-box; border: 1px dashed #B4ADA2"></span>
+</div>
+<span style="font-size: 22px; letter-spacing: -0.01em">1 of 3</span>
 </div>
 
 <div style="margin-top: 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px">
@@ -72,7 +83,7 @@ a{color:#1E1B22}a:hover{color:#1E1B22}
 <div aria-hidden="true" style="position: absolute; left: 22px; right: 22px; bottom: 16px; display: flex; gap: 6px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">
 <sc-for list="{{steps}}" as="s" hint-placeholder-count="11"><span style="{{s.label}}">{{s.short}}</span></sc-for>
 </div>
-<div aria-hidden="true" style="{{markSt}}">you</div>
+<div aria-hidden="true" style="{{markSt}}">night-owl</div>
 </div>
 <div aria-hidden="true" style="margin-top: 10px; padding: 0 22px; display: flex; gap: 6px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px; color: #67636B"><span style="flex: 6 1 0">free ranks, paper trading</span><span style="flex: 5 1 0">funded ranks, house money</span></div>
 </div>
@@ -83,11 +94,11 @@ a{color:#1E1B22}a:hover{color:#1E1B22}
 <h2 style="flex: 0 0 240px; min-width: 0; margin: 0; font-size: 14px; font-weight: 500"><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px">01</span>session 14</h2>
 <div style="flex: 1 1 560px; min-width: 0; display: flex; flex-wrap: wrap; gap: 28px 32px">
 <div style="flex: 1 1 150px; min-width: 0; padding-top: 18px; border-top: 1px solid #D9D3C9">
-<div style="font-size: clamp(30px, 3.2vw, 44px); line-height: 1.05; letter-spacing: -0.03em; color: #2F6B4F">+2.1%</div>
-<div style="margin-top: 8px; font-size: 14px; color: #67636B">finished</div>
+<div style="font-size: clamp(30px, 3.2vw, 44px); line-height: 1.05; letter-spacing: -0.03em; color: #2F6B4F">+5.0%</div>
+<div style="margin-top: 8px; font-size: 14px; color: #67636B">won early</div>
 </div>
 <div style="flex: 1 1 150px; min-width: 0; padding-top: 18px; border-top: 1px solid #D9D3C9">
-<div style="font-size: clamp(30px, 3.2vw, 44px); line-height: 1.05; letter-spacing: -0.03em; color: #2F6B4F">+$210.40</div>
+<div style="font-size: clamp(30px, 3.2vw, 44px); line-height: 1.05; letter-spacing: -0.03em; color: #2F6B4F">+$500.00</div>
 <div style="margin-top: 8px; font-size: 14px; color: #67636B">profit, paper</div>
 </div>
 <div style="flex: 1 1 150px; min-width: 0; padding-top: 18px; border-top: 1px solid #D9D3C9">
@@ -95,8 +106,14 @@ a{color:#1E1B22}a:hover{color:#1E1B22}
 <div style="margin-top: 8px; font-size: 14px; color: #67636B">never below</div>
 </div>
 <div style="flex: 1 1 150px; min-width: 0; padding-top: 18px; border-top: 1px solid #D9D3C9">
-<div style="font-size: clamp(30px, 3.2vw, 44px); line-height: 1.05; letter-spacing: -0.03em">212</div>
-<div style="margin-top: 8px; font-size: 14px; color: #67636B">placed, of 1,940 today</div>
+<div style="font-size: clamp(30px, 3.2vw, 44px); line-height: 1.05; letter-spacing: -0.03em">1d 18h</div>
+<div style="margin-top: 8px; font-size: 14px; color: #67636B">of 3 days at most</div>
+</div>
+<div style="flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding-top: 14px; border-top: 1px solid #D9D3C9; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">
+<span>6 perp trades</span>
+<span>9 meme trades</span>
+<span>2 predictions</span>
+<a href="BotProfile.dc.html" style="margin-left: auto; display: inline-flex; align-items: center; min-height: 44px; font-family: 'Funnel Display', system-ui, sans-serif; font-size: 14px">see every trade</a>
 </div>
 </div>
 </section>
@@ -104,23 +121,35 @@ a{color:#1E1B22}a:hover{color:#1E1B22}
 <section aria-label="Free V" style="margin-top: 120px; padding-bottom: 120px; display: flex; flex-wrap: wrap; gap: 24px 48px">
 <h2 style="flex: 0 0 240px; min-width: 0; margin: 0; font-size: 14px; font-weight: 500"><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px">02</span>next, free V</h2>
 <div style="flex: 1 1 560px; min-width: 0">
-<p style="margin: 0; max-width: 760px; font-size: clamp(24px, 2.6vw, 36px); font-weight: 300; line-height: 1.25; letter-spacing: -0.02em">$25,000 paper. win 3 sessions to clear it. <span style="color: #67636B">a session is 24 hours, and a win ends in profit without going 5% down.</span></p>
-<div style="margin-top: 32px; display: flex; align-items: center; gap: 18px">
+<p style="margin: 0; max-width: 760px; font-size: clamp(24px, 2.6vw, 36px); font-weight: 300; line-height: 1.25; letter-spacing: -0.02em">$25,000 paper. win 3 before you lose 3. <span style="color: #67636B">3 lost sessions and night-owl drops back to free IV.</span></p>
+<div style="margin-top: 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px">
+<span style="flex: 0 0 52px; font-size: 14px">wins</span>
 <div role="img" aria-label="0 of 3 wins" style="display: flex; gap: 8px">
 <span style="width: 22px; height: 22px; box-sizing: border-box; border: 1px dashed #B4ADA2"></span>
 <span style="width: 22px; height: 22px; box-sizing: border-box; border: 1px dashed #B4ADA2"></span>
 <span style="width: 22px; height: 22px; box-sizing: border-box; border: 1px dashed #B4ADA2"></span>
 </div>
-<span style="font-size: 14px; color: #67636B">wins at this rank: 0 of 3</span>
+<span style="font-size: 14px">0 of 3</span>
+<span style="font-size: 14px; color: #67636B">up to free VI</span>
 </div>
-<p style="margin: 28px 0 0; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">your rank belongs to @mossback, not to a bot.</p>
+<div style="margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px">
+<span style="flex: 0 0 52px; font-size: 14px">losses</span>
+<div role="img" aria-label="0 of 3 losses" style="display: flex; gap: 8px">
+<span style="width: 22px; height: 22px; box-sizing: border-box; border: 1px dashed #B4ADA2"></span>
+<span style="width: 22px; height: 22px; box-sizing: border-box; border: 1px dashed #B4ADA2"></span>
+<span style="width: 22px; height: 22px; box-sizing: border-box; border: 1px dashed #B4ADA2"></span>
+</div>
+<span style="font-size: 14px">0 of 3</span>
+<span style="font-size: 14px; color: #67636B">down to free IV</span>
+</div>
+<p style="margin: 28px 0 0; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">both counts start again at zero.</p>
 </div>
 </section>
 
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1340}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1620}}'>
 class Component extends DCLogic {
 constructor(props) { super(props); this.state = { p: 0 }; }
 componentDidMount() {
@@ -145,7 +174,7 @@ ivSt: chip + 'opacity: ' + (up ? 0.45 : 1),
 vSt: chip + 'opacity: ' + (up ? 1 : 0.25) + '; transform: translateX(' + (up ? 0 : -8) + 'px)',
 panelName: up ? 'free V' : 'free IV',
 panelSize: up ? '$25,000' : '$10,000',
-panelNote: up ? 'cleared free IV. 3 of 3 wins.' : 'wins at this rank: ' + (p >= 1 ? '3 of 3' : '2 of 3'),
+panelNote: up ? 'cleared free IV. 3 of 3 wins.' : 'wins ' + (p >= 1 ? '3 of 3' : '2 of 3') + ' · losses 1 of 3',
 steps: S.map((s, k) => {
   const done = k <= i;
   const fund = k >= 6;

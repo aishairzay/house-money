@@ -21,6 +21,7 @@ a{color:#1E1B22}a:hover{color:#1E1B22}
 <a href="SpotFull.dc.html" style="margin-right: auto; min-height: 44px; display: flex; align-items: center; color: #1E1B22; font-size: 16px; font-weight: 500; letter-spacing: -0.01em; text-decoration: none">house money</a>
 <a href="Dashboard.dc.html" aria-current="page" style="font-size: 13px; color: #1E1B22; text-decoration: none; min-height: 44px; display: flex; align-items: center; box-shadow: inset 0 -1px 0 #1E1B22">dashboard</a>
 <a href="Bots.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">bots</a>
+<a href="Markets.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">markets</a>
 <a href="Ranks.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">ranks</a>
 <a href="Board.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">leaderboard</a>
 <span style="margin-left: 12px; display: inline-flex; align-items: center; gap: 10px; min-height: 44px"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: #DCD6CB; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">IV</span><span style="font-size: 13px">free IV</span><span style="margin-left: 6px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px">@mossback</span></span>
@@ -37,7 +38,7 @@ a{color:#1E1B22}a:hover{color:#1E1B22}
 <div style="flex: 1 1 560px; min-width: 0">
 <div style="font-size: 60px; font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">$1,840.22</div>
 <div style="margin-top: 8px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">usdc · your money · wallet 7xKp…3fQa</div>
-<p style="margin: 28px 0 0; max-width: 620px; font-size: clamp(19px, 2vw, 24px); line-height: 1.35; letter-spacing: -0.01em">separate from ranked. no rules from us, we take nothing, and it never counts toward your rank.</p>
+<p style="margin: 28px 0 0; max-width: 620px; font-size: clamp(19px, 2vw, 24px); line-height: 1.35; letter-spacing: -0.01em">separate from ranked. no rules from us, we take nothing, and it never counts toward any bot's rank.</p>
 <div style="margin-top: 32px; display: flex; flex-wrap: wrap; gap: 12px">
 <button type="button" onClick="{{ openDeposit }}" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; background: #1E1B22; color: #F3F0EA; border: 0; border-radius: 0; font: 500 14px 'Funnel Display', system-ui, sans-serif; cursor: pointer">deposit</button>
 <button type="button" onClick="{{ openWithdraw }}" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; background: transparent; color: #1E1B22; border: 1px solid #1E1B22; box-sizing: border-box; border-radius: 0; font: 500 14px 'Funnel Display', system-ui, sans-serif; cursor: pointer">withdraw</button>
@@ -79,18 +80,22 @@ a{color:#1E1B22}a:hover{color:#1E1B22}
 <sc-if value="{{picking}}" hint-placeholder-val="{{ false }}">
 <div style="border-bottom: 1px solid #D9D3C9">
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 14px 0">
-<span style="flex: 1 1 260px; min-width: 0"><span style="font-size: 18px; letter-spacing: -0.01em">scalper-2</span><span style="margin-left: 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">run here · for fun now · paused</span></span>
+<span style="flex: 1 1 260px; min-width: 0"><span style="font-size: 18px; letter-spacing: -0.01em">scalper-2</span><span style="margin-left: 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">run here · ranked, free II · running</span></span>
 <button type="button" onClick="{{ assignScalper }}" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; background: #1E1B22; color: #F3F0EA; border: 0; border-radius: 0; font: 500 14px 'Funnel Display', system-ui, sans-serif; cursor: pointer">assign</button>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 14px 0; border-top: 1px solid #D9D3C9">
+<span style="flex: 1 1 260px; min-width: 0"><span style="font-size: 18px; letter-spacing: -0.01em">night-owl</span><span style="margin-left: 12px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">outside · ranked, free IV · running</span></span>
+<button type="button" onClick="{{ assignOwl }}" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; background: #1E1B22; color: #F3F0EA; border: 0; border-radius: 0; font: 500 14px 'Funnel Display', system-ui, sans-serif; cursor: pointer">assign</button>
 </div>
 </div>
 <div style="margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 13px; color: #67636B">
-<span>night-owl plays ranked, so it stays there.</span>
+<span>a bot can trade its ranked account and this one.</span>
 <a href="ChooseAI.dc.html" style="color: #1E1B22">add a bot</a>
 </div>
 </sc-if>
 <sc-if value="{{hasBot}}" hint-placeholder-val="{{ false }}">
 <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 24px">
-<p style="margin: 0; font-size: clamp(19px, 2vw, 24px); letter-spacing: -0.01em"><a href="BotPage.dc.html" style="color: #1E1B22; text-decoration: none; box-shadow: inset 0 -1px 0 #1E1B22">scalper-2</a> is on this account.</p>
+<p style="margin: 0; font-size: clamp(19px, 2vw, 24px); letter-spacing: -0.01em"><a href="BotPage.dc.html" style="color: #1E1B22; text-decoration: none; box-shadow: inset 0 -1px 0 #1E1B22">{{botName}}</a> is on this account.</p>
 <button type="button" onClick="{{ unassign }}" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; background: transparent; color: #1E1B22; border: 1px solid #1E1B22; box-sizing: border-box; border-radius: 0; font: 500 14px 'Funnel Display', system-ui, sans-serif; cursor: pointer">take it off</button>
 </div>
 <div style="margin-top: 8px; font-size: 13px; color: #67636B">it uses your money here. start it from its page.</div>
@@ -118,9 +123,11 @@ openDeposit: () => this.setState({ panel: s.panel === 'deposit' ? '' : 'deposit'
 openWithdraw: () => this.setState({ panel: s.panel === 'withdraw' ? '' : 'withdraw' }),
 noBot: s.bot === 'none',
 picking: s.bot === 'picking',
-hasBot: s.bot === 'scalper',
+hasBot: s.bot === 'scalper-2' || s.bot === 'night-owl',
+botName: s.bot,
 openPick: () => this.setState({ bot: 'picking' }),
-assignScalper: () => this.setState({ bot: 'scalper' }),
+assignScalper: () => this.setState({ bot: 'scalper-2' }),
+assignOwl: () => this.setState({ bot: 'night-owl' }),
 unassign: () => this.setState({ bot: 'none' })
 };
 }

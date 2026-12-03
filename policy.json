@@ -10,13 +10,13 @@
   "boundaries": {
     "egress": [
       {
-        "id": "prices",
-        "title": "CoinGecko prices",
-        "description": "Paper trades fill at CoinGecko prices, fetched with a key or through the pay-per-call route.",
+        "id": "venues",
+        "title": "Prices from the real venues",
+        "description": "Paper trades fill from Phoenix's order book and Jupiter quotes. CoinGecko supplies coin data and values.",
         "allow": [
-          "api.coingecko.com",
           "pro-api.coingecko.com",
-          "service:x402"
+          "perp-api.phoenix.trade",
+          "api.jup.ag"
         ],
         "mode": "locked"
       }
@@ -100,7 +100,9 @@
       "valueMicro": "Int",
       "pnlMicro": "Int",
       "open": "Bool",
-      "updatedAt": "UInt"
+      "updatedAt": "UInt",
+      "ref": "String",
+      "dec": "UInt"
     },
     "rules": {
       "read": "true",
@@ -120,7 +122,13 @@
       "status": "String",
       "reason": "String",
       "pnlMicro": "Int",
-      "text": "String"
+      "text": "String",
+      "venue": "String",
+      "ref": "String",
+      "lots": "Int",
+      "feeMicro": "Int",
+      "inAmount": "String",
+      "outAmount": "String"
     },
     "indexes": [
       "ts"
@@ -210,12 +218,6 @@
       "secrets": [
         "COINGECKO_API_KEY"
       ]
-    },
-    "prices": {
-      "auth": "@user.id == @const.BOUNDED_PUBLIC_PRINCIPAL_API",
-      "entry": "functions/prices.ts",
-      "publicQueueCallable": true,
-      "timeout": 30
     }
   }
 }

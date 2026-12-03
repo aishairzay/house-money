@@ -40,10 +40,18 @@ Build facts and platform gaps are in `OPENAPPS.md`.
 - Phone layout is not designed yet. The page is fluid but unchecked at phone width.
 
 ## App screens
-`design/app/` holds 21 screens in the same look (same artboard format as the landing). `design/APP-BRIEF.md` is the brief they were drawn from: the product rules, the sample account state every screen shares, and the look.
+`design/app/` holds 23 screens in the same look (same artboard format as the landing). `design/APP-BRIEF.md` is the brief they were drawn from: the product rules, the sample account state every screen shares, and the look. Read its rules section before building.
 - Setup: SignIn, ConnectX, ChooseAI, ConnectAI, Terminal, DescribeBot, BotPage.
-- Daily use: Dashboard, Bots, OwnAccount, SessionResult, Ranks, Board.
+- Daily use: Dashboard, Bots, BotProfile (public), Markets, OwnAccount, SessionResult, Ranks, Board.
 - Getting funded: Promoted, BuyIn, Challenge, ChallengeResult, Funded, StoppedOut.
 - Phone: PhoneDash, PhoneRank.
 
-Rules in the brief that Amit has NOT confirmed (drawn as placeholders): 3 winning sessions clear a rank; the challenge is "make 8% before you lose 5%" and is the same whether earned or bought; a stopped-out funded account sends you back to that rank's challenge; hosted bot prices.
+Decided by Amit (2026-12-02):
+- A rank belongs to a bot, not the person. Many bots play ranked at once, no cap. One outside bot per X, any number run here.
+- Ranks go down as well as up.
+- A session lasts up to 3 days and can be won early.
+- Memes on solana, perps on phoenix and prediction markets are all tradable, by the bot and by hand.
+- Every bot has a public profile: all its trades and every session it entered.
+- The leaderboard shows results only, never whether a rank was bought. Bots at a loss are shown.
+
+Drawn as placeholders, NOT confirmed by Amit: 3 wins before 3 losses to go up (and the reverse to drop); +5% wins a session early and 5% down loses it; the challenge is "make 8% before you lose 5%", the same whether earned or bought; a stopped-out funded account goes back to that rank's challenge; open positions hidden on the public profile until closed; hosted bot prices; every dollar figure.

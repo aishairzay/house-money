@@ -14,13 +14,14 @@ body{margin:0}
 a{color:#1E1B22}a:hover{color:#1E1B22}
 </style>
 </helmet>
-<div style="min-height: 1720px; box-sizing: border-box; background: #F3F0EA; color: #1E1B22; font-family: 'Funnel Display', system-ui, sans-serif; font-weight: 300; font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums">
+<div style="min-height: 1980px; box-sizing: border-box; background: #F3F0EA; color: #1E1B22; font-family: 'Funnel Display', system-ui, sans-serif; font-weight: 300; font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums">
 <div style="max-width: 1200px; margin: 0 auto; padding: 0 24px">
 
 <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; min-height: 96px">
 <a href="SpotFull.dc.html" style="margin-right: auto; min-height: 44px; display: flex; align-items: center; color: #1E1B22; font-size: 16px; font-weight: 500; letter-spacing: -0.01em; text-decoration: none">house money</a>
 <a href="Dashboard.dc.html" aria-current="page" style="font-size: 13px; color: #1E1B22; text-decoration: none; min-height: 44px; display: flex; align-items: center; box-shadow: inset 0 -1px 0 #1E1B22">dashboard</a>
 <a href="Bots.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">bots</a>
+<a href="Markets.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">markets</a>
 <a href="Ranks.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">ranks</a>
 <a href="Board.dc.html" style="font-size: 13px; color: #67636B; text-decoration: none; min-height: 44px; display: flex; align-items: center">leaderboard</a>
 <span style="margin-left: 12px; display: inline-flex; align-items: center; gap: 10px; min-height: 44px">
@@ -29,7 +30,13 @@ a{color:#1E1B22}a:hover{color:#1E1B22}
 </span>
 </header>
 
-<section aria-label="You" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 40px 72px; padding: 56px 0 72px">
+<div role="group" aria-label="bot" style="display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; border-bottom: 1px solid #D9D3C9">
+<span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">bot</span>
+<button type="button" onClick="{{ toOwl }}" style="{{botOwl}}">night-owl · free IV</button>
+<button type="button" onClick="{{ toScalper }}" style="{{botScalper}}">scalper-2 · free II</button>
+</div>
+
+<section aria-label="You"style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 40px 72px; padding: 56px 0 72px">
 <div style="flex: 1 1 520px; min-width: 0">
 <div style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">you@example.com · x connected</div>
 <h1 style="margin: 14px 0 0; font-size: clamp(34px, 4.2vw, 60px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em; overflow-wrap: anywhere">@mossback</h1>
@@ -39,16 +46,28 @@ a{color:#1E1B22}a:hover{color:#1E1B22}
 </div>
 </div>
 <div style="flex: 0 1 420px; min-width: 0; padding-top: 18px; border-top: 1px solid #1E1B22">
-<div style="font-size: 14px; font-weight: 500">wins at this rank</div>
-<div style="margin-top: 14px; display: flex; align-items: center; gap: 18px">
+<div style="font-size: 14px; font-weight: 500">win 3 before you lose 3</div>
+<div style="margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px">
+<span style="flex: 0 0 52px; font-size: 14px">wins</span>
 <div role="img" aria-label="2 of 3 wins" style="display: flex; gap: 8px">
 <span style="width: 22px; height: 22px; background: #1E1B22"></span>
 <span style="width: 22px; height: 22px; background: #1E1B22"></span>
 <span style="width: 22px; height: 22px; box-sizing: border-box; border: 1px dashed #B4ADA2"></span>
 </div>
-<span style="font-size: clamp(30px, 3.2vw, 44px); line-height: 1.05; letter-spacing: -0.03em">2 of 3</span>
+<span style="font-size: 26px; line-height: 1.05; letter-spacing: -0.03em">2 of 3</span>
+<span style="font-size: 13px; color: #67636B">up to free V</span>
 </div>
-<p style="margin: 12px 0 0; font-size: 14px; color: #67636B">one more winning session and you move up to free V, $25,000 paper.</p>
+<div style="margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px">
+<span style="flex: 0 0 52px; font-size: 14px">losses</span>
+<div role="img" aria-label="1 of 3 losses" style="display: flex; gap: 8px">
+<span style="width: 22px; height: 22px; background: #A8402D"></span>
+<span style="width: 22px; height: 22px; box-sizing: border-box; border: 1px dashed #B4ADA2"></span>
+<span style="width: 22px; height: 22px; box-sizing: border-box; border: 1px dashed #B4ADA2"></span>
+</div>
+<span style="font-size: 26px; line-height: 1.05; letter-spacing: -0.03em">1 of 3</span>
+<span style="font-size: 13px; color: #67636B">down to free III</span>
+</div>
+<p style="margin: 12px 0 0; font-size: 14px; color: #67636B">a session is lost at 5% down, or if 3 days end without profit.</p>
 </div>
 </section>
 
@@ -64,49 +83,58 @@ a{color:#1E1B22}a:hover{color:#1E1B22}
 
 <div aria-live="polite">
 <sc-if value="{{acctRanked}}" hint-placeholder-val="{{ true }}">
-<div style="margin-top: 32px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">ranked session 14 · in progress</div>
+<div style="margin-top: 32px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">ranked session 14 · day 2 of 3</div>
 <div style="margin-top: 10px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px">
 <div style="font-size: 60px; font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">$10,210.40</div>
 <div style="font-size: 22px; letter-spacing: -0.01em; color: #2F6B4F">+2.1%</div>
 </div>
 <div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 24px 32px">
-<div style="flex: 1 1 160px; min-width: 0; padding-top: 14px; border-top: 1px solid #D9D3C9">
-<div style="font-size: 26px; line-height: 1.05; letter-spacing: -0.02em">{{left}}</div>
-<div style="margin-top: 6px; font-size: 13px; color: #67636B">left of 24 hours</div>
+<div style="flex: 1 1 130px; min-width: 0; padding-top: 14px; border-top: 1px solid #D9D3C9">
+<div style="font-size: 26px; line-height: 1.05; letter-spacing: -0.02em">{{left}} <span style="font-size: 15px; letter-spacing: 0; color: #67636B">{{sec}}</span></div>
+<div style="margin-top: 6px; font-size: 13px; color: #67636B">left · day 2 of 3</div>
 </div>
-<div style="flex: 1 1 160px; min-width: 0; padding-top: 14px; border-top: 1px solid #D9D3C9">
+<div style="flex: 1 1 130px; min-width: 0; padding-top: 14px; border-top: 1px solid #D9D3C9">
+<div style="font-size: 26px; line-height: 1.05; letter-spacing: -0.02em">$289.60</div>
+<div style="margin-top: 6px; font-size: 13px; color: #67636B">to go to <span style="color: #2F6B4F">+5%</span>, $10,500.00, wins it early</div>
+</div>
+<div style="flex: 1 1 130px; min-width: 0; padding-top: 14px; border-top: 1px solid #D9D3C9">
 <div style="font-size: 26px; line-height: 1.05; letter-spacing: -0.02em">7.1% <span style="font-size: 15px; letter-spacing: 0; color: #67636B">$710.40</span></div>
-<div style="margin-top: 6px; font-size: 13px; color: #67636B">above the 5% down line</div>
+<div style="margin-top: 6px; font-size: 13px; color: #67636B">above the 5% down line, $9,500.00</div>
 </div>
-<div style="flex: 1 1 160px; min-width: 0; padding-top: 14px; border-top: 1px solid #D9D3C9">
+<div style="flex: 1 1 130px; min-width: 0; padding-top: 14px; border-top: 1px solid #D9D3C9">
 <div style="font-size: 26px; line-height: 1.05; letter-spacing: -0.02em; color: #A8402D">&minus;0.8%</div>
-<div style="margin-top: 6px; font-size: 13px; color: #67636B">lowest point today</div>
+<div style="margin-top: 6px; font-size: 13px; color: #67636B">lowest point so far</div>
 </div>
 </div>
 <div style="position: relative; margin-top: 36px; height: 180px">
-<svg role="img" aria-label="account this session, from $10,000 down to -0.8% in the morning and up to $10,210.40 now, with 6 hours left" viewBox="0 0 1000 180" preserveAspectRatio="none" style="position: absolute; inset: 0; display: block; width: 100%; height: 180px">
-<rect x="742" y="0" width="258" height="180" fill="#E8E3DA"></rect>
-<line x1="0" y1="63.5" x2="1000" y2="63.5" stroke="#C9C3BA" stroke-width="1" vector-effect="non-scaling-stroke"></line>
-<line x1="0" y1="169.4" x2="1000" y2="169.4" stroke="#A8402D" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"></line>
-<polyline fill="none" stroke="#1E1B22" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke" points="0,63.5 30,66 60,70 90,74 120,78 150,80.5 175,77 200,72 230,74 260,66 290,61 320,63 350,55 380,50 410,52 440,45 470,41 500,43 530,36 560,33 590,35 620,28 650,26 680,29 710,22 742,19"></polyline>
-<line x1="742" y1="0" x2="742" y2="180" stroke="#1E1B22" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+<svg role="img" aria-label="account over the 3 days of this session, between the +5% win line at $10,500 and the 5% down line at $9,500: from $10,000 down to -0.8% on day 1 and up to $10,210.40 now, on day 2" viewBox="0 0 1000 180" preserveAspectRatio="none" style="position: absolute; inset: 0; display: block; width: 100%; height: 180px">
+<rect x="581" y="0" width="419" height="180" fill="#E8E3DA"></rect>
+<line x1="333.3" y1="0" x2="333.3" y2="180" stroke="#D9D3C9" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+<line x1="666.7" y1="0" x2="666.7" y2="180" stroke="#D2CBBF" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+<line x1="0" y1="10" x2="1000" y2="10" stroke="#2F6B4F" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"></line>
+<line x1="0" y1="90" x2="1000" y2="90" stroke="#C9C3BA" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+<line x1="0" y1="170" x2="1000" y2="170" stroke="#A8402D" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"></line>
+<polyline fill="none" stroke="#1E1B22" stroke-width="1.5" stroke-linejoin="round" vector-effect="non-scaling-stroke" points="0,90 25,93 50,97 75,101 100,102.8 125,99 150,96 180,98 210,92 240,88 270,90 300,84 333,80 360,82 390,76 420,72 450,74 480,66 510,62 540,64 560,59 581,56.4"></polyline>
+<line x1="581" y1="0" x2="581" y2="180" stroke="#1E1B22" stroke-width="1" vector-effect="non-scaling-stroke"></line>
 </svg>
+<span style="position: absolute; right: 8px; top: 14px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px; color: #2F6B4F">+5% wins it, $10,500</span>
+<span style="position: absolute; right: 8px; top: 68px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px; color: #67636B">start, $10,000</span>
 <span style="position: absolute; right: 8px; top: 148px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px; color: #A8402D">5% down, $9,500</span>
-<span style="position: absolute; right: 8px; top: 40px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px; color: #67636B">start, $10,000</span>
 </div>
 <div style="margin-top: 8px; position: relative; height: 18px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px; color: #67636B">
-<span style="position: absolute; left: 0">0h</span>
-<span style="position: absolute; left: 74.2%; transform: translateX(-50%); color: #1E1B22">now</span>
-<span style="position: absolute; right: 0">24h</span>
+<span style="position: absolute; left: 0">day 1</span>
+<span style="position: absolute; left: 33.3%">day 2</span>
+<span style="position: absolute; left: 58.1%; transform: translateX(-50%); color: #1E1B22">now</span>
+<span style="position: absolute; left: 66.7%">day 3</span>
+<span style="position: absolute; right: 0">end</span>
 </div>
-<p style="margin: 20px 0 0; font-size: 13px; color: #67636B">a win if it ends in profit and never goes 5% down.</p>
+<p style="margin: 20px 0 0; font-size: 13px; color: #67636B">up 5% wins it early. 5% down loses it. 3 days at most.</p>
 </sc-if>
 
 <sc-if value="{{acctFun}}" hint-placeholder-val="{{ false }}">
 <div style="margin-top: 32px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">for fun · paper</div>
 <div style="margin-top: 10px; font-size: 60px; font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">$10,000.00</div>
-<p style="margin: 18px 0 0; max-width: 460px; font-size: 17px">paper, no ranks, no limits, nothing to pass. it never touches your rank.</p>
-<div style="margin-top: 18px; font-size: 13px; color: #67636B">scalper-2 trades here. paused.</div>
+<p style="margin: 18px 0 0; max-width: 460px; font-size: 17px">paper, no ranks, no limits, nothing to pass. it never touches a bot's rank.</p>
 </sc-if>
 
 <sc-if value="{{acctOwn}}" hint-placeholder-val="{{ false }}">
@@ -124,34 +152,69 @@ a{color:#1E1B22}a:hover{color:#1E1B22}
 <li style="padding: 16px 0; border-bottom: 1px solid #D9D3C9">
 <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px">
 <a href="BotPage.dc.html" style="font-size: 20px; letter-spacing: -0.01em; text-decoration: none">night-owl</a>
-<span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px">ranked · running</span>
+<span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: #DCD6CB; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">IV</span>free IV</span>
 </div>
-<div style="margin-top: 2px; font-size: 13px; color: #67636B">bring your own · connected 2 days ago</div>
+<div style="margin-top: 2px; font-size: 13px; color: #67636B">bring your own · connected 5 weeks ago · running</div>
 </li>
 <li style="padding: 16px 0; border-bottom: 1px solid #D9D3C9">
 <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px">
 <a href="BotPage.dc.html" style="font-size: 20px; letter-spacing: -0.01em; text-decoration: none">scalper-2</a>
-<span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">for fun · paused</span>
+<span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: #DCD6CB; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">II</span>free II</span>
 </div>
-<div style="margin-top: 2px; font-size: 13px; color: #67636B">run here</div>
+<div style="margin-top: 2px; font-size: 13px; color: #67636B">run here · looks every 15 minutes · running</div>
 </li>
 </ul>
 <a href="ChooseAI.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; color: #67636B">add a bot</a>
 
 <form aria-label="Manual order" style="margin-top: 40px; padding-top: 18px; border-top: 1px solid #1E1B22">
-<div style="font-size: 14px; font-weight: 500">trade by hand</div>
-<div role="group" aria-label="side" style="display: flex; margin-top: 14px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px">
+<span style="font-size: 14px; font-weight: 500">trade by hand</span>
+<a href="Markets.dc.html" style="font-size: 13px; color: #67636B">all markets</a>
+</div>
+<div role="group" aria-label="kind" style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 0 22px; border-bottom: 1px solid #D9D3C9">
+<button type="button" onClick="{{ toMemes }}" style="{{tabMemes}}">memes</button>
+<button type="button" onClick="{{ toPerps }}" style="{{tabPerps}}">perps</button>
+<button type="button" onClick="{{ toPreds }}" style="{{tabPreds}}">predictions</button>
+</div>
+
+<sc-if value="{{kMemes}}" hint-placeholder-val="{{ true }}">
+<label style="display: block; margin-top: 16px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">coin, swapped on jupiter
+<input type="text" placeholder="WIF, or paste any coin's address" style="display: block; box-sizing: border-box; width: 100%; min-height: 44px; margin-top: 4px; padding: 0; border: 0; border-bottom: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 300 16px 'Funnel Display', system-ui, sans-serif">
+</label>
+<div role="group" aria-label="side" style="display: flex; margin-top: 16px">
 <button type="button" onClick="{{ toBuy }}" style="{{buySt}}">buy</button>
 <button type="button" onClick="{{ toSell }}" style="{{sellSt}}">sell</button>
 </div>
-<label style="display: block; margin-top: 16px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">market
+</sc-if>
+
+<sc-if value="{{kPerps}}" hint-placeholder-val="{{ false }}">
+<div role="group" aria-label="side" style="display: flex; margin-top: 16px">
+<button type="button" onClick="{{ toBuy }}" style="{{buySt}}">long</button>
+<button type="button" onClick="{{ toSell }}" style="{{sellSt}}">short</button>
+</div>
+<label style="display: block; margin-top: 16px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">market, phoenix
 <select style="display: block; box-sizing: border-box; width: 100%; min-height: 44px; margin-top: 4px; padding: 0; border: 0; border-bottom: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 300 16px 'Funnel Display', system-ui, sans-serif">
-<option>SOL perp, phoenix</option>
-<option>ETH perp, phoenix</option>
-<option>BTC perp, phoenix</option>
-<option>JUP spot, jupiter</option>
+<option>SOL perp</option>
+<option>ETH perp</option>
+<option>BTC perp</option>
 </select>
 </label>
+</sc-if>
+
+<sc-if value="{{kPreds}}" hint-placeholder-val="{{ false }}">
+<label style="display: block; margin-top: 16px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">question
+<select style="display: block; box-sizing: border-box; width: 100%; min-height: 44px; margin-top: 4px; padding: 0; border: 0; border-bottom: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 300 16px 'Funnel Display', system-ui, sans-serif">
+<option>SOL above $200 on dec 31?</option>
+<option>fed cuts rates in january?</option>
+<option>ETH flips its high this year?</option>
+</select>
+</label>
+<div role="group" aria-label="side" style="display: flex; margin-top: 16px">
+<button type="button" onClick="{{ toBuy }}" style="{{buySt}}">yes 44c</button>
+<button type="button" onClick="{{ toSell }}" style="{{sellSt}}">no 56c</button>
+</div>
+</sc-if>
+
 <label style="display: block; margin-top: 16px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">size, usd
 <input type="text" inputmode="decimal" placeholder="$500" style="display: block; box-sizing: border-box; width: 100%; min-height: 44px; margin-top: 4px; padding: 0; border: 0; border-bottom: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 400 15px 'DM Mono', ui-monospace, monospace">
 </label>
@@ -174,16 +237,22 @@ a{color:#1E1B22}a:hover{color:#1E1B22}
 <span style="flex: 0 0 80px; text-align: right">p&amp;l</span>
 </div>
 <div style="display: flex; align-items: center; gap: 12px; padding: 16px 0; border-top: 1px solid #D9D3C9">
-<span style="flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10px"><img src="/_blob/00e08c15bfbb3c79b188f5f56507b5d5" alt="" style="width: 20px; height: 20px; flex: none"><span><span style="font-size: 16px">long SOL perp</span><br><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">$3,000 · phoenix</span></span></span>
+<span style="flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10px"><img src="/_blob/00e08c15bfbb3c79b188f5f56507b5d5" alt="" style="width: 20px; height: 20px; flex: none"><span><span style="font-size: 16px">long SOL perp</span><br><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B"><span style="display: inline-block; padding: 0 5px; border: 1px solid #D9D3C9; font-size: 11px; color: #1E1B22">perp</span> $3,000 · phoenix</span></span></span>
 <span style="flex: 0 0 72px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">191.52</span>
 <span style="flex: 0 0 72px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">193.10</span>
 <span style="flex: 0 0 80px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #2F6B4F">+$24.75</span>
 </div>
-<div style="display: flex; align-items: center; gap: 12px; padding: 16px 0; border-top: 1px solid #D9D3C9; border-bottom: 1px solid #D9D3C9">
-<span style="flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10px"><img src="/_blob/e576a0570d5dc7f4c7b5fc4a3bcc7295" alt="" style="width: 20px; height: 20px; flex: none"><span><span style="font-size: 16px">JUP spot</span><br><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">$1,200 · jupiter</span></span></span>
-<span style="flex: 0 0 72px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">0.912</span>
-<span style="flex: 0 0 72px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">0.921</span>
+<div style="display: flex; align-items: center; gap: 12px; padding: 16px 0; border-top: 1px solid #D9D3C9">
+<span style="flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10px"><img src="/_blob/e576a0570d5dc7f4c7b5fc4a3bcc7295" alt="" style="width: 20px; height: 20px; flex: none"><span><span style="font-size: 16px">WIF</span><br><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B"><span style="display: inline-block; padding: 0 5px; border: 1px solid #D9D3C9; font-size: 11px; color: #1E1B22">meme</span> $1,200 · memes on solana, jupiter</span></span></span>
+<span style="flex: 0 0 72px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">2.412</span>
+<span style="flex: 0 0 72px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">2.436</span>
 <span style="flex: 0 0 80px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #2F6B4F">+$11.84</span>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 16px 0; border-top: 1px solid #D9D3C9; border-bottom: 1px solid #D9D3C9">
+<span style="flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 20px; height: 20px; flex: none"></span><span><span style="font-size: 16px">SOL above $200 on dec 31? yes</span><br><span style="font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B"><span style="display: inline-block; padding: 0 5px; border: 1px solid #D9D3C9; font-size: 11px; color: #1E1B22">prediction</span> $300</span></span></span>
+<span style="flex: 0 0 72px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">41c</span>
+<span style="flex: 0 0 72px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">44c</span>
+<span style="flex: 0 0 80px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; color: #2F6B4F">+$21.95</span>
 </div>
 </div>
 </section>
@@ -210,9 +279,15 @@ a{color:#1E1B22}a:hover{color:#1E1B22}
 <span style="flex: 0 0 180px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px"><span style="color: #A8402D">refused</span><br><span style="font-size: 11px; color: #67636B">over 3 times the account</span></span>
 </div>
 <div style="display: flex; align-items: baseline; gap: 16px; padding: 16px 0; border-top: 1px solid #D9D3C9">
+<span style="flex: 0 0 44px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">12:20</span>
+<span style="flex: 0 0 36px"><span style="display: inline-block; padding: 0 6px; background: #E8E3DA; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">ai</span></span>
+<span style="flex: 1 1 auto; min-width: 0; font-size: 16px">buy yes, SOL above $200 on dec 31? $300 at 41c</span>
+<span style="flex: 0 0 180px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">filled</span>
+</div>
+<div style="display: flex; align-items: baseline; gap: 16px; padding: 16px 0; border-top: 1px solid #D9D3C9">
 <span style="flex: 0 0 44px; font-family: 'DM Mono', ui-monospace, monospace; font-size: 12px; color: #67636B">11:15</span>
 <span style="flex: 0 0 36px"><span style="display: inline-block; padding: 0 5px; border: 1px solid #1E1B22; font-family: 'DM Mono', ui-monospace, monospace; font-size: 11px">you</span></span>
-<span style="flex: 1 1 auto; min-width: 0; font-size: 16px">swap $1,200 to JUP</span>
+<span style="flex: 1 1 auto; min-width: 0; font-size: 16px">buy WIF $1,200</span>
 <span style="flex: 0 0 180px; text-align: right; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px">filled</span>
 </div>
 <div style="display: flex; align-items: baseline; gap: 16px; padding: 16px 0; border-top: 1px solid #D9D3C9; border-bottom: 1px solid #D9D3C9">
@@ -234,14 +309,15 @@ a{color:#1E1B22}a:hover{color:#1E1B22}
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1720}}'>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1980}}'>
 class Component extends DCLogic {
-constructor(props) { super(props); this.state = { t: 22320, acct: 'ranked', side: 'buy' }; }
+constructor(props) { super(props); this.state = { t: 108779, acct: 'ranked', side: 'buy', bot: 'owl', kind: 'memes' }; }
 componentDidMount() { this.timer = setInterval(() => this.setState({ t: Math.max(0, this.state.t - 1) }), 1000); }
 componentWillUnmount() { clearInterval(this.timer); }
-fmt(s) { const p = (n) => String(n).padStart(2, '0'); return Math.floor(s / 3600) + 'h ' + p(Math.floor((s % 3600) / 60)) + 'm ' + p(s % 60) + 's'; }
+fmt(s) { return Math.floor(s / 86400) + 'd ' + Math.floor((s % 86400) / 3600) + 'h ' + Math.floor((s % 3600) / 60) + 'm'; }
 renderVals() {
 const a = this.state.acct;
+const k = this.state.kind;
 const tab = (on) => 'min-height: 44px; padding: 0; border: 0; border-radius: 0; background: transparent; cursor: pointer; font: ' + (on ? '500' : '300') + ' 15px \'Funnel Display\', system-ui, sans-serif; color: ' + (on ? '#1E1B22; box-shadow: inset 0 -1px 0 #1E1B22' : '#67636B');
 const side = (on, first) => 'flex: 1 1 0; min-height: 44px; border: 1px solid #1E1B22; ' + (first ? '' : 'border-left: 0; ') + 'border-radius: 0; cursor: pointer; font: 500 14px \'Funnel Display\', system-ui, sans-serif; background: ' + (on ? '#1E1B22; color: #F3F0EA' : 'transparent; color: #1E1B22');
 return {
@@ -254,7 +330,21 @@ tabOwn: tab(a === 'own'),
 toRanked: () => this.setState({ acct: 'ranked' }),
 toFun: () => this.setState({ acct: 'fun' }),
 toOwn: () => this.setState({ acct: 'own' }),
+botOwl: tab(this.state.bot === 'owl'),
+botScalper: tab(this.state.bot === 'scalper'),
+toOwl: () => this.setState({ bot: 'owl' }),
+toScalper: () => this.setState({ bot: 'scalper' }),
 left: this.fmt(this.state.t),
+sec: String(this.state.t % 60).padStart(2, '0') + 's',
+kMemes: k === 'memes',
+kPerps: k === 'perps',
+kPreds: k === 'preds',
+tabMemes: tab(k === 'memes'),
+tabPerps: tab(k === 'perps'),
+tabPreds: tab(k === 'preds'),
+toMemes: () => this.setState({ kind: 'memes' }),
+toPerps: () => this.setState({ kind: 'perps' }),
+toPreds: () => this.setState({ kind: 'preds' }),
 buySt: side(this.state.side === 'buy', true),
 sellSt: side(this.state.side === 'sell', false),
 toBuy: () => this.setState({ side: 'buy' }),
