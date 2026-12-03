@@ -63,7 +63,7 @@ execSync(`npx openapps wallet fund ${houseAddr} --app-id ${APP} --mint USDC --am
 console.log("fund after the pass:    ", await get(`seat/${seat}`));
 console.log("  stage:", acct().stage, "start:", acct().startMicro / 1e6, "seat usdc:", await seatUsdc(seat), "house:", await house());
 console.log("long SOL $120:          ", await k("order?action=long&asset=SOL&usd=120"));
-console.log("  seat usdc after margin:", await seatUsdc(seat), "perps:", Number(await person.runQuery(`desk/${seat}`, "perpsUsd")) / 1e6);
+console.log("  seat usdc after margin:", await seatUsdc(seat), "perps:", Number(await person.runQuery("perpsval/x", "usd", { addr: await person.runQuery(`desk/${seat}`, "address") })) / 1e6);
 console.log("over the limit:         ", await k("order?action=long&asset=BTC&usd=400"));
 console.log("prediction on house $:  ", await k("order?action=buy&asset=KXFED-27JAN-C25&side=yes&usd=5"));
 console.log("buy popcat $20 (wide):  ", await k("order?action=buy&asset=7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr&usd=20"));

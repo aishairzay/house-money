@@ -240,7 +240,7 @@
   "functions": {
     "api": {
       "auth": "true",
-      "entry": "functions/api.ts",
+      "entry": "functions/apifn/api.mjs",
       "public": true,
       "methods": [
         "GET",
@@ -251,7 +251,8 @@
       "secrets": [
         "COINGECKO_API_KEY",
         "ENGINE_KEY",
-        "CHAIN"
+        "CHAIN",
+        "RPC_URL"
       ]
     },
     "sweep": {
@@ -459,15 +460,12 @@
         "returnType": "UInt",
         "query": "@TokenPlugin.getBalance(@AccountPlugin.getAccountAddress($acct), @TokenPlugin.USDC)"
       },
-      "perpsUsd": {
-        "returnType": "Int",
-        "query": "@PhoenixPerpsPlugin.getPortfolioValue(@AccountPlugin.getAccountAddress($acct))"
-      },
       "address": {
         "returnType": "Address",
         "query": "@AccountPlugin.getAccountAddress($acct)"
       }
-    }
+    },
+    "onchain": true
   },
   "wallets/$addr": {
     "description": "Live reads of a wallet from the chain, for bots that trade their own money. Nothing is stored here.",
@@ -484,10 +482,25 @@
       "usdc": {
         "returnType": "UInt",
         "query": "@TokenPlugin.getBalance($addr, @TokenPlugin.USDC)"
-      },
-      "perpsUsd": {
+      }
+    },
+    "onchain": true
+  },
+  "perpsval/$id": {
+    "description": "Live read of what one address is worth on Phoenix. Offchain, because Phoenix's value read cannot run in an onchain collection. The address comes as the query argument addr: on a real chain an offchain query gets no path variables.",
+    "fields": {
+      "note": "String?"
+    },
+    "rules": {
+      "read": "true",
+      "create": "false",
+      "update": "false",
+      "delete": "false"
+    },
+    "queries": {
+      "usd": {
         "returnType": "Int",
-        "query": "@PhoenixPerpsPlugin.getPortfolioValue($addr)"
+        "query": "@PhoenixPerpsPlugin.getPortfolioValue(@newData.addr)"
       }
     }
   },
@@ -507,7 +520,8 @@
         "returnType": "UInt",
         "query": "@TokenPlugin.getBalance(@AccountPlugin.getAccountAddress($acct), $mint)"
       }
-    }
+    },
+    "onchain": true
   },
   "spent/$seatId": {
     "description": "The engine's note that a seat has been used, so one fee buys one challenge. Also records that the seat's account has its Phoenix sign-up.",

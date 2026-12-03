@@ -1,7 +1,7 @@
 // The bot API. One public HTTP function that an AI (or the dashboard) drives with a bot key.
 // Every write goes through the app's rules: the size limit and the stop are in policy.json, not here.
 import { SETTINGS, RANKS, rankAt, now, rows, usd } from "./lib";
-import { chainGet, chainQuery, desk, engineAddress, phoenixSignup, send } from "./chain";
+import { chainGet, chainQuery, desk, engineAddress, engineState, perpsValue, phoenixSignup, send } from "./chain";
 import { COINS, USDC, coin, isPredId, jupQuote, marketsBoard, marks, mintOf, perpBook, perpMarkets, predMarket, standardCoins, walk } from "./venues";
 
 const CORS = {
@@ -655,7 +655,7 @@ export default async function api(req: Request, ctx: any) {
     }
     if (parts[0] === "wallet" && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(parts[1] || "")) {
       // A bot's own money, read live from the chain: what its wallet holds in usdc and on phoenix.
-      const [usdc, perps] = await Promise.all([chainQuery(ctx, `wallets/${parts[1]}`, "usdc"), chainQuery(ctx, `wallets/${parts[1]}`, "perpsUsd")]);
+      const [usdc, perps] = await Promise.all([chainQuery(ctx, `wallets/${parts[1]}`, "usdc"), perpsValue(ctx, parts[1])]);
       return json({ wallet: parts[1], usdcMicro: Number(usdc ?? 0), perpsMicro: Number(perps ?? 0) });
     }
     if (parts[0] === "net") return json({ chain: ctx.env.CHAIN === "solana_mainnet" ? ctx.env.CHAIN : "" });
@@ -663,7 +663,8 @@ export default async function api(req: Request, ctx: any) {
     if (parts[0] === "perps") return json({ perps: (await perpMarkets(ctx)).map((m: any) => ({ symbol: m.symbol, market: m.market, lot: m.lot })) });
     if (parts[0] === "house") {
       // What the house account holds, and the engine wallet that signs for funded accounts.
-      return json({ engine: await engineAddress(ctx), house: await desk(ctx, "house") });
+      const e = await engineState(ctx);
+      return json({ engine: e.address || "", ...(e.error ? { error: e.error } : {}), house: e.error ? { usdcMicro: 0, perpsMicro: 0, address: "" } : await desk(ctx, "house") });
     }
     if (parts[0] === "checksig") {
       // Lets a bot test its signing before its owner hands it the account: sign "checksig/<your address>?ts=<now>".

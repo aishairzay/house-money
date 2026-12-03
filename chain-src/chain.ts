@@ -78,7 +78,7 @@ export default async function chain(req: Request, ctx: any) {
     const w = await engine(ctx);
     if (b.op === "address") return json({ address: w.address });
     if (b.op === "get") return json({ doc: await w.get(b.path).catch(() => null) });
-    if (b.op === "query") return json({ value: await w.runQuery(b.path, b.name).catch(() => null) });
+    if (b.op === "query") return json({ value: await w.runQuery(b.path, b.name, b.args || {}).catch(() => null) });
     if (b.op === "phoenixSignup") return json({ tx: await phoenixSignup(ctx, b.authority, !!b.dry) });
     if (b.op === "set") {
       const r: any = await w.set(b.path, b.doc);
