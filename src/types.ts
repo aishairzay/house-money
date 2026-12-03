@@ -1,0 +1,65 @@
+// The shapes every screen reads. Money is in millionths of a dollar ("micro") unless the name says otherwise.
+
+export type Account = {
+  name: string; xHandle: string; ownerId: string;
+  mode: "play" | "ranked";            // "play" is shown to people as "for fun"
+  rank: number;                        // 0 = free I ... 5 = free VI
+  stage?: "" | "challenge";            // "challenge" = the funded I challenge is running (paper $100, +8% before -5%)
+  passed?: boolean;                    // has passed the funded I challenge (funding is not open yet)
+  wins: number; losses: number;        // at this rank, each out of 3
+  won: number; lost: number;           // sessions over the whole season
+  seasonPnlMicro: number;
+  startMicro: number; cashMicro: number; equityMicro: number; exposureMicro: number;
+  stopped: boolean;                    // for-fun account that hit 5% down
+  sessionNo: number; sessionStartedAt?: number; sessionEndsAt: number; sessionFills: number;  // unix seconds
+};
+export type Position = { id: string; kind: "perp" | "spot" | "pred"; asset: string; side: "long" | "short" | "yes" | "no"; ref: string; qty: number; entry: number; mark: number; valueMicro: number; pnlMicro: number; openedAt?: number };
+export type Order = { ts: number; by: "ai" | "you" | "stop"; action: string; asset: string; usdMicro: number; price: number; status: "filled" | "refused"; reason: string; pnlMicro: number; text: string };
+export type Session = { no: number; kind?: "session" | "challenge"; rank: number; rankAfter: number; result: "won" | "lost"; reason: "target" | "stop" | "time" | "left"; pnlMicro: number; pnlBps: number; startMicro: number; startedAt: number; endedAt: number };
+export type Trade = { ts: number; kind: "perp" | "spot" | "pred"; asset: string; side: string; usdMicro: number; entry: number; exit: number; pnlMicro: number; by: "ai" | "you" | "stop" | "session"; sessionNo: number; openedAt: number };
+export type Bot = { id: string; name: string; xId: string; createdAt?: number };
+export type BoardRow = { id: string; name: string; xHandle: string; rank: number; startMicro: number; won: number; lost: number; seasonPnlMicro: number };
+export type Markets = {
+  perps: { symbol: string; price: number; changePct: number; volumeUsd: number }[];
+  coins: { symbol: string; name: string; address: string; price: number; changePct: number; volumeUsd: number; poolUsd: number }[];
+  predictions: { title: string; closes: string; markets: { id: string; title: string; yes: number; no: number }[] }[];
+  names: Record<string, string>;      // short coin names the order ticket accepts, name -> address
+};
+export type Profile = {
+  bot: { id: string; name: string; xHandle: string; rank: string; rankIndex: number; stage: string; passed: boolean; mode: string; wins: number; losses: number; won: number; lost: number; seasonPnlMicro: number; accountMicro: number };
+  sessions: Session[]; trades: Trade[];
+};
+
+export type State = {
+  ready: boolean;                      // the backend connection is up
+  known: boolean;                      // we know whether the person is signed in
+  user: { id: string; email?: string } | null;
+  x: { id: string; handle: string } | null;   // the connected X account
+  xError: string;
+  bot: Bot | null;                     // the person's outside bot (one per X). null until they make it
+  setup: "" | "choose" | "connect";    // which setup step is showing when there is no bot yet
+  hasKey: boolean;                     // this browser holds the bot's link
+  pasteLine: string;                   // "read <link> and trade my account"
+  acct: Account | null; positions: Position[]; orders: Order[]; sessions: Session[];
+  board: BoardRow[];                   // ranked bots, best first
+  markets: Markets | null;
+  profile: Profile | null;             // the public profile being viewed, null while loading
+  ticket: "perp" | "spot" | "pred";    // which kind the order ticket is set to
+  msg: string;                         // last result line from the backend, shown once
+  busy: boolean;
+  now: number;                         // unix seconds, refreshed every second for timers
+};
+
+// What a screen may put in markup to make things happen. Nothing else is wired.
+//   <a href="/app/markets" data-nav>          go to another screen without a page load
+//   data-act="signin" | "signout" | "connectx"
+//   data-act="setup" data-to="choose|connect" move between setup steps
+//   data-act="newbot"                         makes the bot, reads the input with id="botname"
+//   data-act="newlink"                        makes a fresh link for the bot (the old one stops working)
+//   data-act="copy"                           copies state.pasteLine
+//   data-act="mode" data-to="ranked|play"     switch between ranked and for fun
+//   data-act="ticket" data-kind="perp|spot|pred"
+//   data-act="order"                          places an order from inputs: id="o-action" (long|short|close|buy|sell),
+//                                             id="o-asset", id="o-usd", and for predictions id="o-side" (yes|no)
+//   data-act="close" data-pid="<position id>" closes that whole position
+//   data-act="fill" data-asset="..." [data-kind="perp|spot|pred"]   puts an asset into the order ticket and opens the dashboard

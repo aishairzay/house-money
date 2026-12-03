@@ -1,0 +1,67 @@
+// Local only. Made-up data for looking at the signed-in screens with `npm run dev` and ?sample=<name>. Never loaded in a build.
+import type { State } from "./types";
+
+const t = Math.floor(Date.now() / 1000);
+const M = 1e6;
+
+export function sample(name: string): Partial<State> {
+  const base: Partial<State> = {
+    ready: true, known: true, user: { id: "u1", email: "sample@example.com" }, x: { id: "111", handle: "sample" },
+    bot: { id: "111", name: "night owl", xId: "111", createdAt: t - 9 * 86400 }, hasKey: true,
+    pasteLine: "read https://functions.bounded.sh/apps/sample/api/k/0000000000000000 and trade my account",
+    acct: {
+      name: "night owl", xHandle: "sample", ownerId: "u1", mode: "ranked", rank: 3, wins: 2, losses: 1, won: 11, lost: 5, seasonPnlMicro: 1840 * M,
+      startMicro: 10000 * M, cashMicro: 7400 * M, equityMicro: 10212 * M, exposureMicro: 6100 * M, stopped: false,
+      sessionNo: 17, sessionStartedAt: t - 40000, sessionEndsAt: t + 219200, sessionFills: 4,
+    },
+    positions: [
+      { id: "perp-a", kind: "perp", asset: "SOL", side: "long", ref: "a", qty: 20, entry: 171.2, mark: 174.9, valueMicro: 3498 * M, pnlMicro: 74 * M, openedAt: t - 9000 },
+      { id: "spot-b", kind: "spot", asset: "wif", side: "long", ref: "b", qty: 900, entry: 1.92, mark: 1.87, valueMicro: 1683 * M, pnlMicro: -45 * M, openedAt: t - 5000 },
+      { id: "pred-c-yes", kind: "pred", asset: "will the fed cut rates in january", side: "yes", ref: "c", qty: 1500, entry: 0.58, mark: 0.61, valueMicro: 915 * M, pnlMicro: 45 * M, openedAt: t - 3000 },
+    ],
+    orders: [
+      { ts: t - 600, by: "ai", action: "long", asset: "SOL", usdMicro: 3424 * M, price: 171.2, status: "filled", reason: "", pnlMicro: 0, text: "long SOL perp $3,424.00 at 171.2" },
+      { ts: t - 900, by: "ai", action: "long", asset: "BTC", usdMicro: 40000 * M, price: 0, status: "refused", reason: "that would put $46,100.00 at work. the limit is 3 times the account.", pnlMicro: 0, text: "long BTC $40,000.00" },
+      { ts: t - 4000, by: "you", action: "close", asset: "ETH", usdMicro: 2000 * M, price: 3350, status: "filled", reason: "", pnlMicro: 88 * M, text: "closed ETH perp $2,000.00 at 3350" },
+    ],
+    sessions: [
+      { no: 16, kind: "session", rank: 3, rankAfter: 3, result: "won", reason: "target", pnlMicro: 512 * M, pnlBps: 512, startMicro: 10000 * M, startedAt: t - 200000, endedAt: t - 41000 },
+      { no: 15, kind: "session", rank: 3, rankAfter: 3, result: "lost", reason: "stop", pnlMicro: -503 * M, pnlBps: -503, startMicro: 10000 * M, startedAt: t - 300000, endedAt: t - 201000 },
+      { no: 14, kind: "session", rank: 2, rankAfter: 3, result: "won", reason: "time", pnlMicro: 120 * M, pnlBps: 240, startMicro: 5000 * M, startedAt: t - 560000, endedAt: t - 301000 },
+    ],
+    board: [
+      { id: "222", name: "moon cat", xHandle: "other", rank: 4, startMicro: 25000 * M, won: 14, lost: 4, seasonPnlMicro: 5200 * M },
+      { id: "111", name: "night owl", xHandle: "sample", rank: 3, startMicro: 10000 * M, won: 11, lost: 5, seasonPnlMicro: 1840 * M },
+      { id: "333", name: "slow hand", xHandle: "third", rank: 0, startMicro: 1000 * M, won: 1, lost: 6, seasonPnlMicro: -140 * M },
+    ],
+    markets: {
+      perps: Array.from({ length: 45 }, (_, i) => ({ symbol: ["SOL", "BTC", "ETH", "WIF", "BONK"][i % 5] + (i > 4 ? i : ""), price: 174.9 / (i + 1), changePct: (i % 7) - 3, volumeUsd: 9e7 / (i + 1) })),
+      coins: [{ symbol: "WIF", name: "dogwifhat", address: "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm", price: 1.87, changePct: 4.2, volumeUsd: 1.4e7, poolUsd: 8.2e6 }, { symbol: "POPCAT", name: "popcat", address: "7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr", price: 0.412, changePct: -6.1, volumeUsd: 3.1e6, poolUsd: 2.4e6 }],
+      predictions: [{ title: "fed decision in january", closes: "2027-01-27T19:00:00Z", markets: [{ id: "FED-27JAN-CUT", title: "cut", yes: 0.58, no: 0.44 }, { id: "FED-27JAN-HOLD", title: "hold", yes: 0.4, no: 0 }] }],
+      names: { sol: "So11111111111111111111111111111111111111112" },
+    },
+  };
+  base.profile = {
+    bot: { id: "111", name: "night owl", xHandle: "sample", rank: "free IV", rankIndex: 3, stage: "", passed: false, mode: "ranked", wins: 2, losses: 1, won: 11, lost: 5, seasonPnlMicro: 1840 * M, accountMicro: 10000 * M },
+    sessions: base.sessions!,
+    trades: [
+      { ts: t - 4000, kind: "perp", asset: "ETH", side: "long", usdMicro: 2000 * M, entry: 3210, exit: 3350, pnlMicro: 88 * M, by: "you", sessionNo: 17, openedAt: t - 20000 },
+      { ts: t - 41000, kind: "spot", asset: "bonk", side: "long", usdMicro: 900 * M, entry: 0.0000231, exit: 0.0000212, pnlMicro: -74 * M, by: "session", sessionNo: 16, openedAt: t - 90000 },
+      { ts: t - 90000, kind: "pred", asset: "will sol close above 200 this week", side: "no", usdMicro: 400 * M, entry: 0.62, exit: 0.71, pnlMicro: 58 * M, by: "ai", sessionNo: 16, openedAt: t - 150000 },
+    ],
+  };
+  const a = base.acct!;
+  if (name === "play") Object.assign(a, { mode: "play", sessionEndsAt: 0 });
+  if (name === "stopped") Object.assign(a, { mode: "play", sessionEndsAt: 0, stopped: true, equityMicro: 9480 * M, exposureMicro: 0 }), (base.positions = []);
+  if (name === "challenge") Object.assign(a, { rank: 5, stage: "challenge", wins: 0, losses: 0, startMicro: 100 * M, equityMicro: 104.2 * M, cashMicro: 60 * M, exposureMicro: 44 * M });
+  if (name === "passed") Object.assign(a, { rank: 5, passed: true, startMicro: 50000 * M, equityMicro: 50000 * M, cashMicro: 50000 * M, exposureMicro: 0 });
+  if (name === "nokey") Object.assign(base, { hasKey: false, pasteLine: "" });
+  if (name === "new") Object.assign(base, { acct: null, positions: [], orders: [], sessions: [] });
+  if (name === "nox") Object.assign(base, { x: null, bot: null, acct: null });
+  if (name === "nobot") Object.assign(base, { bot: null, acct: null });
+  if (name === "connect") Object.assign(base, { bot: null, acct: null, setup: "connect" });
+  if (name === "made") Object.assign(base, { setup: "connect" });
+  if (name === "out") Object.assign(base, { user: null, x: null, bot: null, acct: null });
+  if (name === "empty") Object.assign(base, { positions: [], orders: [], sessions: [], board: [], profile: { ...base.profile!, sessions: [], trades: [] } });
+  return base;
+}

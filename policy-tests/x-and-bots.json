@@ -74,7 +74,7 @@
     },
     {
       "op": "set",
-      "path": "bots/b1",
+      "path": "bots/111",
       "data": {
         "ownerId": "$Xavi",
         "xId": "111",
@@ -94,11 +94,12 @@
         "name": "scalper",
         "keyHash": "def",
         "createdAt": 2
-      }
+      },
+      "shouldFail": true
     },
     {
       "op": "set",
-      "path": "accounts/b1",
+      "path": "accounts/111",
       "data": {
         "ownerId": "$Xavi",
         "xId": "111",
@@ -145,7 +146,7 @@
     },
     {
       "op": "set",
-      "path": "bots/b1",
+      "path": "bots/111",
       "data": {
         "name": "hijack"
       },
@@ -174,7 +175,7 @@
     },
     {
       "op": "expect",
-      "expr": "get(/bots/b2).ownerId == 'xavi'"
+      "expr": "get(/bots/111).ownerId == 'xavi'"
     }
   ]
 }

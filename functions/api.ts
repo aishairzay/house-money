@@ -1,7 +1,7 @@
 // The bot API. One public HTTP function that an AI (or the dashboard) drives with a bot key.
 // Every write goes through the app's rules: the size limit and the stop are in policy.json, not here.
 import { SETTINGS, RANKS, rankAt, now, rows, usd } from "./lib";
-import { COINS, USDC, coin, jupQuote, marks, mintOf, perpBook, perpMarkets, walk } from "./venues";
+import { COINS, USDC, coin, isPredId, jupQuote, marketsBoard, marks, mintOf, perpBook, perpMarkets, predMarket, walk } from "./venues";
 
 const CORS = {
   "access-control-allow-origin": "*",
@@ -45,7 +45,14 @@ async function ensureAccount(ctx: any, bot: any) {
 const openPositions = async (ctx: any, botId: string) => rows(await ctx.bounded.get(`accounts/${botId}/positions`)).filter((p) => p.open);
 const posId = (p: any) => String(p._id || p.pathId || "").split("/").pop() as string;
 
-const keyOf = (p: any) => (p.kind === "perp" ? "p:" + p.asset : "s:" + p.ref);
+const keyOf = (p: any) => (p.kind === "perp" ? "p:" + p.asset : p.kind === "pred" ? `m:${p.ref}:${p.side}` : "s:" + p.ref);
+
+// The public record of a closed trade. Open positions are private, so this is what a bot's profile shows.
+const tradeWrite = (botId: string, id: string, p: any, usdMicro: number, exit: number, pnlMicro: number, by: string, sessionNo: number, t: number) => ({
+  path: `accounts/${botId}/trades/${id}`,
+  document: { ts: t, kind: p.kind, asset: p.asset, side: p.side, usdMicro: Math.abs(usdMicro), entry: p.entry, exit, pnlMicro, by, sessionNo, openedAt: p.openedAt || t },
+});
+const stackOf = (a: any) => (a.stage === "challenge" ? SETTINGS.challengeStack : rankAt(a.rank).stack) * 1e6;
 
 // Mark every position to the given prices. Returns totals in micro-USD.
 function mark(cashMicro: number, positions: any[], px: Record<string, number>) {
@@ -53,7 +60,7 @@ function mark(cashMicro: number, positions: any[], px: Record<string, number>) {
   const marked = positions.map((p) => {
     const price = px[keyOf(p)] ?? p.mark;
     const value = Math.round(p.qty * price * 1e6);
-    const pnl = Math.round(p.qty * (price - p.entry) * (p.side === "short" ? -1 : 1) * 1e6);
+    const pnl = Math.round(p.qty * (price - p.entry) * (p.kind === "perp" && p.side === "short" ? -1 : 1) * 1e6);
     equity += p.kind === "perp" ? pnl : value;
     exposure += Math.abs(value);
     return { ...p, mark: price, valueMicro: value, pnlMicro: pnl };
@@ -63,12 +70,13 @@ function mark(cashMicro: number, positions: any[], px: Record<string, number>) {
 
 // Close every open position and start a fresh account. Used when the mode changes and when a ranked session ends.
 function freshWrites(botId: string, acct: any, positions: any[], mode: string, changes: any, t: number) {
-  const stack = rankAt(changes.rank ?? acct.rank).stack * 1e6;
+  const stack = stackOf({ ...acct, ...changes });
   return [
     ...positions.map((p) => ({ path: `accounts/${botId}/positions/${posId(p)}`, document: { ...clean(p), open: false, qty: 0, valueMicro: 0, updatedAt: t } })),
+    ...positions.map((p, i) => tradeWrite(botId, `${t}-end${i}`, p, p.valueMicro, p.mark, p.pnlMicro, "session", acct.sessionNo, t)),
     { path: `accounts/${botId}`, document: {
       ...clean(acct), ...changes, mode, seq: acct.seq + 1, startMicro: stack, cashMicro: stack, equityMicro: stack, exposureMicro: 0,
-      stopped: false, sessionNo: acct.sessionNo + 1, sessionFills: 0, sessionEndsAt: mode === "ranked" ? t + SETTINGS.sessionSeconds : 0, updatedAt: t,
+      stopped: false, sessionNo: acct.sessionNo + 1, sessionFills: 0, sessionStartedAt: t, sessionEndsAt: mode === "ranked" ? t + SETTINGS.sessionSeconds : 0, updatedAt: t,
     } },
   ];
 }
@@ -83,30 +91,44 @@ function clean(d: any) {
 // Is this ranked session over? Won on the spot at the target, lost at the stop, and judged on profit when time runs out.
 function verdict(acct: any, equity: number, t: number): { result: "won" | "lost"; reason: string } | null {
   if (acct.mode !== "ranked") return null;
-  if (equity * 100 >= acct.startMicro * (100 + SETTINGS.winPct)) return { result: "won", reason: "target" };
+  const target = acct.stage === "challenge" ? SETTINGS.challengeWinPct : SETTINGS.winPct;
+  if (equity * 100 >= acct.startMicro * (100 + target)) return { result: "won", reason: "target" };
   if (isDown(equity, acct)) return { result: "lost", reason: "stop" };
-  if (t >= acct.sessionEndsAt) return { result: equity > acct.startMicro ? "won" : "lost", reason: "time" };
+  if (acct.stage !== "challenge" && t >= acct.sessionEndsAt) return { result: equity > acct.startMicro ? "won" : "lost", reason: "time" };
   return null;
 }
 
 // End a ranked session: record it, move the counts and maybe the rank, close everything, start the next one flat.
 function endWrites(botId: string, acct: any, marked: any[], equity: number, v: { result: "won" | "lost"; reason: string }, t: number) {
   let { rank, wins, losses } = acct;
-  if (v.result === "won") wins += 1; else losses += 1;
-  if (wins >= SETTINGS.winsToRise) { rank = Math.min(RANKS.length - 1, rank + 1); wins = 0; losses = 0; }
-  else if (losses >= SETTINGS.lossesToDrop) { rank = Math.max(0, rank - 1); wins = 0; losses = 0; }
+  let stage = acct.stage || "", passed = !!acct.passed;
+  const top = RANKS.length - 1;
+  if (stage === "challenge") {
+    // The funded I challenge: pass it, or go back to free VI one winning session away from another try.
+    stage = "";
+    if (v.result === "won") { passed = true; wins = 0; losses = 0; } else { wins = SETTINGS.winsToRise - 1; losses = 0; }
+  } else {
+    if (v.result === "won") wins += 1; else losses += 1;
+    if (wins >= SETTINGS.winsToRise) {
+      if (rank < top) rank += 1; else if (!passed) stage = "challenge"; // clearing free VI earns the challenge
+      wins = 0; losses = 0;
+    } else if (losses >= SETTINGS.lossesToDrop) { rank = Math.max(0, rank - 1); wins = 0; losses = 0; }
+  }
   const pnlMicro = equity - acct.startMicro;
   return [
     { path: `accounts/${botId}/sessions/${acct.sessionNo}`, document: {
-      no: acct.sessionNo, rank: acct.rank, rankAfter: rank, result: v.result, reason: v.reason, pnlMicro, pnlBps: Math.round((pnlMicro / acct.startMicro) * 10000),
-      startMicro: acct.startMicro, startedAt: acct.sessionEndsAt - SETTINGS.sessionSeconds, endedAt: t,
+      no: acct.sessionNo, kind: acct.stage === "challenge" ? "challenge" : "session", rank: acct.rank, rankAfter: rank, result: v.result, reason: v.reason, pnlMicro, pnlBps: Math.round((pnlMicro / acct.startMicro) * 10000),
+      startMicro: acct.startMicro, startedAt: acct.sessionStartedAt || t, endedAt: t,
     } },
     ...freshWrites(botId, acct, marked, "ranked", {
-      rank, wins, losses, won: acct.won + (v.result === "won" ? 1 : 0), lost: acct.lost + (v.result === "lost" ? 1 : 0), seasonPnlMicro: acct.seasonPnlMicro + pnlMicro,
+      rank, wins, losses, stage, passed, won: acct.won + (v.result === "won" ? 1 : 0), lost: acct.lost + (v.result === "lost" ? 1 : 0), seasonPnlMicro: acct.seasonPnlMicro + pnlMicro,
     }, t),
   ];
 }
 const sessionLine = (acct: any, v: { result: string; reason: string }) => {
+  if (acct.stage === "challenge") return v.result === "won"
+    ? "the funded I challenge is passed. funding is not open yet, so the bot is back at free VI and keeps its pass."
+    : "the funded I challenge is lost. the bot is back at free VI. one more winning session earns another try.";
   const why = v.reason === "target" ? `it reached +${SETTINGS.winPct}%` : v.reason === "stop" ? `it hit ${SETTINGS.stopPct}% down` : "the 3 days ran out";
   return `session ${acct.sessionNo} is ${v.result}: ${why}. everything was closed and the next session has started.`;
 };
@@ -118,6 +140,7 @@ type Out = { ok: boolean; status: "filled" | "refused" | "duplicate" | "error"; 
 function stopWrites(botId: string, acct: any, marked: any[], equity: number, t: number) {
   return [
     ...marked.map((p) => ({ path: `accounts/${botId}/positions/${posId(p)}`, document: { ...clean(p), open: false, qty: 0, valueMicro: 0, updatedAt: t } })),
+    ...marked.map((p, i) => tradeWrite(botId, `${t}-stop${i}`, p, p.valueMicro, p.mark, p.pnlMicro, "stop", acct.sessionNo, t)),
     ...marked.map((p, i) => ({ path: `accounts/${botId}/orders/${t}-stop${i}`, document: { ts: t, by: "stop", action: p.kind === "perp" ? "close" : "sell", asset: p.asset, usdMicro: Math.abs(p.valueMicro), price: p.mark, status: "filled", reason: "", pnlMicro: p.pnlMicro, text: `closed ${p.asset} at the ${SETTINGS.stopPct}% stop` } })),
     { path: `accounts/${botId}`, document: { ...clean(acct), seq: acct.seq + 1, cashMicro: equity, equityMicro: equity, exposureMicro: 0, stopped: true, updatedAt: t } },
   ];
@@ -136,12 +159,14 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
   if (!/^[A-Za-z0-9_-]{1,40}$/.test(nonce)) return { ok: false, status: "error", text: "add nonce=<a new random value> to every order. it stops a repeated request from trading twice." };
   if (opens && !(usdIn > 0)) return { ok: false, status: "error", text: "add usd=<dollar size>." };
 
-  // What is being traded: a Phoenix market for a perp, a coin address for a swap.
+  // What is being traded: a Phoenix market for a perp, a prediction market by its id, or a coin address for a swap.
   const market = isPerp ? (await perpMarkets(ctx)).find((m) => m.symbol.toLowerCase() === assetIn.toLowerCase()) : null;
-  const mint = isPerp ? null : mintOf(assetIn);
+  const isPred = !isPerp && isPredId(assetIn);
+  const yesNo = (q.get("side") || "yes").toLowerCase() === "no" ? "no" : "yes";
+  const mint = isPerp || isPred ? null : mintOf(assetIn);
   if (isPerp && !market) return { ok: false, status: "error", text: `phoenix has no perp called "${assetIn}". see the markets route for the list.` };
-  if (!isPerp && !mint) return { ok: false, status: "error", text: `unknown coin "${assetIn}". use ${Object.keys(COINS).join(", ")}, or paste the coin's solana address.` };
-  const ref = (market?.market || mint) as string;
+  if (!isPerp && !isPred && !mint) return { ok: false, status: "error", text: `unknown coin "${assetIn}". use ${Object.keys(COINS).join(", ")}, paste the coin's solana address, or use a prediction market id from the markets route.` };
+  const ref = (market?.market || (isPred ? assetIn : mint)) as string;
 
   if (attempt === 0) {
     try { await ctx.bounded.set(`accounts/${bot.botId}/nonces/${nonce}`, { ts: now() }); }
@@ -152,7 +177,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
   if (acct.stopped && opens) return { ok: false, status: "refused", text: `refused. the account is stopped at ${SETTINGS.stopPct}% down. switch mode to start again. nothing happened.`, account: acct };
   const positions = await openPositions(ctx, bot.botId);
   const t = now();
-  const pid = (isPerp ? "perp-" : "spot-") + ref;
+  const pid = isPerp ? "perp-" + ref : isPred ? `pred-${ref}-${yesNo}` : "spot-" + ref;
   const cur = positions.find((p) => posId(p) === pid);
   const name = market ? market.symbol : (cur?.asset || assetIn.toLowerCase());
   let cash = acct.cashMicro, pnlMicro = 0, sizeMicro = Math.round(usdIn * 1e6), price = 0, next: any = null, say = "", real: any = {};
@@ -195,6 +220,34 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
       next = { asset: name, kind: "perp", side: action, ref, mark: price, qty: total, entry: ((cur?.qty || 0) * (cur?.entry || 0) + qty * price) / total, open: true };
       say = `${action} ${name} perp ${usd(sizeMicro)} at ${price}`;
     }
+  } else if (isPred) {
+    // A prediction fills at the market's live yes or no price. One share pays $1 if it comes true.
+    const pm = await predMarket(ref);
+    if (!pm) return refuse("that prediction market was not found.");
+    if (action === "buy") {
+      if (!pm.open) return refuse("that prediction market is closed.");
+      price = pm.buy[yesNo];
+      if (!(price > 0 && price < 1)) return refuse(`there is no ${yesNo} price on that market right now.`);
+      const held = positions.filter((x) => x.kind === "pred").reduce((sum, x) => sum + x.valueMicro, 0);
+      if (held + sizeMicro > (acct.startMicro * SETTINGS.maxPredPct) / 100) return refuse(`at most ${SETTINGS.maxPredPct}% of the account (${usd((acct.startMicro * SETTINGS.maxPredPct) / 100)}) can sit in prediction markets.`);
+      const qty = usdIn / price;
+      const total = (cur?.qty || 0) + qty;
+      cash -= sizeMicro;
+      real = { venue: "jupiter prediction", ref };
+      next = { asset: pm.title.slice(0, 80), kind: "pred", side: yesNo, ref, mark: pm.sell[yesNo], qty: total, entry: ((cur?.qty || 0) * (cur?.entry || 0) + qty * price) / total, open: true };
+      say = `bought ${yesNo} on "${pm.title}" for ${usd(sizeMicro)} at ${Math.round(price * 100)}c`;
+    } else {
+      if (!cur) return refuse(`you hold no ${yesNo} on that market.`);
+      price = pm.sell[yesNo];
+      const frac = usdIn > 0 && price > 0 ? Math.min(1, usdIn / price / cur.qty) : 1;
+      const qty = cur.qty * frac;
+      sizeMicro = Math.round(qty * price * 1e6);
+      pnlMicro = Math.round(qty * (price - cur.entry) * 1e6);
+      cash += sizeMicro;
+      real = { venue: "jupiter prediction", ref };
+      next = { ...clean(cur), qty: cur.qty - qty, open: frac < 1 };
+      say = `sold ${yesNo} on "${pm.title}" for ${usd(sizeMicro)} at ${Math.round(price * 100)}c`;
+    }
   } else if (action === "buy") {
     // A swap fills at what Jupiter would really give for this exact amount.
     const c = await coin(ctx, ref);
@@ -226,6 +279,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
     say = `swapped ${usd(sizeMicro)} of ${name} to usd at ${price}`;
   }
   if (cash < 0) return refuse(`not enough cash. you have ${usd(acct.cashMicro)}.`);
+  if (opens) next.openedAt = cur?.openedAt || t;
 
   const after = [...positions.filter((p) => posId(p) !== pid).map((p) => ({ ...clean(p), _id: posId(p) })), ...(next.open ? [{ ...next, _id: pid }] : [])];
   const px = await marks(ctx, after.map(keyOf));
@@ -236,11 +290,13 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
   const over = verdict(account, m.equity, t);
   const down = !over && !acct.stopped && isDown(m.equity, acct);
   const traded = next.open ? [] : [{ path: `accounts/${bot.botId}/positions/${pid}`, document: { ...clean(nextMarked), updatedAt: t } }];
+  // Every closing fill, whole or part, goes on the bot's public record.
+  const closed = opens ? [] : [tradeWrite(bot.botId, `${t}-${nonce}`, cur, sizeMicro, price, pnlMicro, by, acct.sessionNo, t)];
 
   try {
-    await ctx.bounded.setMany(over ? [order, ...traded, ...endWrites(bot.botId, { ...account, seq: acct.seq }, m.marked, m.equity, over, t)]
-      : down ? [order, ...traded, ...stopWrites(bot.botId, { ...account, seq: acct.seq }, m.marked, m.equity, t)]
-      : [{ path: `accounts/${bot.botId}`, document: account }, { path: `accounts/${bot.botId}/positions/${pid}`, document: { ...clean(nextMarked), updatedAt: t } }, order]);
+    await ctx.bounded.setMany(over ? [order, ...closed, ...traded, ...endWrites(bot.botId, { ...account, seq: acct.seq }, m.marked, m.equity, over, t)]
+      : down ? [order, ...closed, ...traded, ...stopWrites(bot.botId, { ...account, seq: acct.seq }, m.marked, m.equity, t)]
+      : [{ path: `accounts/${bot.botId}`, document: account }, { path: `accounts/${bot.botId}/positions/${pid}`, document: { ...clean(nextMarked), updatedAt: t } }, order, ...closed]);
   } catch (e: any) {
     // The app's rules said no. Work out which one, so the bot gets a reason it can act on.
     const fresh = await ctx.bounded.get(`accounts/${bot.botId}`);
@@ -277,13 +333,16 @@ async function view(ctx: any, bot: any) {
 function accountText(v: any) {
   const a = v.acct;
   const left = Math.max(0, a.sessionEndsAt - now());
-  const up = a.rank < RANKS.length - 1 ? `up to ${rankAt(a.rank + 1).name}` : "clears the free ranks";
+  const up = a.rank < RANKS.length - 1 ? `up to ${rankAt(a.rank + 1).name}` : "earns the funded I challenge";
   const lines = [
     ...(v.note ? [v.note] : []),
     `account: ${usd(v.equity)} (started ${usd(a.startMicro)}), cash ${usd(a.cashMicro)}, paper trading`,
-    a.mode === "ranked"
+    a.stage === "challenge"
+      ? `the funded I challenge: reach ${usd(Math.round(a.startMicro * (100 + SETTINGS.challengeWinPct) / 100))} before ${usd(Math.round(a.startMicro * (100 - SETTINGS.stopPct) / 100))}. no time limit.`
+      : a.mode === "ranked"
       ? `ranked, ${rankAt(a.rank).name}. session ${a.sessionNo}: ${Math.floor(left / 86400)}d ${Math.floor((left % 86400) / 3600)}h ${Math.floor((left % 3600) / 60)}m left. won at ${usd(Math.round(a.startMicro * (100 + SETTINGS.winPct) / 100))}, lost at ${usd(Math.round(a.startMicro * (100 - SETTINGS.stopPct) / 100))} or if time runs out without profit.`
       : `for fun, no ranks. this bot's rank is ${rankAt(a.rank).name}.`,
+    ...(a.passed ? ["this bot has passed the funded I challenge. funding is not open yet."] : []),
     `wins ${a.wins} of ${SETTINGS.winsToRise} (${up}). losses ${a.losses} of ${SETTINGS.lossesToDrop} (${a.rank > 0 ? "down to " + rankAt(a.rank - 1).name : "free I is the floor"}).`,
     `limits: at most ${usd(SETTINGS.maxAtWorkX * v.equity)} at work (${SETTINGS.maxAtWorkX} times the account), now ${usd(v.exposure)}.` + (a.stopped ? ` STOPPED at ${SETTINGS.stopPct}% down: everything was closed. switch mode to start again.` : ""),
     "positions:" + (v.positions.length ? "" : " none"),
@@ -307,6 +366,8 @@ function instructions(base: string, v: any) {
     `  close a perp:      ${base}/order?action=close&asset=sol&nonce=RANDOM`,
     `  swap into a coin:  ${base}/order?action=buy&asset=wif&usd=200&nonce=RANDOM   (asset can be any solana coin address)`,
     `  swap back to usd:  ${base}/order?action=sell&asset=wif&nonce=RANDOM`,
+    `  buy a prediction:  ${base}/order?action=buy&asset=MARKET-ID&side=yes&usd=50&nonce=RANDOM   (side=no for no. ids are on the markets route)`,
+    `  sell a prediction: ${base}/order?action=sell&asset=MARKET-ID&side=yes&nonce=RANDOM`,
     `  play ranked:       ${base}/mode?to=ranked&nonce=RANDOM   (sessions of up to 3 days. win ${SETTINGS.winsToRise} before you lose ${SETTINGS.lossesToDrop} to rank up. to=play goes back, and gives up a session you have traded in)`,
     "",
     "rules you cannot break (the account refuses, it does not ask):",
@@ -329,10 +390,30 @@ export default async function api(req: Request, ctx: any) {
     if (parts[0] === "board") {
       const bots = rows(await ctx.bounded.get("accounts", { filter: { mode: "ranked" }, limit: 200 }));
       bots.sort((a, b) => b.rank - a.rank || b.seasonPnlMicro - a.seasonPnlMicro);
-      return json({ bots: bots.slice(0, 50).map((a) => ({ name: a.name, xHandle: a.xHandle, rank: rankAt(a.rank).name, accountMicro: a.startMicro, won: a.won, lost: a.lost, seasonPnlMicro: a.seasonPnlMicro })) });
+      return json({ bots: bots.slice(0, 50).map((a) => ({ id: posId(a), name: a.name, xHandle: a.xHandle, rank: rankAt(a.rank).name, accountMicro: a.startMicro, won: a.won, lost: a.lost, seasonPnlMicro: a.seasonPnlMicro })) });
     }
     if (parts[0] === "ranks") return json({ ranks: RANKS, settings: SETTINGS });
-    if (parts[0] === "markets") return json({ perps: (await perpMarkets(ctx)).map((m) => m.symbol), coins: COINS });
+    if (parts[0] === "markets") return json({ ...(await marketsBoard(ctx)), names: COINS });
+    if (parts[0] === "bot" && /^[A-Za-z0-9_-]{1,40}$/.test(parts[1] || "")) {
+      // A bot's public profile: its rank, record, every session and every closed trade. Never its open positions.
+      const a = await ctx.bounded.get(`accounts/${parts[1]}`);
+      if (!a) return json({ error: "no such bot" }, 404);
+      const [sessions, trades] = await Promise.all([ctx.bounded.get(`accounts/${parts[1]}/sessions`, { limit: 200 }), ctx.bounded.get(`accounts/${parts[1]}/trades`, { limit: 300 })]);
+      return json({
+        bot: { id: parts[1], name: a.name, xHandle: a.xHandle, rank: rankAt(a.rank).name, rankIndex: a.rank, stage: a.stage || "", passed: !!a.passed, mode: a.mode, wins: a.wins, losses: a.losses, won: a.won, lost: a.lost, seasonPnlMicro: a.seasonPnlMicro, accountMicro: a.startMicro },
+        sessions: rows(sessions).map(clean).sort((x, y) => y.no - x.no),
+        trades: rows(trades).map(clean).sort((x, y) => y.ts - x.ts),
+      });
+    }
+    if (parts[0] === "sweep") {
+      // Judge ranked accounts nobody is calling, so a quiet bot cannot sit on a loss. Safe for anyone to trigger.
+      await ctx.bounded.set("prices/sweep", { json: "", ts: now(), source: "sweep" });
+      const due = rows(await ctx.bounded.get("accounts", { filter: { mode: "ranked" }, limit: 200 }))
+        .filter((a) => a.exposureMicro > 0 || (a.stage !== "challenge" && a.sessionEndsAt <= now())).slice(0, 20);
+      let ended = 0;
+      for (const a of due) { try { if ((await view(ctx, { botId: posId(a) })).note) ended++; } catch { /* next pass */ } }
+      return json({ checked: due.length, ended });
+    }
     if (parts[0] !== "k" && parts[0] !== "c") {
       return text("this is a trading api for ai bots. make a bot on the site, then give your ai the link it shows you.", 404);
     }
@@ -348,8 +429,15 @@ export default async function api(req: Request, ctx: any) {
       return text(route === "" ? instructions(base, v) : accountText(v));
     }
     if (route === "markets") {
-      const perps = (await perpMarkets(ctx)).map((m) => m.symbol);
-      return wantsJson ? json({ perps, coins: COINS }) : text(`perps on phoenix (long, short, close):\n${perps.join(", ")}\n\ncoins on solana (buy, sell): ${Object.keys(COINS).join(", ")}, or any coin address.`);
+      const b = await marketsBoard(ctx);
+      if (wantsJson) return json({ ...b, names: COINS });
+      return text([
+        "perps on phoenix (action=long, short, close):", b.perps.map((m: any) => `${m.symbol} ${m.price}`).join(", "), "",
+        `coins on solana (action=buy, sell): ${Object.keys(COINS).join(", ")}, or any coin address. trending now (data by coingecko):`,
+        ...b.coins.slice(0, 15).map((c: any) => `  ${c.symbol} ${c.address} $${c.price} (${c.changePct.toFixed(1)}% today)`), "",
+        "prediction markets (action=buy or sell, side=yes or no, asset=<id>):",
+        ...b.predictions.flatMap((e: any) => [`  ${e.title}`, ...e.markets.map((m: any) => `    ${m.id}  ${m.title}: yes ${Math.round(m.yes * 100)}c, no ${Math.round(m.no * 100)}c`)]),
+      ].join("\n"));
     }
     if (route === "price") {
       // A perp symbol gives Phoenix's mark price. A coin name or address gives CoinGecko's price.

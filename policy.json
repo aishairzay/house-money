@@ -12,11 +12,12 @@
       {
         "id": "venues",
         "title": "Prices from the real venues",
-        "description": "Paper trades fill from Phoenix's order book and Jupiter quotes. CoinGecko supplies coin data and values.",
+        "description": "Paper trades fill from Phoenix's order book and Jupiter quotes. CoinGecko supplies coin data and values. The minute check calls this app's own public API.",
         "allow": [
           "pro-api.coingecko.com",
           "perp-api.phoenix.trade",
-          "api.jup.ag"
+          "api.jup.ag",
+          "functions.bounded.sh"
         ],
         "mode": "locked"
       }
@@ -53,7 +54,7 @@
     ],
     "rules": {
       "read": "@user.id != null && (@data.ownerId == @user.id || @def.engine)",
-      "create": "@def.person && @newData.ownerId == @user.id && get(/xclaims/@newData.xId).ownerId == @user.id && @newData.xId == get(/__connections__/@user.id).xId && @newData.xHandle == get(/__connections__/@user.id).xHandle",
+      "create": "@def.person && @newData.ownerId == @user.id && get(/xclaims/@newData.xId).ownerId == @user.id && @newData.xId == get(/__connections__/@user.id).xId && @newData.xHandle == get(/__connections__/@user.id).xHandle && $botId == @newData.xId",
       "update": "@def.person && @data.ownerId == @user.id",
       "delete": "false"
     }
@@ -82,7 +83,10 @@
       "losses": "UInt",
       "won": "UInt",
       "lost": "UInt",
-      "seasonPnlMicro": "Int"
+      "seasonPnlMicro": "Int",
+      "stage": "String?",
+      "passed": "Bool?",
+      "sessionStartedAt": "UInt?"
     },
     "indexes": [
       "xId",
@@ -109,10 +113,11 @@
       "open": "Bool",
       "updatedAt": "UInt",
       "ref": "String?",
-      "dec": "UInt?"
+      "dec": "UInt?",
+      "openedAt": "UInt?"
     },
     "rules": {
-      "read": "true",
+      "read": "@def.engine || (@user.id != null && get(/accounts/$botId).ownerId == @user.id)",
       "create": "@def.engine",
       "update": "@def.engine",
       "delete": "false"
@@ -141,7 +146,7 @@
       "ts"
     ],
     "rules": {
-      "read": "true",
+      "read": "@def.engine || (@user.id != null && get(/accounts/$botId).ownerId == @user.id)",
       "create": "@def.engine",
       "update": "false",
       "delete": "false"
@@ -169,6 +174,10 @@
       "create": "@def.engine",
       "update": "@def.engine",
       "delete": "false"
+    },
+    "schedule": {
+      "every": "1m",
+      "run": "sweep"
     }
   },
   "accounts/$botId/sessions/$no": {
@@ -182,7 +191,29 @@
       "pnlBps": "Int",
       "startMicro": "Int",
       "startedAt": "UInt",
-      "endedAt": "UInt"
+      "endedAt": "UInt",
+      "kind": "String?"
+    },
+    "rules": {
+      "read": "true",
+      "create": "@def.engine",
+      "update": "false",
+      "delete": "false"
+    }
+  },
+  "accounts/$botId/trades/$tradeId": {
+    "fields": {
+      "ts": "UInt",
+      "kind": "String",
+      "asset": "String",
+      "side": "String",
+      "usdMicro": "Int",
+      "entry": "Float",
+      "exit": "Float",
+      "pnlMicro": "Int",
+      "by": "String",
+      "sessionNo": "UInt",
+      "openedAt": "UInt"
     },
     "rules": {
       "read": "true",
@@ -205,6 +236,11 @@
       "secrets": [
         "COINGECKO_API_KEY"
       ]
+    },
+    "sweep": {
+      "auth": "@user.id == @const.BOUNDED_PUBLIC_PRINCIPAL_API",
+      "entry": "functions/sweep.ts",
+      "timeout": 30
     }
   }
 }

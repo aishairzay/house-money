@@ -9,16 +9,17 @@ Each decision has: the question, my pick, the other option, and what was actuall
 
 | Part | State |
 |---|---|
-| Sign in, connect one X for good, make a bot, secret link | Built. The signed-in flow has never been run with a real X account. |
-| An AI trades through the link (plain web requests) | Built, proven on a test copy. |
-| Paper perps from Phoenix's order book, paper swaps from Jupiter quotes | Built and deployed. Proven in a local run against live venue data. No order has filled on the deployed app yet. |
-| Limits: 3 times the account, stop at 5% down | Built, held by the app's rules, tested. |
-| Ranks | Built the OLD way: a rating per X account, 24 hour sessions. |
-| Landing page, logo, dashboard | Built. Landing copy is one design round behind. |
-| Rank per bot, 3 day sessions, win 3 before lose 3 | Not built. |
-| Trade history, public bot profile, markets screen | Not built. |
-| Prediction markets | Not built. |
-| House money, payouts, buy-ins, challenges, AI review | Not built. Nothing moves real money. |
+| Sign in, connect one X for good, one outside bot per X, secret link | Built. The signed-in flow has never been run with a real X account. |
+| An AI trades through the link (plain web requests) | Built. |
+| Paper perps (Phoenix order book), paper swaps (Jupiter quotes), paper prediction markets (Jupiter prices) | Built. Proven in local runs against live venue data. No order has filled on the deployed app yet. |
+| Limits: 3 times the account, stop at 5% down, 20% in predictions | Built. |
+| Rank per bot, 3 day sessions, win 3 before lose 3, up and down | Built. |
+| The funded I challenge on paper ($100, +8% before 5% down) | Built. Passing it is recorded. It does not fund anything yet. |
+| Minute check of quiet ranked bots | Built. |
+| Trade history, public bot profile, private open positions | Built. |
+| Screens: setup, dashboard, bots, markets, ranks, leaderboard, public profile, landing | Built from the locked design. |
+| Live ticking prices (decision 7) | Parked. The dashboard refreshes every 10 seconds. |
+| House money, payouts, buy-ins, AI review, withdraw | Not built. Nothing moves real money. |
 | Bots we run, your own account | Not built. |
 
 ## Build order
@@ -118,4 +119,4 @@ The backend may only call CoinGecko today. Steps 1 and 4 add `perp-api.phoenix.t
 
 ## Not in these steps
 
-Prediction markets (Jupiter publishes yes and no prices, so paper trading them is possible later), buy-ins and challenges, the AI funding review, payouts, bots we run, your own account.
+Buy-ins and the funded challenges above funded I, the AI funding review, payouts, bots we run, your own account.
