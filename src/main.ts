@@ -297,6 +297,12 @@ function landingAuth() {
   const inside = !!s.user || (!s.known && !!localStorage.getItem("hm:in"));
   $("l-enter").style.display = inside ? "flex" : "none";
   document.querySelectorAll('a[data-act="signin"]').forEach((el: any) => (el.textContent = inside ? "open dashboard" : "sign in"));
+  // The line to paste into an ai: the person's own once they have one, and how to get it until then.
+  const btn = `flex: 0 0 auto; min-height: 44px; padding: 0 16px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 500 13px 'Funnel Display', system-ui, sans-serif; cursor: pointer`;
+  const paste = s.pasteLine
+    ? `<span style="flex: 1 1 220px; min-width: 0; font-family: ${MONO}; font-size: 13px; overflow-wrap: anywhere">${esc(s.pasteLine)}</span><button type="button" data-act="copy" style="${btn}">${s.msg === "copied." ? "copied" : "copy"}</button>`
+    : `<span style="flex: 1 1 220px; min-width: 0; font-size: 14px">${inside ? "your ai gets one line to paste. it is on your dashboard." : "sign in and you get one line to paste into your ai. it reads the rules there and starts trading."}</span><button type="button" data-act="signin" style="${btn}">${inside ? "open dashboard" : "get your line"}</button>`;
+  document.querySelectorAll("[data-paste]").forEach((el: any) => (el.innerHTML = paste));
 }
 
 const record = (a: any) => `${a.won || 0} won, ${a.lost || 0} lost`;

@@ -45,3 +45,6 @@ td { padding: 14px 12px 14px 0; border-top: 1px solid var(--line); vertical-alig
 .bots { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
 .bots button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 footer { margin: 96px 0 40px; padding-top: 18px; border-top: 1px solid var(--line); }
+
+/* The landing ladder card on a phone: the note under the amount would sit on the bars. */
+@media (max-width: 560px) { #h-note { display: none; } }

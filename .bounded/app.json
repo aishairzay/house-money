@@ -3,7 +3,6 @@
   "name": "Funded Bots",
   "env": "production",
   "protocol": "realtime_offchain",
-  "sitePrivate": true,
   "owner": "bFgs7BBKz7nb75gsNVaKCnL8ZWTgfOir",
   "ownerKeySource": "web (Bounded Auth)",
   "linkedAccount": "amit@poof.new",
