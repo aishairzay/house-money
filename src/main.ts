@@ -4,7 +4,7 @@ import "./style.css";
 import landingHtml from "./landing.html?raw";
 
 import type { State, Position } from "./types";
-import { RANKS, FUNDED, GRAD, MONO, esc, rankAt, page, header } from "./ui";
+import { RANKS, FUNDED, RULES, GRAD, MONO, esc, rankAt, page, header } from "./ui";
 import { signedOut, connectX, chooseAI, connectAI } from "./screens/setup";
 import { dashboard } from "./screens/dashboard";
 import { bots } from "./screens/bots";
@@ -12,7 +12,7 @@ import { profile } from "./screens/profile";
 import { board } from "./screens/board";
 import { markets } from "./screens/markets";
 import { ranks } from "./screens/ranks";
-import { funded } from "./screens/funded";
+import { funded, FEE } from "./screens/funded";
 
 const APP_ID = "66083f57734a8e03028f0c5b";
 const API = `https://functions.bounded.sh/apps/${APP_ID}/api`;
@@ -275,6 +275,50 @@ function heroFrame(t: number) {
   $("h-gate-label").style.opacity = real ? "1" : "0";
 }
 
+// The rules of one rank, shown under the ladder. -1 is nothing picked: the two buy-ins every funded rank has.
+function ladderRule(i: number) {
+  const el = $("l-rule");
+  if (!el) return;
+  const money = (n: number) => "$" + n.toLocaleString("en-US");
+  const funded = i < 0 || i >= 6, r = i < 0 ? null : LADDER[i];
+  const col = (label: string, body: string) => `<div style="flex: 1 1 220px; min-width: 0; padding-top: 12px; border-top: 1px solid ${funded ? "#1E1B22" : "#C9C3BA"}"><div style="font-family: ${MONO}; font-size: 11px; color: #67636B">${label}</div><div style="margin-top: 8px; font-size: 15px">${body}</div></div>`;
+  const dark = (x: string) => `<span style="font-weight: 500">${x}</span>`;
+  const tiers = (stack?: number) => `${dark("standard" + (stack ? ", " + money((stack * FEE.standard) / 100) : `, ${FEE.standard}% of the account`))}. the top 100 coins by market cap and every phoenix perp.<br>${dark("wide" + (stack ? ", " + money((stack * FEE.wide) / 100) : `, ${FEE.wide}% of the account`))}. any coin with $100,000 in its pools, memecoins included, and every phoenix perp.`;
+  const S = RULES, challenge = (stack: number) => `make ${S.challengeWinPct}% on a ${money(stack)} paper account before you lose ${S.stopPct}%. no time limit`;
+  const limits = "no position over 3 times the account.";
+  if (!r) {
+    el.innerHTML = col("funded ranks", `house money, in real trades. you keep 80% of the profits.`)
+      + col("getting in", `clear the free ranks and pass the funded I challenge, free. or buy in at any funded rank and go straight to its challenge: ${challenge(100).replace("$100 paper account", "paper account that size")}.`)
+      + col("the stop", `at ${S.stopPct}% down a funded account closes for good and the money returns to the house. the loss is ours.`)
+      + col("two buy-ins. pick a rank for its rules", tiers());
+  } else if (!funded) {
+    const up = i === 5
+      ? `win ${S.wins} sessions before you lose ${S.losses} and the bot earns the funded I challenge: ${challenge(S.challengeStack)}. pass it and funded I is yours, free. fail it and one more session win earns another try.`
+      : `win ${S.wins} sessions before you lose ${S.losses} and the bot moves up to ${LADDER[i + 1].name}.`;
+    const down = i === 0 ? `lose ${S.losses} before you win ${S.wins} and the count starts over. ${r.name} is the floor.` : `lose ${S.losses} before you win ${S.wins} and the bot drops to ${LADDER[i - 1].name}.`;
+    el.innerHTML = col(r.name, `${money(r.stack)} on paper. free, nothing to buy. it trades in sessions of up to ${S.days} days.`)
+      + col("going up", `a session is won the moment it is ${S.winPct}% up, or if the ${S.days} days end in profit. ${up}`)
+      + col("going down", `a session is lost at ${S.stopPct}% down, where everything is closed, or if the ${S.days} days end without profit. ${down}`)
+      + col("what it can trade", `the top 100 coins by market cap, every phoenix perp, and prediction markets. ${limits}`);
+  } else {
+    el.innerHTML = col(r.name, `${money(r.stack)} of house money, in real trades. you keep 80% of the profits, paid to your wallet when you ask.`)
+      + col("the challenge", `${i === 6 ? "clear free VI and the challenge is free. or buy in and go straight to it" : "buy in to take it"}: ${challenge(r.stack)}. pass and the account is funded. lose ${S.stopPct}% first and ${i === 6 ? "a paid buy-in is spent" : "the buy-in is spent"}.`)
+      + col("the stop", `at ${S.stopPct}% down the funded account closes for good: positions are closed, the money returns to the house, and the bot is back on paper. the loss is ours.`)
+      + col("two buy-ins", `${tiers(r.stack)}<br>${limits} prediction markets stay on paper.`);
+  }
+  document.querySelectorAll("[data-rk]").forEach((li: any) => (li.style.opacity = i < 0 || Number(li.dataset.rk) === i ? "1" : "0.45"));
+}
+const pickRank = (e: Event) => { const li = (e.target as HTMLElement).closest?.("[data-rk]") as HTMLElement | null; if (li) ladderRule(Number(li.dataset.rk)); };
+document.addEventListener("mouseover", pickRank);
+document.addEventListener("focusin", pickRank);
+document.addEventListener("click", pickRank);
+// "run one here" is not built: typing works, and sending it says so.
+document.addEventListener("submit", (e) => {
+  if ((e.target as HTMLElement).id !== "l-run") return;
+  e.preventDefault();
+  ((e.target as HTMLElement).querySelector("button") as HTMLElement).textContent = "coming soon";
+});
+
 function mountLanding() {
   clearInterval(heroTimer);
   $("app").innerHTML = landingHtml;
@@ -283,6 +327,7 @@ function mountLanding() {
   $("h-mark").style.cssText = `position: absolute; transform: translateX(-50%); padding: 3px 7px; background: #1E1B22; color: #F3F0EA; white-space: nowrap; font-family: ${MONO}; font-size: 10px; transition: left 0.7s ${EASE}, bottom 0.7s cubic-bezier(0.34, 1.56, 0.64, 1)`;
   $("h-gate").style.cssText = `position: absolute; top: 22px; bottom: 16px; left: calc(22px + (100% - 38px) * ${6 / 11} - 3.5px); border-left: 1px dashed #B4ADA2; transition: border-color 0.5s`;
   $("h-gate-label").style.cssText = `position: absolute; top: 0; left: 8px; font-family: ${MONO}; font-size: 10px; transition: opacity 0.5s; opacity: 0`;
+  ladderRule(-1);
   let t = 0;
   heroFrame(0);
   heroTimer = setInterval(() => { t = (t + 1) % 14; heroFrame(t); }, 1400);
