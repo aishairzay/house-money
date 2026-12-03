@@ -226,6 +226,7 @@ const actions: Record<string, (el: HTMLElement) => any> = {
   }),
   copy: () => { navigator.clipboard?.writeText(s.pasteLine); s.msg = "copied."; render(); },
   mode: (el) => act(() => call("mode", { to: el.dataset.to as string })),
+  stepdown: () => act(() => call("rank", { to: "down" })),
   ticket: (el) => { s.ticket = el.dataset.kind as State["ticket"]; delete draft["o-action"]; delete draft["o-asset"]; render(); },
   fill: (el) => {
     s.ticket = (el.dataset.kind as State["ticket"]) || "perp";

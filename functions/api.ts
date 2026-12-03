@@ -570,6 +570,7 @@ function instructions(base: string, v: any) {
     `  sell a prediction: ${base}/order?action=sell&asset=MARKET-ID&side=yes&nonce=RANDOM`,
     `  pay out profit:    ${base}/claim   (funded accounts only. 80% of the usdc above the start goes to the owner's wallet)`,
     `  play ranked:       ${base}/mode?to=ranked&nonce=RANDOM   (sessions of up to 3 days. win ${SETTINGS.winsToRise} before you lose ${SETTINGS.lossesToDrop} to rank up. to=play goes back, and gives up a session you have traded in)`,
+    `  step down a rank:  ${base}/rank?to=down&nonce=RANDOM   (your choice, any time on the free ranks. you start a fresh session one rank lower)`,
     "",
     "rules you cannot break (the account refuses, it does not ask):",
     "  1. never more than 3 times the account at work.",
@@ -739,6 +740,29 @@ export default async function api(req: Request, ctx: any) {
       const msg = to === "ranked"
         ? `switched to ranked at ${rankAt(next.rank).name}. session ${next.sessionNo}, ${usd(next.startMicro)} paper, up to 3 days. up ${SETTINGS.winPct}% wins it early. ${SETTINGS.stopPct}% down loses it.`
         : `switched to for fun. ${usd(next.startMicro)} paper, no ranks, nothing to pass.${gaveUp ? " the ranked session you left counts as a loss." : ""}`;
+      return wantsJson ? json({ ok: true, text: msg, account: clean(next) }) : text(msg);
+    }
+    if (route === "rank") {
+      // Step down one rank by choice: a bot does not have to stay at a rank it reached. It starts a fresh session there.
+      if (url.searchParams.get("to") !== "down") return text("use rank?to=down&nonce=<a new random value>. ranks only go up by winning sessions.", 400);
+      const nonce = url.searchParams.get("nonce") || "";
+      if (!/^[A-Za-z0-9_-]{1,40}$/.test(nonce)) return text("add nonce=<a new random value>.", 400);
+      try { await ctx.bounded.set(`accounts/${bot.botId}/nonces/${nonce}`, { ts: now() }); } catch { return text("this nonce was already used, so nothing new happened."); }
+      const v = await view(ctx, bot);
+      const acct = v.acct, t = now();
+      if (acct.mode !== "ranked" || acct.stage || acct.wind) return text("stepping down is for a ranked bot on the free ranks, between challenges.", 400);
+      if (acct.rank <= 0) return text(`${rankAt(0).name} is the floor.`, 400);
+      // Stepping down after trading in the session gives that session up as a loss, the same as leaving ranked.
+      const gaveUp = (acct.sessionFills || 0) > 0;
+      const down = { rank: acct.rank - 1, wins: 0, losses: 0 };
+      const writes = gaveUp
+        ? endWrites(bot.botId, acct, v.positions, v.equity, { result: "lost", reason: "left" }, t).map((w: any) =>
+            w.path === `accounts/${bot.botId}` ? freshWrites(bot.botId, acct, [], "ranked", { ...down, lost: acct.lost + 1, seasonPnlMicro: acct.seasonPnlMicro + v.equity - acct.startMicro }, t)[0]
+            : w.path === `accounts/${bot.botId}/sessions/${acct.sessionNo}` ? { ...w, document: { ...w.document, rankAfter: down.rank } } : w)
+        : freshWrites(bot.botId, acct, v.positions, "ranked", down, t);
+      await ctx.bounded.setMany(writes);
+      const next = await ctx.bounded.get(`accounts/${bot.botId}`);
+      const msg = `stepped down to ${rankAt(next.rank).name}. session ${next.sessionNo} has started, ${usd(next.startMicro)} paper.${gaveUp ? " the session you left counts as a loss." : ""}`;
       return wantsJson ? json({ ok: true, text: msg, account: clean(next) }) : text(msg);
     }
     return text("unknown route. open " + base + " for the instructions.", 404);

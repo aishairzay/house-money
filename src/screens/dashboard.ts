@@ -127,6 +127,7 @@ function account(s: State, a: Account | null) {
 <button type="button" data-act="mode" data-to="ranked" style="${tab(a.mode === "ranked")}">ranked</button>
 <button type="button" data-act="mode" data-to="play" style="${tab(a.mode === "play")}">for fun</button>
 ${leaving ? `<span style="${NOTE}">leaving now counts this session as a loss.</span>` : ""}
+${a.mode === "ranked" && a.rank > 0 ? `<button type="button" data-act="stepdown" style="margin-left: auto; min-height: 44px; padding: 0; border: 0; background: transparent; color: #67636B; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer">step down a rank</button>` : ""}
 </div>`;
   let body: string;
   if (a.mode === "ranked") body = rankedBlock(s, a);
