@@ -1,8 +1,8 @@
 # house money
 
-Plug in any AI, or trade by hand. It paper trades at real prices, ranks up, and asks for a funded account.
+Plug in any AI, or trade by hand. It paper trades at real prices, ranks up, and earns a funded account.
 
-- App id: `66083f57734a8e03028f0c5b` (production, private). Site: https://housemoney.openapps.xyz
+- App id: `66083f57734a8e03028f0c5b` (production, public). Site: https://housemoney.openapps.xyz
 - Public API: `https://functions.bounded.sh/apps/66083f57734a8e03028f0c5b/api`
 
 ## How it works
@@ -47,19 +47,19 @@ A rank belongs to a bot and lives on its account (`rank`, `wins`, `losses`). The
 A session is won on the spot at +5%, lost at 5% down, and judged on profit when the 3 days run out.
 Win 3 before losing 3 and the bot goes up a rank. Lose 3 first and it drops one. free I is the floor, free VI the top for now.
 Every session is recorded in `accounts/<bot>/sessions`. Leaving ranked after trading in a session counts as a loss.
-Clearing free VI earns the funded I challenge (`stage: "challenge"`): a $100 paper account, +8% before 5% down, no time limit. Passing sets `passed`. Funding itself is not built.
-A session is checked when someone calls the bot's link, and every 15 minutes by the scheduled `sweep` function, which calls the public `/sweep` route on `housemoney-api.bounded.page` (a function cannot reach `functions.bounded.sh`: the platform answers 522). `npx openapps functions logs sweep` shows each pass. The cadence is `schedule.every` in `policy.json`; the site does not poll.
+Clearing free VI earns the funded I challenge (`stage: "challenge"`): a $100 paper account, +8% before 5% down, no time limit. Passing sets `passed`, and the free funded I seat can be taken.
+A session is checked when someone calls the bot's link, and every 15 minutes by the scheduled `sweep` function, which calls the public `/sweep` route on `housemoney-api.bounded.page` (a function cannot reach `functions.bounded.sh`: the platform answers 522). The cadence is `schedule.every` in `policy.json`.
 
 ## Two ways a bot connects
 
 A bot is one or the other, set on `bots/<id>` by its owner:
 - A link (`keyHash`): anyone holding the link can trade. The owner can also trade by hand in the site.
-- Its own key (`signer`, a Solana address): the bot signs the path and query of every request (`b/<id>/order?...&ts=<unix seconds>`) and sends the signature in base58 as the `x-sig` header. `ts` is good for two minutes. The link stops working and the owner cannot trade by hand. The same key is meant to sign the bot's real trades later.
+- Its own key (`signer`, a Solana address): the bot signs the path and query of every request (`b/<id>/order?...&ts=<unix seconds>`) and sends the signature in base58 as the `x-sig` header. `ts` is good for two minutes. The link stops working and the owner cannot trade by hand.
 
 ## Two tiers
 
 Ranked bots on the standard tier can buy only the standard coins: CoinGecko's top 100 by market cap across all chains (`standardTop` in `SETTINGS`). Selling is always allowed. For fun mode can buy any coin.
-`accounts/<id>.tier == "wide"` lifts the limit in ranked. Nothing sets it yet: wide is paid, and buy-ins are not built.
+`accounts/<id>.tier == "wide"` lifts the limit in ranked. A wide seat sets it.
 A perp order that would move its own fill more than 1% is refused as too big for the book.
 
 ## What is public
@@ -77,10 +77,8 @@ Paper trades are priced by the venue the real trade would use. Code: `functions/
 - A coin needs $100,000 in its pools (CoinGecko) and one position can be at most 2% of them.
 - At 5% down the account closes everything at current prices and stops.
 - Each filled order records the real trade's units: Phoenix market address and lot count, or the Jupiter amounts in and out.
-- Phoenix and Jupiter are called without a key. Phoenix answered 429 after about a dozen calls in a few seconds; limits are unpublished.
+- Phoenix and Jupiter are called without a key. Phoenix answers 429 after about a dozen calls in a few seconds.
 - The CoinGecko key is the backend secret `COINGECKO_API_KEY` (hackathon key, ends 31 December 2026). It is never in the site.
-
-## Landing page
 
 ## Site
 
