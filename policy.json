@@ -17,7 +17,10 @@
           "pro-api.coingecko.com",
           "perp-api.phoenix.trade",
           "api.jup.ag",
-          "housemoney-api.bounded.page"
+          "housemoney-api.bounded.page",
+          "realtime.bounded.sh",
+          "auth.bounded.sh",
+          "wallet-auth.bounded.sh"
         ],
         "mode": "locked"
       }
@@ -47,7 +50,8 @@
       "name": "String",
       "keyHash": "String",
       "createdAt": "UInt",
-      "signer": "String?"
+      "signer": "String?",
+      "wallet": "String?"
     },
     "indexes": [
       "keyHash",
@@ -56,7 +60,7 @@
     "rules": {
       "read": "@user.id != null && (@data.ownerId == @user.id || @def.engine)",
       "create": "@def.person && @newData.ownerId == @user.id && get(/xclaims/@newData.xId).ownerId == @user.id && @newData.xId == get(/__connections__/@user.id).xId && @newData.xHandle == get(/__connections__/@user.id).xHandle && $botId == @newData.xId",
-      "update": "@def.person && @data.ownerId == @user.id",
+      "update": "@def.person && @data.ownerId == @user.id && (@newData.wallet == @data.wallet || @newData.wallet == @user.address)",
       "delete": "false"
     }
   },
@@ -88,7 +92,12 @@
       "stage": "String?",
       "passed": "Bool?",
       "sessionStartedAt": "UInt?",
-      "tier": "String?"
+      "tier": "String?",
+      "seat": "String?",
+      "seatStack": "UInt?",
+      "wind": "String?",
+      "windNote": "String?",
+      "paidMicro": "Int?"
     },
     "indexes": [
       "xId",
@@ -116,7 +125,8 @@
       "updatedAt": "UInt",
       "ref": "String?",
       "dec": "UInt?",
-      "openedAt": "UInt?"
+      "openedAt": "UInt?",
+      "lots": "Int?"
     },
     "rules": {
       "read": "@def.engine || (@user.id != null && get(/accounts/$botId).ownerId == @user.id)",
@@ -234,15 +244,263 @@
         "POST"
       ],
       "cors": "passthrough",
-      "timeout": 30,
+      "timeout": 60,
       "secrets": [
-        "COINGECKO_API_KEY"
+        "COINGECKO_API_KEY",
+        "ENGINE_KEY"
       ]
     },
     "sweep": {
       "auth": "@user.id == @const.BOUNDED_PUBLIC_PRINCIPAL_API",
       "entry": "functions/sweep.ts",
       "timeout": 30
+    },
+    "chain": {
+      "auth": "true",
+      "entry": "functions/chainfn/chain.mjs",
+      "public": true,
+      "methods": [
+        "POST"
+      ],
+      "timeout": 30,
+      "secrets": [
+        "ENGINE_KEY"
+      ]
+    }
+  },
+  "constants": {
+    "ENGINE": "FNHG4ydoArMsXhFYMztnQECsmZ3CzTjs2HvLD84eZzgM"
+  },
+  "seats/$seatId": {
+    "description": "A person's wallet takes a seat for one bot: it pays the entry fee into the house account and becomes the only wallet that seat's profits can be paid to. standard costs 5% of the account, wide 10%. A seat with no fee is the earned funded I seat.",
+    "onchain": true,
+    "fields": {
+      "botId": "String!",
+      "owner": "Address!",
+      "stack": "UInt!",
+      "tier": "String!",
+      "fee": "UInt!",
+      "at": "UInt!"
+    },
+    "rules": {
+      "read": "true",
+      "create": "@newData.owner == @user.address && (@newData.stack == 100000000 || @newData.stack == 1000000000 || @newData.stack == 5000000000 || @newData.stack == 25000000000 || @newData.stack == 50000000000) && ((@newData.tier == \"standard\" && @newData.fee * 20 == @newData.stack) || (@newData.tier == \"wide\" && @newData.fee * 10 == @newData.stack) || (@newData.tier == \"standard\" && @newData.fee == 0 && @newData.stack == 100000000)) && @newData.at >= @time.now - 120 && @newData.at <= @time.now + 120",
+      "update": "false",
+      "delete": "false"
+    },
+    "hooks": {
+      "onchain": {
+        "create": "@AccountPlugin.createAccount(\"house\") && (@newData.fee == 0 || @TokenPlugin.transfer(@user.address, \"house\", @TokenPlugin.USDC, @newData.fee))"
+      }
+    }
+  },
+  "funds/$seatId": {
+    "description": "The engine funds a seat: the seat's account is made and the account's money moves into it from the house account. Once per seat.",
+    "onchain": true,
+    "fields": {
+      "at": "UInt!"
+    },
+    "rules": {
+      "read": "true",
+      "create": "@user.address == @const.ENGINE && get(/seats/$seatId) != null && @TokenPlugin.getBalance(@AccountPlugin.getAccountAddress(\"house\"), @TokenPlugin.USDC) >= get(/seats/$seatId).stack && @newData.at >= @time.now - 120 && @newData.at <= @time.now + 120",
+      "update": "false",
+      "delete": "false"
+    },
+    "hooks": {
+      "onchain": {
+        "create": "@AccountPlugin.createAccount($seatId) && @TokenPlugin.transfer(\"house\", $seatId, @TokenPlugin.USDC, get(/seats/$seatId).stack) && @PhoenixPerpsPlugin.registerTrader($seatId, 0)"
+      }
+    }
+  },
+  "margin/$acct/m/$n": {
+    "description": "Moves USDC between an account and its Phoenix margin. in posts amount as margin. out takes back what Phoenix reports as free.",
+    "onchain": true,
+    "isPassthrough": true,
+    "fields": {
+      "dir": "String!",
+      "amount": "UInt?",
+      "at": "UInt!"
+    },
+    "rules": {
+      "read": "true",
+      "create": "(@user.address == $acct || (@user.address == @const.ENGINE && get(/funds/$acct) != null)) && @newData.at >= @time.now - 120 && @newData.at <= @time.now + 120 && ((@newData.dir == \"in\" && @newData.amount >= 1) || @newData.dir == \"out\")",
+      "update": "false",
+      "delete": "false"
+    },
+    "hooks": {
+      "onchain": {
+        "create": "(@newData.dir == \"in\" && @PhoenixPerpsPlugin.emberDeposit($acct, @newData.amount) && @PhoenixPerpsPlugin.depositFunds($acct, @newData.amount, 0)) || (@newData.dir == \"out\" && @PhoenixPerpsPlugin.withdrawFunds($acct) && @PhoenixPerpsPlugin.emberWithdraw($acct))"
+      }
+    }
+  },
+  "perps/$acct/p/$n": {
+    "description": "One Phoenix perp order from an account: long, short, or a reduce-only close (side 1 closes a long, 0 a short). Fills now or not at all, within 1% of the book.",
+    "onchain": true,
+    "isPassthrough": true,
+    "fields": {
+      "kind": "String!",
+      "market": "String!",
+      "lots": "UInt!",
+      "side": "UInt?",
+      "at": "UInt!"
+    },
+    "rules": {
+      "read": "true",
+      "create": "(@user.address == $acct || (@user.address == @const.ENGINE && get(/funds/$acct) != null)) && @newData.at >= @time.now - 120 && @newData.at <= @time.now + 120 && @newData.lots >= 1 && (@newData.kind == \"long\" || @newData.kind == \"short\" || (@newData.kind == \"close\" && @newData.side <= 1))",
+      "update": "false",
+      "delete": "false"
+    },
+    "hooks": {
+      "onchain": {
+        "create": "(@newData.kind == \"long\" && @PhoenixPerpsPlugin.placeLong($acct, @newData.market, @newData.lots, 0, 100)) || (@newData.kind == \"short\" && @PhoenixPerpsPlugin.placeShort($acct, @newData.market, @newData.lots, 0, 100)) || (@newData.kind == \"close\" && @PhoenixPerpsPlugin.closePosition($acct, @newData.market, @newData.lots, @newData.side, 0, 100))"
+      }
+    }
+  },
+  "swaps/$acct/s/$n": {
+    "description": "One coin swap from an account through Jupiter: buy spends amount of USDC on the coin, sell turns amount of the coin back into USDC. At most 1% slip.",
+    "onchain": true,
+    "isPassthrough": true,
+    "fields": {
+      "dir": "String!",
+      "mint": "String!",
+      "amount": "UInt!",
+      "at": "UInt!"
+    },
+    "rules": {
+      "read": "true",
+      "create": "(@user.address == $acct || (@user.address == @const.ENGINE && get(/funds/$acct) != null)) && @newData.at >= @time.now - 120 && @newData.at <= @time.now + 120 && @newData.amount >= 1 && (@newData.dir == \"buy\" || @newData.dir == \"sell\")",
+      "update": "false",
+      "delete": "false"
+    },
+    "hooks": {
+      "onchain": {
+        "create": "(@newData.dir == \"buy\" && @DeFiPlugin.swap($acct, @TokenPlugin.USDC, @newData.mint, @newData.amount, 100)) || (@newData.dir == \"sell\" && @DeFiPlugin.swap($acct, @newData.mint, @TokenPlugin.USDC, @newData.amount, 100))"
+      }
+    }
+  },
+  "payouts/$seatId/p/$n": {
+    "description": "Pays out profit from a funded seat: USDC the seat holds above what it started with. 80% goes to the seat's owner wallet and 20% to the house account. It can go nowhere else. The owner or the engine may ask.",
+    "onchain": true,
+    "isPassthrough": true,
+    "fields": {
+      "profit": "UInt!",
+      "at": "UInt!"
+    },
+    "rules": {
+      "read": "true",
+      "create": "(@user.address == @const.ENGINE || @user.address == get(/seats/$seatId).owner) && get(/funds/$seatId) != null && @newData.profit >= 100 && @TokenPlugin.getBalance(@AccountPlugin.getAccountAddress($seatId), @TokenPlugin.USDC) >= get(/seats/$seatId).stack + @newData.profit && @newData.at >= @time.now - 120 && @newData.at <= @time.now + 120",
+      "update": "false",
+      "delete": "false"
+    },
+    "hooks": {
+      "onchain": {
+        "create": "@TokenPlugin.transfer($seatId, get(/seats/$seatId).owner, @TokenPlugin.USDC, @MathPlugin.mulDivFloor(@newData.profit, 8000, 10000)) && @TokenPlugin.transfer($seatId, \"house\", @TokenPlugin.USDC, @MathPlugin.mulDivFloor(@newData.profit, 2000, 10000))"
+      }
+    }
+  },
+  "returns/$seatId/r/$n": {
+    "description": "The engine closes a seat: the USDC it holds goes back to the house account. Refused while the seat holds more than it started with, so profit is paid out first.",
+    "onchain": true,
+    "isPassthrough": true,
+    "fields": {
+      "at": "UInt!"
+    },
+    "rules": {
+      "read": "true",
+      "create": "@user.address == @const.ENGINE && get(/funds/$seatId) != null && @TokenPlugin.getBalance(@AccountPlugin.getAccountAddress($seatId), @TokenPlugin.USDC) >= 1 && @TokenPlugin.getBalance(@AccountPlugin.getAccountAddress($seatId), @TokenPlugin.USDC) <= get(/seats/$seatId).stack + 100 && @newData.at >= @time.now - 120 && @newData.at <= @time.now + 120",
+      "update": "false",
+      "delete": "false"
+    },
+    "hooks": {
+      "onchain": {
+        "create": "@TokenPlugin.transfer($seatId, \"house\", @TokenPlugin.USDC, @TokenPlugin.getBalance(@AccountPlugin.getAccountAddress($seatId), @TokenPlugin.USDC))"
+      }
+    }
+  },
+  "houseout/$n": {
+    "description": "The engine takes USDC out of the house account, to the engine's own wallet only.",
+    "onchain": true,
+    "isPassthrough": true,
+    "fields": {
+      "amount": "UInt!",
+      "at": "UInt!"
+    },
+    "rules": {
+      "read": "true",
+      "create": "@user.address == @const.ENGINE && @newData.amount >= 1 && @newData.at >= @time.now - 120 && @newData.at <= @time.now + 120",
+      "update": "false",
+      "delete": "false"
+    },
+    "hooks": {
+      "onchain": {
+        "create": "@TokenPlugin.transfer(\"house\", @const.ENGINE, @TokenPlugin.USDC, @newData.amount)"
+      }
+    }
+  },
+  "desk/$acct": {
+    "description": "Live reads of one account from the chain. Nothing is stored here.",
+    "fields": {
+      "note": "String?"
+    },
+    "rules": {
+      "read": "true",
+      "create": "false",
+      "update": "false",
+      "delete": "false"
+    },
+    "queries": {
+      "usdc": {
+        "returnType": "UInt",
+        "query": "@TokenPlugin.getBalance(@AccountPlugin.getAccountAddress($acct), @TokenPlugin.USDC)"
+      },
+      "perpsUsd": {
+        "returnType": "Int",
+        "query": "@PhoenixPerpsPlugin.getPortfolioValue(@AccountPlugin.getAccountAddress($acct))"
+      },
+      "address": {
+        "returnType": "Address",
+        "query": "@AccountPlugin.getAccountAddress($acct)"
+      }
+    }
+  },
+  "wallets/$addr": {
+    "description": "Live reads of a wallet from the chain, for bots that trade their own money. Nothing is stored here.",
+    "fields": {
+      "note": "String?"
+    },
+    "rules": {
+      "read": "true",
+      "create": "false",
+      "update": "false",
+      "delete": "false"
+    },
+    "queries": {
+      "usdc": {
+        "returnType": "UInt",
+        "query": "@TokenPlugin.getBalance($addr, @TokenPlugin.USDC)"
+      },
+      "perpsUsd": {
+        "returnType": "Int",
+        "query": "@PhoenixPerpsPlugin.getPortfolioValue($addr)"
+      }
+    }
+  },
+  "held/$acct/m/$mint": {
+    "description": "Live read of how much of one coin an account holds on chain. Nothing is stored here.",
+    "fields": {
+      "note": "String?"
+    },
+    "rules": {
+      "read": "true",
+      "create": "false",
+      "update": "false",
+      "delete": "false"
+    },
+    "queries": {
+      "amount": {
+        "returnType": "UInt",
+        "query": "@TokenPlugin.getBalance(@AccountPlugin.getAccountAddress($acct), $mint)"
+      }
     }
   }
 }

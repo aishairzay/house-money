@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test:policy": "openapps tests run"
+    "test:policy": "openapps tests run",
+    "build:chain": "esbuild chain-src/chain.ts --bundle --splitting --format=esm --platform=browser --conditions=worker,browser --minify --chunk-names=part-[hash] --out-extension:.js=.mjs --outdir=functions/chainfn && node scripts/strip-request-options.mjs"
   },
   "keywords": [],
   "author": "",
@@ -15,7 +16,9 @@
   "devDependencies": {
     "openapps": "^0.0.180",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1"
+    "vite": "^8.4.1",
+    "esbuild": "^0.28.0",
+    "@bounded-sh/server": "^0.0.126"
   },
   "dependencies": {
     "@bounded-sh/client": "^0.0.126",

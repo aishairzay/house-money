@@ -68,11 +68,11 @@ export async function coin(ctx: any, mint: string): Promise<Coin | null> {
 
 // The standard coins: CoinGecko's ids for the top coins by market cap, kept for an hour.
 export async function standardCoins(ctx: any): Promise<string[]> {
-  const doc = await ctx.bounded.get("prices/standard");
+  const doc = await ctx.bounded.get("prices/top100");
   if (doc?.json && now() - doc.ts < 3600) return JSON.parse(doc.json);
   const list = await getJson(`https://pro-api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=${SETTINGS.standardTop}&page=1`, { "x-cg-pro-api-key": ctx.env.COINGECKO_API_KEY });
   const ids = list.map((c: any) => c.id);
-  await ctx.bounded.set("prices/standard", { json: JSON.stringify(ids), ts: now(), source: "coingecko" });
+  await ctx.bounded.set("prices/top100", { json: JSON.stringify(ids), ts: now(), source: "coingecko" });
   return ids;
 }
 
