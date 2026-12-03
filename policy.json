@@ -522,5 +522,10 @@
       "update": "@def.engine && @newData.botId == @data.botId",
       "delete": "false"
     }
+  },
+  "openApps": {
+    "widget": {
+      "visibility": "hidden"
+    }
   }
 }
