@@ -275,40 +275,30 @@ function heroFrame(t: number) {
   $("h-gate-label").style.opacity = real ? "1" : "0";
 }
 
-// The rules of one rank, shown under the ladder. -1 is nothing picked: the two buy-ins every funded rank has.
+// The numbers of one rank, on a small card over the ladder while the rank is hovered, focused or tapped.
 function ladderRule(i: number) {
-  const el = $("l-rule");
-  if (!el) return;
+  const pop = $("l-pop"), li = document.querySelector(`[data-rk="${i}"]`) as HTMLElement | null;
+  if (!pop) return;
+  document.querySelectorAll("[data-rk]").forEach((el: any) => (el.style.opacity = !li || el === li ? "1" : "0.45"));
+  if (!li) { pop.hidden = true; return; }
   const money = (n: number) => "$" + n.toLocaleString("en-US");
-  const funded = i < 0 || i >= 6, r = i < 0 ? null : LADDER[i];
-  const col = (label: string, body: string) => `<div style="flex: 1 1 220px; min-width: 0; padding-top: 12px; border-top: 1px solid ${funded ? "#1E1B22" : "#C9C3BA"}"><div style="font-family: ${MONO}; font-size: 11px; color: #67636B">${label}</div><div style="margin-top: 8px; font-size: 15px">${body}</div></div>`;
-  const dark = (x: string) => `<span style="font-weight: 500">${x}</span>`;
-  const tiers = (stack?: number) => `${dark("standard" + (stack ? ", " + money((stack * FEE.standard) / 100) : `, ${FEE.standard}% of the account`))}. the top 100 coins by market cap and every phoenix perp.<br>${dark("wide" + (stack ? ", " + money((stack * FEE.wide) / 100) : `, ${FEE.wide}% of the account`))}. any coin with $100,000 in its pools, memecoins included, and every phoenix perp.`;
-  const S = RULES, challenge = (stack: number) => `make ${S.challengeWinPct}% on a ${money(stack)} paper account before you lose ${S.stopPct}%. no time limit`;
-  const limits = "no position over 3 times the account.";
-  if (!r) {
-    el.innerHTML = col("funded ranks", `house money, in real trades. you keep 80% of the profits.`)
-      + col("getting in", `clear the free ranks and pass the funded I challenge, free. or buy in at any funded rank and go straight to its challenge: ${challenge(100).replace("$100 paper account", "paper account that size")}.`)
-      + col("the stop", `at ${S.stopPct}% down a funded account closes for good and the money returns to the house. the loss is ours.`)
-      + col("two buy-ins. pick a rank for its rules", tiers());
-  } else if (!funded) {
-    const up = i === 5
-      ? `win ${S.wins} sessions before you lose ${S.losses} and the bot earns the funded I challenge: ${challenge(S.challengeStack)}. pass it and funded I is yours, free. fail it and one more session win earns another try.`
-      : `win ${S.wins} sessions before you lose ${S.losses} and the bot moves up to ${LADDER[i + 1].name}.`;
-    const down = i === 0 ? `lose ${S.losses} before you win ${S.wins} and the count starts over. ${r.name} is the floor.` : `lose ${S.losses} before you win ${S.wins} and the bot drops to ${LADDER[i - 1].name}.`;
-    el.innerHTML = col(r.name, `${money(r.stack)} on paper. free, nothing to buy. it trades in sessions of up to ${S.days} days.`)
-      + col("going up", `a session is won the moment it is ${S.winPct}% up, or if the ${S.days} days end in profit. ${up}`)
-      + col("going down", `a session is lost at ${S.stopPct}% down, where everything is closed, or if the ${S.days} days end without profit. ${down}`)
-      + col("what it can trade", `the top 100 coins by market cap, every phoenix perp, and prediction markets. ${limits}`);
-  } else {
-    el.innerHTML = col(r.name, `${money(r.stack)} of house money, in real trades. you keep 80% of the profits, paid to your wallet when you ask.`)
-      + col("the challenge", `${i === 6 ? "clear free VI and the challenge is free. or buy in and go straight to it" : "buy in to take it"}: ${challenge(r.stack)}. pass and the account is funded. lose ${S.stopPct}% first and ${i === 6 ? "a paid buy-in is spent" : "the buy-in is spent"}.`)
-      + col("the stop", `at ${S.stopPct}% down the funded account closes for good: positions are closed, the money returns to the house, and the bot is back on paper. the loss is ours.`)
-      + col("two buy-ins", `${tiers(r.stack)}<br>${limits} prediction markets stay on paper.`);
-  }
-  document.querySelectorAll("[data-rk]").forEach((li: any) => (li.style.opacity = i < 0 || Number(li.dataset.rk) === i ? "1" : "0.45"));
+  const r = LADDER[i], S = RULES, funded = i >= 6;
+  const rows: [string, string][] = funded
+    ? [["account", money(r.stack)], ["challenge", `+${S.challengeWinPct}% before -${S.stopPct}%`], ["stop", `-${S.stopPct}%, closes`], ["your share", "80%"],
+       ["standard", money((r.stack * FEE.standard) / 100)], ["", "top 100 coins, perps"], ["wide", money((r.stack * FEE.wide) / 100)], ["", "any coin, memes, perps"]]
+    : [["account", money(r.stack)], ["session", `up to ${S.days} days`], ["win", `+${S.winPct}%`], ["loss", `-${S.stopPct}%`],
+       ["up a rank", `${S.wins} wins`], ["down a rank", i ? `${S.losses} losses` : "floor"], ["coins", "top 100"], ...(i === 5 ? [["next", "funded I challenge"] as [string, string]] : [])];
+  pop.innerHTML = `<div style="display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 8px; border-bottom: 1px solid #1E1B22"><span style="font-size: 14px; font-weight: 500">${r.name}</span><span style="font-family: ${MONO}; font-size: 11px; color: #67636B">${funded ? "house money" : "paper"}</span></div>`
+    + rows.map(([k, v]) => `<div style="display: flex; justify-content: space-between; gap: 12px; margin-top: ${k ? 7 : 1}px; font-family: ${MONO}; font-size: 11px"><span style="color: #67636B">${k}</span><span style="text-align: right${k ? "" : "; color: #67636B"}">${v}</span></div>`).join("");
+  pop.hidden = false;
+  const wrap = $("l-lad"), x = li.offsetLeft + li.offsetWidth / 2 - 116;
+  pop.style.left = Math.max(0, Math.min(wrap.offsetWidth - 232, x)) + "px";
 }
-const pickRank = (e: Event) => { const li = (e.target as HTMLElement).closest?.("[data-rk]") as HTMLElement | null; if (li) ladderRule(Number(li.dataset.rk)); };
+const pickRank = (e: Event) => {
+  if (!$("l-pop")) return;
+  const li = (e.target as HTMLElement).closest?.("[data-rk]") as HTMLElement | null;
+  ladderRule(li ? Number(li.dataset.rk) : -1);
+};
 document.addEventListener("mouseover", pickRank);
 document.addEventListener("focusin", pickRank);
 document.addEventListener("click", pickRank);
