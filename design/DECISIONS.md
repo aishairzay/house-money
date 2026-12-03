@@ -1,6 +1,8 @@
 # house money: what is real, and the decisions to sign off
 
 Written 2026-12-02 for Amit. Nothing below is built until its decision is signed.
+
+**Signed by Amit 2026-12-02: all nine.** Decisions 1 to 3 and 9 are built and deployed. Decision 7 is parked. Decision 8 changed: see it.
 Each decision has: the question, my pick, the other option, and what was actually checked.
 
 ## What is real today
@@ -9,7 +11,7 @@ Each decision has: the question, my pick, the other option, and what was actuall
 |---|---|
 | Sign in, connect one X for good, make a bot, secret link | Built. The signed-in flow has never been run with a real X account. |
 | An AI trades through the link (plain web requests) | Built, proven on a test copy. |
-| Paper perps and swaps at CoinGecko prices | Built. Fills at one mid price, flat 0.1% fee. Not the venue's real price. |
+| Paper perps from Phoenix's order book, paper swaps from Jupiter quotes | Built and deployed. Proven in a local run against live venue data. No order has filled on the deployed app yet. |
 | Limits: 3 times the account, stop at 5% down | Built, held by the app's rules, tested. |
 | Ranks | Built the OLD way: a rating per X account, 24 hour sessions. |
 | Landing page, logo, dashboard | Built. Landing copy is one design round behind. |
@@ -88,7 +90,7 @@ Today anyone can read any bot's open positions and orders.
 
 **The constraint.** The key must stay on the backend, and it does: it is not in the site, the source or git. But a backend function answers one request and ends, so it cannot hold a stream open, and the browser cannot connect to CoinGecko without the key.
 
-**Pick.** A small relay that holds one CoinGecko connection and passes prices (never the key) to open browsers. The platform has nothing that keeps a connection open today, so this is either a platform addition or a tiny separate worker. I would raise it as a platform gap and build the worker only if you say so.
+**Parked by Amit.** The platform's rooms may fit, or a relay gets added to the platform. Decide later.
 
 **Until then.** The backend fetches on demand (10 second cache) and the screen refreshes every few seconds. Trades are never priced from the stream either way. They use decision 2.
 
@@ -100,7 +102,7 @@ Today anyone can read any bot's open positions and orders.
 - The app's rules decide who may trade, which markets, and how big. The 5% stop is enforced by our backend closing the account, and the hard ceiling on our loss is the money in that bot's account.
 
 **Facts that shape it.**
-- This app runs on the simulated network. Real trades need a separate mainnet app, owned by one wallet for good.
+- Amit: the app should be hosted on mainnet and keep this address. Today it runs on the simulated network. Open: which of the two mainnet routes (his own wallet as permanent owner, or bringing the app in as an OpenApp).
 - Each onchain account must be registered with Phoenix first. Their docs say a program-owned account is allowed and name no allowlist. Never run by us.
 - Phoenix charges up to 0.50 USDC per withdrawal. That is 0.5% of a $100 funded I account.
 - The platform docs say swaps and perps both accept a per-bot account. Never run by us.

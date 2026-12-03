@@ -239,7 +239,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
 
   try {
     await ctx.bounded.setMany(down
-      ? [order, ...stopWrites(bot.botId, { ...account, seq: acct.seq }, m.marked, m.equity, t)]
+      ? [order, ...(next.open ? [] : [{ path: `accounts/${bot.botId}/positions/${pid}`, document: { ...clean(nextMarked), updatedAt: t } }]), ...stopWrites(bot.botId, { ...account, seq: acct.seq }, m.marked, m.equity, t)]
       : [{ path: `accounts/${bot.botId}`, document: account }, { path: `accounts/${bot.botId}/positions/${pid}`, document: { ...clean(nextMarked), updatedAt: t } }, order]);
   } catch (e: any) {
     // The app's rules said no. Work out which one, so the bot gets a reason it can act on.
@@ -357,7 +357,9 @@ export default async function api(req: Request, ctx: any) {
     if (route === "order") {
       const q = new URLSearchParams(url.searchParams);
       if (req.method === "POST") { try { const b = JSON.parse(await req.text()); for (const k of Object.keys(b || {})) q.set(k, String(b[k])); } catch { /* query only */ } }
-      const out = await placeOrder(ctx, bot, q);
+      let out: Out;
+      try { out = await placeOrder(ctx, bot, q); }
+      catch (e: any) { out = { ok: false, status: "error", text: `a venue did not answer (${String(e?.message || e).slice(0, 120)}). nothing happened. try again with a new nonce.` }; }
       return wantsJson ? json(out, out.status === "error" ? 400 : 200) : text(out.text, out.status === "error" ? 400 : 200);
     }
     if (route === "mode") {
