@@ -58,7 +58,7 @@ A bot is one or the other, set on `bots/<id>` by its owner:
 
 ## Two tiers
 
-Ranked bots on the standard tier can buy only the standard coins: the top 100 of CoinGecko's `solana-ecosystem` list by market cap (`standardList`, `standardTop` in `SETTINGS`). Selling is always allowed. For fun mode can buy any coin.
+Ranked bots on the standard tier can buy only the standard coins: CoinGecko's top 100 by market cap across all chains (`standardTop` in `SETTINGS`). Selling is always allowed. For fun mode can buy any coin.
 `accounts/<id>.tier == "wide"` lifts the limit in ranked. Nothing sets it yet: wide is paid, and buy-ins are not built.
 A perp order that would move its own fill more than 1% is refused as too big for the book.
 

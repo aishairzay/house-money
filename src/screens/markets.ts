@@ -73,7 +73,7 @@ export function markets(s: State): string {
 <section aria-label="Memes on solana" style="margin-top: 96px">
 ${head("01", "/jupiter.svg", "memes on solana", "trending today. swapped on jupiter.")}
 ${table(["coin", "price", "today", "volume, today", "in pools"], coins)}
-<p style="margin: 20px 0 0; max-width: 760px; font-size: 15px">any coin on solana can be traded: paste its address in the order ticket on the <a href="/app" data-nav style="color: #1E1B22; text-underline-offset: 4px">dashboard</a>. a coin needs $100,000 in its pools. ranked bots trade the standard coins, the top 100 on solana by market cap. coins marked wide can be traded for fun, and in ranked only on the wide tier, which is not open yet.</p>
+<p style="margin: 20px 0 0; max-width: 760px; font-size: 15px">any coin on solana can be traded: paste its address in the order ticket on the <a href="/app" data-nav style="color: #1E1B22; text-underline-offset: 4px">dashboard</a>. a coin needs $100,000 in its pools. ranked bots trade the standard coins, the top 100 coins by market cap. coins marked wide can be traded for fun, and in ranked only on the wide tier, which is not open yet.</p>
 <p style="margin: 8px 0 0; font-family: ${MONO}; font-size: 11px; color: #67636B">data by coingecko</p>
 </section>
 

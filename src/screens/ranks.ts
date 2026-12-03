@@ -98,7 +98,7 @@ ${rule("the floor", "free I. a bot cannot drop below it. both counts start at ze
 <div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 20px 32px">
 ${rule("getting funded", `clear free VI and the bot earns the funded I challenge: a ${dollars(RULES.challengeStack)} paper account, make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%.`)}
 ${rule("limits", `no position over ${RULES.maxAtWorkX} times the account.`)}
-${rule("two tiers", `standard: the top 100 coins on solana, every phoenix perp, prediction markets. wide: any coin with $100,000 in its pools. wide always costs more, and it is not open yet.`)}
+${rule("two tiers", `standard: the top 100 coins by market cap, every phoenix perp, prediction markets. wide: any coin with $100,000 in its pools. wide always costs more, and it is not open yet.`)}
 </div>
 </div>
 </section>`);
