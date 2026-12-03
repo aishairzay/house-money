@@ -39,6 +39,14 @@ const seatUsdc = async (id) => Number(await person.runQuery(`desk/${id}`, "usdc"
 const ownerUsdc = async () => Number(await person.runQuery(`wallets/${person.address}`, "usdc")) / 1e6;
 
 console.log("house before:", await house(), "owner usdc:", await ownerUsdc());
+console.log("account made:           ", await k("account"));
+const lost = "l" + now();
+await person.set(`seats/${lost}`, { botId: "111", owner: person.address, stack: 100e6, tier: "wide", fee: 10e6, at: now() });
+console.log("a seat to lose:         ", await get(`seat/${lost}`));
+db.set("accounts/111", { ...acct(), startMicro: acct().startMicro * 2 }); // more than 5% down
+console.log("the challenge is lost:  ", await k("account"));
+console.log("  seat:", JSON.stringify(acct().seat), "tier:", JSON.stringify(acct().tier), "seatStack:", acct().seatStack, "start:", acct().startMicro / 1e6);
+console.log("the same seat again:    ", await get(`seat/${lost}`));
 const seat = "w" + now();
 console.log("account made:           ", await k("account"));
 await person.set(`seats/${seat}`, { botId: "111", owner: person.address, stack: 100e6, tier: "wide", fee: 10e6, at: now() });

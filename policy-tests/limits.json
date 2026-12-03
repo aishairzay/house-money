@@ -499,6 +499,181 @@
     {
       "op": "expect",
       "expr": "get(/accounts/a1).tier == 'wide'"
+    },
+    {
+      "op": "as",
+      "who": "Engine"
+    },
+    {
+      "op": "set",
+      "path": "accounts/f1",
+      "data": {
+        "ownerId": "u",
+        "xId": "222",
+        "xHandle": "sam",
+        "name": "bot",
+        "mode": "ranked",
+        "seq": 0,
+        "startMicro": 1000000000,
+        "cashMicro": 1000000000,
+        "equityMicro": 1000000000,
+        "exposureMicro": 0,
+        "stopped": false,
+        "sessionNo": 0,
+        "sessionEndsAt": 0,
+        "fills": 0,
+        "refusals": 0,
+        "updatedAt": 1,
+        "rank": 0,
+        "wins": 0,
+        "losses": 0,
+        "sessionFills": 0,
+        "won": 0,
+        "lost": 0,
+        "seasonPnlMicro": 0
+      }
+    },
+    {
+      "op": "set",
+      "path": "spent/seat1",
+      "data": {
+        "botId": "f1",
+        "at": 1
+      }
+    },
+    {
+      "op": "set",
+      "path": "accounts/f1",
+      "data": {
+        "seq": 1,
+        "stage": "challenge",
+        "seat": "seat1",
+        "seatStack": 100,
+        "tier": "wide",
+        "passed": false,
+        "startMicro": 100000000,
+        "cashMicro": 100000000,
+        "equityMicro": 100000000,
+        "exposureMicro": 0,
+        "sessionNo": 1,
+        "rank": 0,
+        "wins": 0,
+        "losses": 0
+      }
+    },
+    {
+      "op": "set",
+      "path": "accounts/f1",
+      "data": {
+        "seq": 2,
+        "stage": "funded",
+        "passed": false,
+        "sessionNo": 2,
+        "sessionEndsAt": 0,
+        "rank": 0,
+        "wins": 0,
+        "losses": 0
+      }
+    },
+    {
+      "op": "set",
+      "path": "accounts/f1/positions/perp-x",
+      "data": {
+        "asset": "SOL",
+        "kind": "perp",
+        "side": "long",
+        "qty": 1.5,
+        "entry": 70,
+        "mark": 70,
+        "valueMicro": 105000000,
+        "pnlMicro": 0,
+        "open": true,
+        "updatedAt": 2,
+        "ref": "x",
+        "lots": 150
+      }
+    },
+    {
+      "op": "set",
+      "path": "accounts/f1",
+      "data": {
+        "seq": 3,
+        "cashMicro": 110000000,
+        "equityMicro": 110000000,
+        "exposureMicro": 105000000,
+        "rank": 0,
+        "wins": 0,
+        "losses": 0
+      }
+    },
+    {
+      "op": "set",
+      "path": "accounts/f1",
+      "data": {
+        "seq": 4,
+        "cashMicro": 100000000,
+        "equityMicro": 100000000,
+        "paidMicro": 8000000,
+        "rank": 0,
+        "wins": 0,
+        "losses": 0
+      }
+    },
+    {
+      "op": "set",
+      "path": "accounts/f1/orders/9-payout",
+      "data": {
+        "ts": 9,
+        "by": "you",
+        "action": "payout",
+        "asset": "usdc",
+        "usdMicro": 8000000,
+        "price": 1,
+        "status": "filled",
+        "reason": "",
+        "pnlMicro": 0,
+        "text": "paid out"
+      }
+    },
+    {
+      "op": "set",
+      "path": "accounts/f1",
+      "data": {
+        "seq": 5,
+        "stage": "",
+        "seat": "",
+        "seatStack": 0,
+        "tier": "",
+        "wind": "{\"seat\":\"seat1\",\"steps\":[]}",
+        "startMicro": 1000000000,
+        "cashMicro": 1000000000,
+        "equityMicro": 1000000000,
+        "exposureMicro": 0,
+        "sessionNo": 3,
+        "rank": 0,
+        "wins": 0,
+        "losses": 0
+      }
+    },
+    {
+      "op": "set",
+      "path": "accounts/f1",
+      "data": {
+        "seq": 6,
+        "wind": "",
+        "windNote": "",
+        "rank": 0,
+        "wins": 0,
+        "losses": 0
+      }
+    },
+    {
+      "op": "set",
+      "path": "spent/seat1",
+      "data": {
+        "phoenix": true,
+        "botId": "f1"
+      }
     }
   ]
 }

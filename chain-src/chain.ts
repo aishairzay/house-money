@@ -10,7 +10,7 @@ let wallet: any = null;
 async function engine(ctx: any) {
   if (!wallet) {
     // CHAIN is "simulator" while the app runs on the simulator, and "solana_mainnet" once it has moved to mainnet.
-    await init({ appId: ctx.appId, ...(ctx.env.CHAIN === "solana_mainnet" ? { chain: ctx.env.CHAIN } : {}) } as any);
+    await init({ appId: ctx.appId, ...(ctx.env.CHAIN === "solana_mainnet" ? { chain: ctx.env.CHAIN, rpcUrl: ctx.env.RPC_URL } : {}) } as any);
     wallet = await createWalletClient({ keypair: ctx.env.ENGINE_KEY });
   }
   return wallet;
@@ -23,13 +23,14 @@ export async function passOf(key: string) {
 // Phoenix lets a new account place orders but not post margin until Phoenix's own sign-up lands for it
 // (docs.phoenix.trade/sdk/register). Phoenix returns the instructions; the engine wallet pays for the account
 // (about 0.03 SOL) and signs as fee payer; Phoenix adds its own signature and sends it. Mainnet only.
-const PHOENIX = "https://perp-api.phoenix.trade", PHOENIX_PROGRAM = "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih", RPC = "https://api.mainnet-beta.solana.com";
+const PHOENIX = "https://perp-api.phoenix.trade", PHOENIX_PROGRAM = "EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih";
 async function post(url: string, body: any) {
   const r = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   if (!r.ok) throw new Error(`${new URL(url).host} answered ${r.status}`);
   return r.json();
 }
-async function phoenixSignup(ctx: any, authority: string) {
+async function phoenixSignup(ctx: any, authority: string, dry: boolean) {
+  const RPC = ctx.env.RPC_URL;
   const payer = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(ctx.env.ENGINE_KEY)));
   const me = payer.publicKey.toBase58();
   const built: any = await post(`${PHOENIX}/v1/exchange/build-register-ixs`, { traderAuthority: authority, txFeePayer: me });
@@ -47,6 +48,8 @@ async function phoenixSignup(ctx: any, authority: string) {
   }).compileToV0Message();
   const tx = new VersionedTransaction(message);
   tx.sign([payer]);
+  // dry: everything up to here is built and signed, and nothing is sent. For checking this path without spending.
+  if (dry) return `dry run: ${ixs.length} phoenix instructions, ${tx.serialize().length} bytes, signed by ${me}, not sent`;
   await post(`${PHOENIX}/v1/exchange/send-register-ixs`, { transaction: Buffer.from(tx.serialize()).toString("base64"), traderAuthority: authority, txFeePayer: me, maxPositions: 128, traderPdaIndex: 0, traderSubaccountIndex: 0 });
   const sig = bs58(tx.signatures[0]);
   for (let i = 0; i < 20; i++) {
@@ -76,7 +79,7 @@ export default async function chain(req: Request, ctx: any) {
     if (b.op === "address") return json({ address: w.address });
     if (b.op === "get") return json({ doc: await w.get(b.path).catch(() => null) });
     if (b.op === "query") return json({ value: await w.runQuery(b.path, b.name).catch(() => null) });
-    if (b.op === "phoenixSignup") return json({ tx: await phoenixSignup(ctx, b.authority) });
+    if (b.op === "phoenixSignup") return json({ tx: await phoenixSignup(ctx, b.authority, !!b.dry) });
     if (b.op === "set") {
       const r: any = await w.set(b.path, b.doc);
       // The simulator stores a row even when the step failed and says so on the row. A real chain refuses instead.

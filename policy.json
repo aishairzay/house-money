@@ -21,7 +21,9 @@
           "realtime.bounded.sh",
           "auth.bounded.sh",
           "wallet-auth.bounded.sh",
-          "api.mainnet-beta.solana.com"
+          "api.mainnet-beta.solana.com",
+          "mainnet.helius-rpc.com",
+          "celestia-cegncv-fast-mainnet.helius-rpc.com"
         ],
         "mode": "locked"
       }
@@ -267,7 +269,8 @@
       "timeout": 30,
       "secrets": [
         "ENGINE_KEY",
-        "CHAIN"
+        "CHAIN",
+        "RPC_URL"
       ]
     }
   },
@@ -504,6 +507,20 @@
         "returnType": "UInt",
         "query": "@TokenPlugin.getBalance(@AccountPlugin.getAccountAddress($acct), $mint)"
       }
+    }
+  },
+  "spent/$seatId": {
+    "description": "The engine's note that a seat has been used, so one fee buys one challenge. Also records that the seat's account has its Phoenix sign-up.",
+    "fields": {
+      "botId": "String",
+      "at": "UInt",
+      "phoenix": "Bool?"
+    },
+    "rules": {
+      "read": "true",
+      "create": "@def.engine",
+      "update": "@def.engine && @newData.botId == @data.botId",
+      "delete": "false"
     }
   }
 }
