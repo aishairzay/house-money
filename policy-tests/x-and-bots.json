@@ -86,6 +86,26 @@
     },
     {
       "op": "set",
+      "path": "bots/111",
+      "data": {
+        "signer": "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU",
+        "keyHash": ""
+      }
+    },
+    {
+      "op": "expect",
+      "expr": "get(/bots/111).signer == '7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU'"
+    },
+    {
+      "op": "set",
+      "path": "bots/111",
+      "data": {
+        "signer": "",
+        "keyHash": "abc2"
+      }
+    },
+    {
+      "op": "set",
       "path": "bots/b2",
       "data": {
         "ownerId": "$Xavi",
@@ -149,6 +169,14 @@
       "path": "bots/111",
       "data": {
         "name": "hijack"
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "bots/111",
+      "data": {
+        "signer": "MalloryKey1111111111111111111111111111111111"
       },
       "shouldFail": true
     },

@@ -42,7 +42,7 @@ export function markets(s: State): string {
   if (!m) return page(header(s, "markets") + top + `<p style="margin: 72px 0 0; font-family: ${MONO}; font-size: 12px; color: #67636B">loading prices</p>`);
 
   const coins = m.coins.map((c) => `<tr style="${ROW}">
-<th scope="row" style="${NAME}">${esc(c.symbol)}<span style="margin-left: 10px; font-weight: 300; color: #67636B">${esc(c.name)}</span></th>
+<th scope="row" style="${NAME}">${esc(c.symbol)}<span style="margin-left: 10px; font-weight: 300; color: #67636B">${esc(c.name)}</span>${c.standard === false ? `<span style="margin-left: 10px; padding: 1px 6px; border: 1px dashed #B4ADA2; font-family: ${MONO}; font-size: 10px; font-weight: 400; color: #67636B">wide</span>` : ""}</th>
 <td style="${BIG}">${price(c.price)}</td>
 <td style="${NUM}; ${upDown(c.changePct)}">${pct(c.changePct)}</td>
 <td style="${NUM}">${compact(c.volumeUsd)}</td>
@@ -73,7 +73,7 @@ export function markets(s: State): string {
 <section aria-label="Memes on solana" style="margin-top: 96px">
 ${head("01", "/jupiter.svg", "memes on solana", "trending today. swapped on jupiter.")}
 ${table(["coin", "price", "today", "volume, today", "in pools"], coins)}
-<p style="margin: 20px 0 0; max-width: 760px; font-size: 15px">any coin on solana can be traded: paste its address in the order ticket on the <a href="/app" data-nav style="color: #1E1B22; text-underline-offset: 4px">dashboard</a>. a coin needs $100,000 in its pools.</p>
+<p style="margin: 20px 0 0; max-width: 760px; font-size: 15px">any coin on solana can be traded: paste its address in the order ticket on the <a href="/app" data-nav style="color: #1E1B22; text-underline-offset: 4px">dashboard</a>. a coin needs $100,000 in its pools. ranked bots trade the standard coins, the top 100 on solana by market cap. coins marked wide can be traded for fun, and in ranked only on the wide tier, which is not open yet.</p>
 <p style="margin: 8px 0 0; font-family: ${MONO}; font-size: 11px; color: #67636B">data by coingecko</p>
 </section>
 

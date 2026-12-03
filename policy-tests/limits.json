@@ -471,6 +471,34 @@
     {
       "op": "expect",
       "expr": "get(/accounts/a1).passed == true && get(/accounts/a1).wins == 2"
+    },
+    {
+      "op": "set",
+      "path": "accounts/a1",
+      "data": {
+        "seq": 9,
+        "mode": "ranked",
+        "stage": "",
+        "rank": 1,
+        "wins": 2,
+        "losses": 0,
+        "lost": 1,
+        "startMicro": 2500000000,
+        "cashMicro": 2500000000,
+        "equityMicro": 2500000000,
+        "exposureMicro": 0,
+        "stopped": false,
+        "sessionNo": 4,
+        "sessionFills": 0,
+        "sessionStartedAt": 8,
+        "sessionEndsAt": 259208,
+        "updatedAt": 8,
+        "tier": "wide"
+      }
+    },
+    {
+      "op": "expect",
+      "expr": "get(/accounts/a1).tier == 'wide'"
     }
   ]
 }

@@ -3,8 +3,27 @@ import { page, header, rankChip, marks, usd, esc, BTN, BTN2, MONO } from "../ui"
 
 const th = (label: string, pad = "0 12px 12px", extra = "") => `<th scope="col" style="padding: ${pad}; font-weight: 400${extra}">${label}</th>`;
 
+const BOX = "display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9; border-bottom: 1px solid #D9D3C9";
+const SMALL = "margin: 12px 0 0; max-width: 720px; font-size: 13px; color: #67636B";
+
+// How the bot proves it is the bot: a secret link, or its own key.
+function connection(s: State) {
+  if (s.bot?.signer) return `<div style="margin-top: 48px; font-family: ${MONO}; font-size: 11px; color: #67636B; margin-bottom: 12px">how it connects: its own key</div>
+<div style="${BOX}">
+<p style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 14px">it holds its own key, <span style="font-family: ${MONO}; font-size: 13px; overflow-wrap: anywhere">${esc(s.bot.signer)}</span></p>
+<button type="button" data-act="newlink" ${s.busy ? "disabled" : ""} style="${BTN2}">go back to a link</button>
+</div>
+<p style="${SMALL}">the bot signs every request with this key, and nothing else can trade it. going back to a link turns the key off.</p>`;
+  return `<div style="margin-top: 48px; font-family: ${MONO}; font-size: 11px; color: #67636B; margin-bottom: 12px">how it connects: a link. or let the bot hold its own key</div>
+<div style="${BOX}">
+<input id="signer" type="text" autocomplete="off" spellcheck="false" placeholder="the bot's solana address" aria-label="the bot's solana address" style="flex: 1 1 320px; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 0 14px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 13px ${MONO}">
+<button type="button" data-act="setsigner" ${s.busy ? "disabled" : ""} style="${BTN2}">use its key</button>
+</div>
+<p style="${SMALL}">the bot makes a solana key and gives you its address. from then on it signs every request, the link stops working, and trading by hand turns off. it needs an ai that can run code, since one that only opens links cannot sign.</p>`;
+}
+
 function prompt(s: State) {
-  if (!s.hasKey) return `<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9; border-bottom: 1px solid #D9D3C9">
+  if (!s.hasKey && !s.bot?.signer) return `<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9; border-bottom: 1px solid #D9D3C9">
 <p style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 14px; color: #67636B">this browser does not hold your bot's link. a new link stops the old one.</p>
 <button type="button" data-act="newlink" style="${BTN2}">make a new link</button>
 </div>`;
@@ -50,5 +69,7 @@ ${th("bot", "0 12px 12px 0")}${th("kind")}${th("rank")}${th("record at this rank
 <div style="font-family: ${MONO}; font-size: 11px; color: #67636B; margin-bottom: 12px">take this prompt to your ai</div>
 ${prompt(s)}
 </div>
+${s.msg ? `<p role="status" style="margin: 16px 0 0; font-family: ${MONO}; font-size: 13px">${esc(s.msg)}</p>` : ""}
+${connection(s)}
 <p style="margin: 20px 0 0; font-size: 13px; color: #67636B">one outside bot per x account.</p>`);
 }

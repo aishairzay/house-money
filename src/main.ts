@@ -28,7 +28,7 @@ let sampled = false;
 let missing = false;                   // the bot profile asked for does not exist
 let loaded = "";                       // which markets or profile the current screen has asked for
 const draft: Record<string, string> = {}; // what is typed in the form inputs, kept across redraws
-const INPUTS = ["botname", "o-action", "o-asset", "o-usd", "o-side"];
+const INPUTS = ["botname", "signer", "o-action", "o-asset", "o-usd", "o-side"];
 
 const path = () => location.pathname.replace(/\/+$/, "") || "/";
 function go(to: string) {
@@ -53,8 +53,8 @@ function randomKey() {
   return [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 }
 function setKey() {
-  s.hasKey = !!key();
-  s.pasteLine = s.hasKey ? `read ${API}/k/${key()} and trade my account` : "";
+  s.hasKey = !!key() && !s.bot?.signer;
+  s.pasteLine = s.bot?.signer ? `read ${API}/b/${s.bot.id} and trade my account. sign every request with your key.` : s.hasKey ? `read ${API}/k/${key()} and trade my account` : "";
 }
 
 // ---------- data ----------
@@ -93,7 +93,7 @@ async function loadUser() {
     else if (claim.ownerId !== s.user.id) { s.xError = `@${s.x.handle} is already tied to another account here. it cannot be moved.`; return; }
     // One outside bot per x: the bot's id is the x account's id.
     const bot = await sdk.get(`bots/${s.x.id}`);
-    if (bot) { s.bot = { id: s.x.id, name: bot.name, xId: s.x.id, createdAt: bot.createdAt }; await watchBot(); }
+    if (bot) { s.bot = { id: s.x.id, name: bot.name, xId: s.x.id, createdAt: bot.createdAt, signer: bot.signer || "" }; await watchBot(); }
   } catch (e: any) { s.msg = String(e?.message || e); }
 }
 
@@ -147,6 +147,7 @@ async function act(fn: () => Promise<any>) {
   s.busy = false; render();
 }
 const call = async (route: string, q: Record<string, string>) => {
+  if (s.bot?.signer) { s.msg = "this bot holds its own key. only the bot can trade it."; return; }
   s.msg = await (await fetch(`${API}/k/${key()}/${route}?${new URLSearchParams({ ...q, nonce: nonce() })}`)).text();
   await refresh();
 };
@@ -154,7 +155,7 @@ const call = async (route: string, q: Record<string, string>) => {
 const actions: Record<string, (el: HTMLElement) => any> = {
   signin: () => {
     if (s.user || (!s.known && localStorage.getItem("hm:in"))) return go("/app");
-    if (s.ready) { wantApp = true; act(async () => { await sdk.openBoundedWidget({ methods: ["email", "google"], wallet: true }); }); }
+    if (s.ready) { wantApp = true; act(async () => { await sdk.openBoundedWidget({ methods: ["google"], wallet: true }); }); }
   },
   signout: () => act(async () => { await sdk.logout(); go("/"); }),
   connectx: () => act(async () => { await sdk.connect("x"); }),
@@ -170,11 +171,23 @@ const actions: Record<string, (el: HTMLElement) => any> = {
     s.setup = "connect";
     await watchBot();
   }),
+  // The bot holds its own key from now on. Its link stops working at once.
+  setsigner: () => act(async () => {
+    if (!s.bot) return;
+    const signer = (draft.signer || "").trim();
+    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(signer)) { s.msg = "that is not a solana address."; return; }
+    await sdk.set(`bots/${s.bot.id}`, { signer, keyHash: "" });
+    localStorage.removeItem("botkey:" + s.bot.id);
+    s.bot = { ...s.bot, signer };
+    delete draft.signer;
+    setKey();
+  }),
   newlink: () => act(async () => {
     if (!s.bot) return;
     const k = randomKey();
-    await sdk.set(`bots/${s.bot.id}`, { keyHash: await sha256(k) });
+    await sdk.set(`bots/${s.bot.id}`, { keyHash: await sha256(k), signer: "" });
     localStorage.setItem("botkey:" + s.bot.id, k);
+    s.bot = { ...s.bot, signer: "" };
     setKey();
     await refresh();
   }),

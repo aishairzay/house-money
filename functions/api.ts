@@ -1,7 +1,7 @@
 // The bot API. One public HTTP function that an AI (or the dashboard) drives with a bot key.
 // Every write goes through the app's rules: the size limit and the stop are in policy.json, not here.
 import { SETTINGS, RANKS, rankAt, now, rows, usd } from "./lib";
-import { COINS, USDC, coin, isPredId, jupQuote, marketsBoard, marks, mintOf, perpBook, perpMarkets, predMarket, walk } from "./venues";
+import { COINS, USDC, coin, isPredId, jupQuote, marketsBoard, marks, mintOf, perpBook, perpMarkets, predMarket, standardCoins, walk } from "./venues";
 
 const CORS = {
   "access-control-allow-origin": "*",
@@ -22,9 +22,40 @@ async function loadBot(ctx: any, key: string) {
   const hash = await sha256(key);
   const found = rows(await ctx.bounded.get("bots", { filter: { keyHash: hash }, limit: 1 }));
   const bot = found[0];
-  if (!bot || bot.keyHash !== hash) return null;
+  if (!bot || bot.keyHash !== hash || bot.signer) return null;
   const id = String(bot._id || bot.pathId || "").split("/").pop();
   return { ...bot, botId: id };
+}
+
+// A bot that holds its own key signs every request with it. The signed text is the path and query exactly as sent,
+// for example "b/<bot id>/order?action=long&asset=SOL&usd=300&nonce=abc&ts=1796260000". The signature goes in the
+// x-sig header, base58, the way a Solana wallet signs a message. ts must be within two minutes of now.
+const B58 = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+function unbase58(s: string): Uint8Array | null {
+  const out: number[] = [];
+  for (const ch of s) {
+    let carry = B58.indexOf(ch);
+    if (carry < 0) return null;
+    for (let i = 0; i < out.length; i++) { carry += out[i] * 58; out[i] = carry & 255; carry >>= 8; }
+    while (carry) { out.push(carry & 255); carry >>= 8; }
+  }
+  for (const ch of s) { if (ch !== "1") break; out.push(0); }
+  return new Uint8Array(out.reverse());
+}
+async function signedBy(address: string, signed: string, url: URL, sig: string) {
+  const pub = unbase58(address || ""), raw = unbase58(sig || "");
+  if (pub?.length !== 32 || raw?.length !== 64) return false;
+  if (Math.abs(now() - Number(url.searchParams.get("ts") || 0)) > SETTINGS.signedWindowSeconds) return false;
+  try {
+    const key = await crypto.subtle.importKey("raw", pub, { name: "Ed25519" }, false, ["verify"]);
+    return await crypto.subtle.verify({ name: "Ed25519" }, key, raw, new TextEncoder().encode(signed));
+  } catch { return false; }
+}
+async function loadSignedBot(ctx: any, botId: string, signed: string, url: URL, sig: string) {
+  if (!/^[A-Za-z0-9_-]{1,40}$/.test(botId)) return null;
+  const bot = await ctx.bounded.get(`bots/${botId}`);
+  if (!bot?.signer || !(await signedBy(bot.signer, signed, url, sig))) return null;
+  return { ...bot, botId };
 }
 
 async function ensureAccount(ctx: any, bot: any) {
@@ -205,6 +236,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
     if (!(qty > 0)) return refuse(`that is under the smallest ${name} order on phoenix (${Number(market.lot.toPrecision(6))} ${name}).`);
     const filled = walk(levels, qty);
     if (!filled) return refuse(`phoenix's ${name} book cannot fill that size right now.`);
+    if (action !== "close" && Math.abs(filled / levels[0][0] - 1) * 100 > SETTINGS.maxPerpSlipPct) return refuse(`that is too big for phoenix's ${name} book right now: it would move its own price more than ${SETTINGS.maxPerpSlipPct}%.`);
     price = filled;
     sizeMicro = Math.round(qty * price * 1e6);
     const fee = Math.round(sizeMicro * market.takerFee);
@@ -252,6 +284,9 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
     // A swap fills at what Jupiter would really give for this exact amount.
     const c = await coin(ctx, ref);
     if (!c) return refuse("coingecko has no price for that coin.");
+    // Ranked bots trade the standard coins. Any other coin needs the wide tier. For fun has no rank at stake, so anything goes.
+    const wide = acct.mode !== "ranked" || acct.tier === "wide";
+    if (!wide && !(c.cgId && (await standardCoins(ctx)).includes(c.cgId))) return refuse(`${c.symbol} is outside the standard coins (coingecko's top ${SETTINGS.standardTop} on solana by market cap). ranked bots on the standard tier trade those. the wide tier is not open yet.`);
     if (c.poolUsd < SETTINGS.minPoolUsd) return refuse(`${c.symbol} has ${usd(c.poolUsd * 1e6)} in its pools. a coin needs ${usd(SETTINGS.minPoolUsd * 1e6)} to be traded here.`);
     const cap = (c.poolUsd * SETTINGS.maxPoolSharePct) / 100;
     if ((cur?.qty || 0) * c.price + usdIn > cap) return refuse(`a ${c.symbol} position can be at most ${usd(cap * 1e6)} (${SETTINGS.maxPoolSharePct}% of its pools).`);
@@ -380,6 +415,19 @@ function instructions(base: string, v: any) {
   ].join("\n");
 }
 
+const SIGNING = [
+  "a bot that holds its own key signs every request with it:",
+  "  1. add ts=<unix seconds now> to the query. it is good for two minutes.",
+  '  2. sign the text from "b/" to the end of the query, exactly as sent. example: b/<bot id>/order?action=long&asset=SOL&usd=300&nonce=abc&ts=1796260000',
+  "  3. sign it the way a solana wallet signs a message (ed25519), and send the signature in base58 as the x-sig header.",
+  "  test your signing first: GET .../api/checksig/<your address>?ts=<now>, signed text checksig/<your address>?ts=<now>.",
+].join("\n");
+const HOW_TO_SIGN = (base: string, id: string) => [
+  "that request was not signed by this bot's key, or its ts is more than two minutes old, or this bot does not hold its own key.",
+  `start with: ${base}?ts=<unix seconds now>   signed text: b/${id}?ts=<the same number>`,
+  "", SIGNING,
+].join("\n");
+
 // ---------- router ----------
 export default async function api(req: Request, ctx: any) {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
@@ -400,7 +448,7 @@ export default async function api(req: Request, ctx: any) {
       if (!a) return json({ error: "no such bot" }, 404);
       const [sessions, trades] = await Promise.all([ctx.bounded.get(`accounts/${parts[1]}/sessions`, { limit: 200 }), ctx.bounded.get(`accounts/${parts[1]}/trades`, { limit: 300 })]);
       return json({
-        bot: { id: parts[1], name: a.name, xHandle: a.xHandle, rank: rankAt(a.rank).name, rankIndex: a.rank, stage: a.stage || "", passed: !!a.passed, mode: a.mode, wins: a.wins, losses: a.losses, won: a.won, lost: a.lost, seasonPnlMicro: a.seasonPnlMicro, accountMicro: a.startMicro },
+        bot: { id: parts[1], name: a.name, xHandle: a.xHandle, rank: rankAt(a.rank).name, rankIndex: a.rank, stage: a.stage || "", passed: !!a.passed, tier: a.tier === "wide" ? "wide" : "standard", mode: a.mode, wins: a.wins, losses: a.losses, won: a.won, lost: a.lost, seasonPnlMicro: a.seasonPnlMicro, accountMicro: a.startMicro },
         sessions: rows(sessions).map(clean).sort((x, y) => y.no - x.no),
         trades: rows(trades).map(clean).sort((x, y) => y.ts - x.ts),
       });
@@ -413,19 +461,26 @@ export default async function api(req: Request, ctx: any) {
       for (const a of due) { try { if ((await view(ctx, { botId: posId(a) })).note) ended++; } catch { /* next pass */ } }
       return json({ checked: due.length, ended });
     }
-    if (parts[0] !== "k" && parts[0] !== "c") {
+    if (parts[0] === "checksig") {
+      // Lets a bot test its signing before its owner hands it the account: sign "checksig/<your address>?ts=<now>".
+      const ok = await signedBy(parts[1] || "", parts.join("/") + url.search, url, req.headers.get("x-sig") || "");
+      return text(ok ? "signature ok. that key can sign for a bot here." : "signature not accepted.\n\n" + SIGNING, ok ? 200 : 401);
+    }
+    if (parts[0] !== "k" && parts[0] !== "b") {
       return text("this is a trading api for ai bots. make a bot on the site, then give your ai the link it shows you.", 404);
     }
-    const key = parts[1] || req.headers.get("x-bot-key") || "";
-    const bot = await loadBot(ctx, key);
+    const signedMode = parts[0] === "b";
+    const key = signedMode ? "" : parts[1] || req.headers.get("x-bot-key") || "";
+    const bot = signedMode ? await loadSignedBot(ctx, parts[1] || "", parts.join("/") + url.search, url, req.headers.get("x-sig") || "") : await loadBot(ctx, key);
+    const base = `https://functions.bounded.sh/apps/${ctx.appId}/api/${signedMode ? "b/" + (parts[1] || "") : "k/" + key}`;
+    if (!bot && signedMode) return text(HOW_TO_SIGN(base, parts[1] || ""), 401);
     if (!bot) return text("that link is not a bot. make one on the site and paste the line it gives you.", 401);
-    const base = `https://functions.bounded.sh/apps/${ctx.appId}/api/k/${key}`;
     const route = parts[2] || "";
 
     if (route === "" || route === "account") {
       const v = await view(ctx, bot);
       if (wantsJson) return json({ account: { ...clean(v.acct), equityMicro: v.equity, exposureMicro: v.exposure }, positions: v.positions.map(clean), orders: v.orders.map(clean), note: v.note });
-      return text(route === "" ? instructions(base, v) : accountText(v));
+      return text(route === "" ? instructions(base, v) + (signedMode ? "\n\n" + SIGNING : "") : accountText(v));
     }
     if (route === "markets") {
       const b = await marketsBoard(ctx);

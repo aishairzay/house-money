@@ -101,7 +101,7 @@ function challengeBlock(s: State, a: Account) {
 }
 
 function account(s: State, a: Account | null) {
-  if (!a) return `<p style="margin: 0; ${NOTE}">setting up the account.</p>`;
+  if (!a) return `<p style="margin: 0; ${NOTE}">${s.bot?.signer ? "the account opens on the bot's first signed request." : "setting up the account."}</p>`;
   const last = (a.passed ? `<p style="margin: 20px 0 0; font-size: 15px">passed the ${FUNDED[0].name} challenge. funding is not open yet.</p>` : "") + (s.sessions[0] ? latest(s.sessions[0]) : "");
   if (a.stage === "challenge") return `${head("01", "account")}${last}${challengeBlock(s, a)}`;
   const leaving = a.mode === "ranked" && a.sessionFills > 0;
@@ -126,6 +126,11 @@ ${leaving ? `<span style="${NOTE}">leaving now counts this session as a loss.</s
 }
 
 function prompt(s: State) {
+  if (s.bot?.signer) return `<div style="margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border: 1px solid #1E1B22">
+<span style="flex: 1 1 200px; min-width: 0; font-family: ${MONO}; font-size: 12px; overflow-wrap: anywhere">${esc(s.pasteLine)}</span>
+<button type="button" data-act="copy" style="${BTN2}; flex: 0 0 auto; padding: 0 16px">copy</button>
+</div>
+<p style="margin: 8px 0 0; ${NOTE}">this bot holds its own key, ${esc(s.bot.signer.slice(0, 4))}...${esc(s.bot.signer.slice(-4))}. only the bot can trade it or switch its mode, so trading by hand is off here. <a href="/app/bots" data-nav style="color: #1E1B22">change this</a></p>`;
   if (!s.hasKey) return `<div style="margin-top: 16px; padding: 14px 16px; border: 1px solid #1E1B22">
 <p style="margin: 0; font-size: 14px">this browser does not hold the link for this bot.</p>
 <p style="margin: 4px 0 0; ${NOTE}">a new link shows the prompt here. the old link stops working.</p>
@@ -210,7 +215,7 @@ export function dashboard(s: State): string {
 <aside aria-label="your ai and trading by hand" style="flex: 0 1 360px; min-width: 0">
 ${head("02", "your ai")}
 ${prompt(s)}
-${trading ? ticket(s) : ""}
+${trading && !s.bot?.signer ? ticket(s) : ""}
 ${limits}
 </aside>
 </div>

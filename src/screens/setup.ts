@@ -13,7 +13,7 @@ export function signedOut(s: State): string {
   return page(header(s, "") + `<main style="display: flex; flex-wrap: wrap; gap: 48px 72px; padding: 120px 0">
 <div style="flex: 1 1 440px; min-width: 0">
 <h1 style="${H1}">sign in</h1>
-<p style="${LEAD}; max-width: 380px">with an email code, google or a solana wallet.</p>
+<p style="${LEAD}; max-width: 380px">with google or a solana wallet.</p>
 </div>
 <div style="flex: 1 1 400px; min-width: 0; max-width: 440px">
 <button type="button" data-act="signin" style="${BTN}; width: 100%; justify-content: center">sign in</button>
@@ -77,7 +77,7 @@ export function connectAI(s: State): string {
 <input id="botname" type="text" autocomplete="off" style="display: block; box-sizing: border-box; width: 100%; max-width: 440px; min-height: 48px; margin-top: 10px; padding: 0 14px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 300 16px 'Funnel Display', system-ui, sans-serif">
 <button type="button" data-act="newbot" ${s.busy ? "disabled" : ""} style="${BTN}; margin-top: 12px">make the bot</button>
 <p style="margin: 14px 0 0; max-width: 520px; ${NOTE}">it starts at free I with its own rank, paper trading. then you get the prompt for your ai.</p>`;
-  } else if (!s.hasKey) {
+  } else if (!s.hasKey && !bot.signer) {
     inner = `<div style="margin-top: 56px; padding-top: 18px; border-top: 1px solid #1E1B22">
 <div style="font-size: 22px; letter-spacing: -0.01em">${esc(bot.name)}</div>
 <p style="margin: 10px 0 0; max-width: 520px; font-size: 17px">this browser does not hold the link for this bot.</p>

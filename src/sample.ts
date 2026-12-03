@@ -36,7 +36,7 @@ export function sample(name: string): Partial<State> {
     ],
     markets: {
       perps: Array.from({ length: 45 }, (_, i) => ({ symbol: ["SOL", "BTC", "ETH", "WIF", "BONK"][i % 5] + (i > 4 ? i : ""), price: 174.9 / (i + 1), changePct: (i % 7) - 3, volumeUsd: 9e7 / (i + 1) })),
-      coins: [{ symbol: "WIF", name: "dogwifhat", address: "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm", price: 1.87, changePct: 4.2, volumeUsd: 1.4e7, poolUsd: 8.2e6 }, { symbol: "POPCAT", name: "popcat", address: "7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr", price: 0.412, changePct: -6.1, volumeUsd: 3.1e6, poolUsd: 2.4e6 }],
+      coins: [{ symbol: "WIF", name: "dogwifhat", address: "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm", price: 1.87, changePct: 4.2, volumeUsd: 1.4e7, poolUsd: 8.2e6, standard: true }, { symbol: "POPCAT", name: "popcat", address: "7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr", price: 0.412, changePct: -6.1, volumeUsd: 3.1e6, poolUsd: 2.4e6, standard: false }],
       predictions: [{ title: "fed decision in january", closes: "2027-01-27T19:00:00Z", markets: [{ id: "FED-27JAN-CUT", title: "cut", yes: 0.58, no: 0.44 }, { id: "FED-27JAN-HOLD", title: "hold", yes: 0.4, no: 0 }] }],
       names: { sol: "So11111111111111111111111111111111111111112" },
     },
@@ -55,6 +55,8 @@ export function sample(name: string): Partial<State> {
   if (name === "stopped") Object.assign(a, { mode: "play", sessionEndsAt: 0, stopped: true, equityMicro: 9480 * M, exposureMicro: 0 }), (base.positions = []);
   if (name === "challenge") Object.assign(a, { rank: 5, stage: "challenge", wins: 0, losses: 0, startMicro: 100 * M, equityMicro: 104.2 * M, cashMicro: 60 * M, exposureMicro: 44 * M });
   if (name === "passed") Object.assign(a, { rank: 5, passed: true, startMicro: 50000 * M, equityMicro: 50000 * M, cashMicro: 50000 * M, exposureMicro: 0 });
+  if (name === "signer" || name === "signernew") Object.assign(base, { hasKey: false, bot: { ...base.bot!, signer: "96WfVZdFC6cDsFpQTtyiyzosLSkbEZ7yywMwBFKTvFvt" }, pasteLine: "read https://functions.bounded.sh/apps/sample/api/b/111 and trade my account. sign every request with your key." });
+  if (name === "signernew") Object.assign(base, { acct: null, positions: [], orders: [], sessions: [] });
   if (name === "nokey") Object.assign(base, { hasKey: false, pasteLine: "" });
   if (name === "new") Object.assign(base, { acct: null, positions: [], orders: [], sessions: [] });
   if (name === "nox") Object.assign(base, { x: null, bot: null, acct: null });

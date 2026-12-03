@@ -46,7 +46,8 @@
       "xHandle": "String",
       "name": "String",
       "keyHash": "String",
-      "createdAt": "UInt"
+      "createdAt": "UInt",
+      "signer": "String?"
     },
     "indexes": [
       "keyHash",
@@ -86,7 +87,8 @@
       "seasonPnlMicro": "Int",
       "stage": "String?",
       "passed": "Bool?",
-      "sessionStartedAt": "UInt?"
+      "sessionStartedAt": "UInt?",
+      "tier": "String?"
     },
     "indexes": [
       "xId",
