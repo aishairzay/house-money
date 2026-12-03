@@ -12,13 +12,14 @@ import { profile } from "./screens/profile";
 import { board } from "./screens/board";
 import { markets } from "./screens/markets";
 import { ranks } from "./screens/ranks";
+import { funded } from "./screens/funded";
 
 const APP_ID = "66083f57734a8e03028f0c5b";
 const API = `https://functions.bounded.sh/apps/${APP_ID}/api`;
 
 const s: State = {
   ready: false, known: false, user: null, x: null, xError: "", bot: null, setup: "", hasKey: false, pasteLine: "",
-  acct: null, positions: [], orders: [], sessions: [], board: [], markets: null, profile: null, ticket: "perp", msg: "", busy: false,
+  acct: null, positions: [], orders: [], sessions: [], board: [], markets: null, house: null, own: null, pendingSeat: "", profile: null, ticket: "perp", msg: "", busy: false,
   now: Math.floor(Date.now() / 1000),
 };
 let sdk: any = null;
@@ -61,7 +62,9 @@ function setKey() {
 async function boot() {
   render();
   sdk = await import("@bounded-sh/client");
-  await sdk.init({ appId: APP_ID, walletLogin: true });
+  // The backend says which network the app is on: "" on the simulator, "solana_mainnet" once it has moved.
+  const chain = await fetch(`${API}/net`).then((r) => r.json()).then((r) => r.chain || "").catch(() => "");
+  await sdk.init({ appId: APP_ID, walletLogin: true, ...(chain ? { chain } : {}) });
   sdk.onAuthStateChanged(async (u: any) => {
     s.user = u && !u.isAnonymous ? u : null;
     if (s.user) localStorage.setItem("hm:in", "1"); else if (!sdk.getAuthLoading()) localStorage.removeItem("hm:in");
@@ -93,7 +96,12 @@ async function loadUser() {
     else if (claim.ownerId !== s.user.id) { s.xError = `@${s.x.handle} is already tied to another account here. it cannot be moved.`; return; }
     // One outside bot per x: the bot's id is the x account's id.
     const bot = await sdk.get(`bots/${s.x.id}`);
-    if (bot) { s.bot = { id: s.x.id, name: bot.name, xId: s.x.id, createdAt: bot.createdAt, signer: bot.signer || "" }; await watchBot(); }
+    if (bot) {
+      s.bot = { id: s.x.id, name: bot.name, xId: s.x.id, createdAt: bot.createdAt, signer: bot.signer || "" };
+      // The owner's wallet is the only one a seat for this bot can be taken with, and the one profit is paid to.
+      if (s.user.address && bot.wallet !== s.user.address) await sdk.set(`bots/${s.x.id}`, { wallet: s.user.address });
+      await watchBot();
+    }
   } catch (e: any) { s.msg = String(e?.message || e); }
 }
 
@@ -130,11 +138,16 @@ setInterval(() => {
 
 async function loadScreen() {
   const p = path();
-  const want = p === "/app/markets" ? "markets" : p.startsWith("/bot/") ? p : "";
+  const want = p === "/app/markets" ? "markets" : p === "/app/funded" ? "funded" : p.startsWith("/bot/") ? p : "";
   if (sampled || !want || want === loaded) return;
   loaded = want;
   try {
     if (want === "markets") s.markets = await (await fetch(`${API}/markets`)).json();
+    else if (want === "funded") {
+      s.pendingSeat = (s.bot && !s.acct?.seat && localStorage.getItem("seat:" + s.bot.id)) || "";
+      s.house = (await (await fetch(`${API}/house`)).json()).house;
+      if (s.bot?.signer) s.own = await (await fetch(`${API}/wallet/${s.bot.signer}`)).json();
+    }
     else { s.profile = null; missing = false; const r = await (await fetch(`${API}${want}`)).json(); if (r.bot) s.profile = r; else missing = true; }
   } catch { loaded = ""; }
   render();
@@ -152,7 +165,27 @@ const call = async (route: string, q: Record<string, string>) => {
   await refresh();
 };
 
+// Tell the engine about a seat. It starts the seat's challenge, or funds it once the challenge is passed.
+async function useSeat(id: string) {
+  if (!id) { s.msg = "this bot holds no seat."; return; }
+  const r = await (await fetch(`${API}/seat/${id}`)).json();
+  s.msg = r.text || "";
+  if (r.ok || /already used/.test(s.msg)) localStorage.removeItem("seat:" + s.bot?.id);
+  await refresh();
+  loaded = "";
+}
+
 const actions: Record<string, (el: HTMLElement) => any> = {
+  seat: (el) => act(async () => {
+    if (!s.bot || !s.user?.address) { s.msg = "sign in again so your wallet can pay."; return; }
+    const id = "s" + nonce();
+    // The wallet pays the fee into the house account. The app's rules fix the price and where the money goes.
+    await sdk.set(`seats/${id}`, { botId: s.bot.id, owner: s.user.address, stack: Number(el.dataset.stack) * 1e6, tier: el.dataset.tier, fee: Number(el.dataset.fee) * 1e6, at: Math.floor(Date.now() / 1000) }, { onchain: true });
+    localStorage.setItem("seat:" + s.bot.id, id);
+    await useSeat(id);
+  }),
+  useseat: () => act(() => useSeat(s.acct?.seat || s.pendingSeat)),
+  claim: () => act(async () => { await call("claim", {}); loaded = ""; }),
   signin: () => {
     if (s.user || (!s.known && localStorage.getItem("hm:in"))) return go("/app");
     if (s.ready) { wantApp = true; act(async () => { await sdk.openBoundedWidget({ methods: ["google"], wallet: true }); }); }
@@ -165,7 +198,7 @@ const actions: Record<string, (el: HTMLElement) => any> = {
     const name = (draft.botname || "").trim().slice(0, 24) || "my bot";
     const k = randomKey();
     const createdAt = Math.floor(Date.now() / 1000);
-    await sdk.set(`bots/${s.x.id}`, { ownerId: s.user.id, xId: s.x.id, xHandle: s.x.handle, name, keyHash: await sha256(k), createdAt });
+    await sdk.set(`bots/${s.x.id}`, { ownerId: s.user.id, xId: s.x.id, xHandle: s.x.handle, name, keyHash: await sha256(k), createdAt, ...(s.user.address ? { wallet: s.user.address } : {}) });
     localStorage.setItem("botkey:" + s.x.id, k);
     s.bot = { id: s.x.id, name, xId: s.x.id, createdAt };
     s.setup = "connect";
@@ -303,6 +336,7 @@ function screen(): string {
   if (wait !== null) return wait;
   if (p === "/app/bots") return bots(s);
   if (p === "/app/ranks") return ranks(s);
+  if (p === "/app/funded") return funded(s);
   return dashboard(s);
 }
 

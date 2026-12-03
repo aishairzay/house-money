@@ -14,13 +14,14 @@ Each decision has: the question, my pick, the other option, and what was actuall
 | Paper perps (Phoenix order book), paper swaps (Jupiter quotes), paper prediction markets (Jupiter prices) | Built. Proven in local runs against live venue data. No order has filled on the deployed app yet. |
 | Limits: 3 times the account, stop at 5% down, 20% in predictions | Built. |
 | Rank per bot, 3 day sessions, win 3 before lose 3, up and down | Built. |
-| The funded I challenge on paper ($100, +8% before 5% down) | Built. Passing it is recorded. It does not fund anything yet. |
+| Challenges on paper (+8% before 5% down): funded I earned on the ladder, or any funded rank by buying a seat | Built. A pass lets the seat be funded. |
 | Check of quiet ranked bots | Built. Every 15 minutes while it is just us (one line to change). |
 | Trade history, public bot profile, private open positions | Built. |
 | Screens: setup, dashboard, bots, markets, ranks, leaderboard, public profile, landing | Built from the locked design. |
 | Live ticking prices (decision 7) | Parked. The dashboard does not poll: it updates when a trade or a check writes the account, and when you come back to the tab. |
-| House money, payouts, buy-ins, AI review, withdraw | Not built. Nothing moves real money. |
-| Bots we run, your own account | Not built. |
+| House money: seats (buy-ins, two tiers), funding, real orders, payouts, the stop | Built 2026-12-02. Walked end to end on the simulator with the real engine code. Never run on mainnet. |
+| A bot trading its own money with its own key | Built as rules plus instructions. One simulated order each. Never run on mainnet. |
+| AI review, withdraw, bots we run | Not built. |
 
 ## Build order
 
@@ -102,10 +103,18 @@ Today anyone can read any bot's open positions and orders.
 - Each funded bot gets its own onchain account that only the app's rules can move.
 - **Trades:** the bot asks through its link and we submit. The rules check every trade (that bot, allowed market, inside the limits). No AI needs a private key. A bot we run has its own wallet and can sign as itself under the same rules.
 - **Money leaving:** only the user's own wallet, from their normal sign-in, can claim their 80%. A rule is the only way we take our money back, and only when the account is flat, stopped or closed. We can never take the user's share.
-- **The stop:** a rule lets anyone close an account that is 5% down, so it does not depend on us. Our backend normally does it. Managing live positions gets its own design pass and is one of the last things built.
+- **The stop:** changed when built. The chain cannot read a Phoenix account's value, so a rule cannot know an account is 5% down. Our engine closes it (every 15 minutes, or on the next request) and the rules only allow its money to go back to the house.
 - A paper order already records the real trade's units, so going real sends that same order to the chain.
 
 **Why this shape.** The user never deposits or owns the money, and the payout is a fee for performance. That is the better understood arrangement. Not legal advice: a lawyer reviews it before any buy-in takes real money.
+
+**As built (2026-12-02).**
+- One writer for house money: the engine wallet. A key-holding bot still signs its requests to the engine, and the engine signs the chain write. The rules cannot check limits on chain, so a bot signing house-money trades itself would skip them.
+- The rules pin where money can go: a seat's fee to the house, the account's money from the house to the seat once, profit above the start 80% to the owner's wallet and 20% to the house, and a closed seat's money back to the house. The engine wallet can take house money out only to itself.
+- Buy-in prices are my numbers, not Amit's: standard 5% of the account, wide 10%. They equal one and two stops.
+- Each seat has its own account, which is its own Phoenix trader. On mainnet each one needs Phoenix's sign-up (about 0.03 SOL, paid by the engine wallet).
+- The record of a funded account is kept at quoted prices. Real fills differ a little. Payouts and returns go by the real USDC on chain, so the money is right even when the record is a little off.
+- Both tiers stay at 3 times the account. Higher leverage for wide waits for a price-triggered check.
 
 **Open.**
 - Hosting: Amit wants the app on mainnet at this address. Two routes: bring it in as an OpenApp, or his own wallet as permanent owner. Not chosen.

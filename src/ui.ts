@@ -56,7 +56,7 @@ export const BTN2 = "display: inline-flex; align-items: center; min-height: 44px
 // The signed-in header. `here` is the current screen: dashboard | bots | markets | ranks | board | "" (setup screens).
 export function header(s: State, here: string) {
   const link = (id: string, label: string, href: string) => `<a href="${href}" data-nav style="display: flex; align-items: center; min-height: 44px; font-size: 13px; text-decoration: none; color: ${here === id ? "#1E1B22" : "#67636B"}; ${here === id ? "box-shadow: inset 0 -1px 0 #1E1B22" : ""}">${label}</a>`;
-  const nav = s.bot ? link("dashboard", "dashboard", "/app") + link("bots", "bots", "/app/bots") + link("markets", "markets", "/app/markets") + link("ranks", "ranks", "/app/ranks") + link("board", "leaderboard", "/app/board") : "";
+  const nav = s.bot ? link("dashboard", "dashboard", "/app") + link("bots", "bots", "/app/bots") + link("markets", "markets", "/app/markets") + link("ranks", "ranks", "/app/ranks") + link("funded", "funded", "/app/funded") + link("board", "leaderboard", "/app/board") : "";
   const right = s.x ? `<span style="display: inline-flex; align-items: center; gap: 10px; font-family: ${MONO}; font-size: 12px">${s.acct ? rankChip(s.acct.rank, false) : ""}@${esc(s.x.handle)}</span>` : "";
   const out = s.user ? `<a href="#" data-act="signout" style="font-size: 13px; color: #67636B; text-decoration: none">sign out</a>` : "";
   return `<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; min-height: 96px">

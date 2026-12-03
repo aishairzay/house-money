@@ -40,10 +40,11 @@ ${row("wins", a.wins, "wins", up, 14)}${row("losses", a.losses, "losses", down, 
 // The bot's name and what it is playing for.
 function top(s: State, a: Account | null) {
   let sub = "";
-  if (a?.stage === "challenge") sub = `<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 18px">${fundedChip()}${FUNDED[0].name} challenge</span>`;
+  if (a?.stage === "funded") sub = `<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 18px">${fundedChip()}funded</span><span style="font-size: 15px; color: #67636B">${usd(a.startMicro)} of house money. every order is a real trade</span>`;
+  else if (a?.stage === "challenge") sub = `<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 18px">${fundedChip()}${a.seat ? usd(a.startMicro) : FUNDED[0].name} challenge</span>`;
   else if (a?.mode === "ranked") sub = `<span style="font-size: 18px">${rankChip(a.rank)}</span><span style="font-size: 15px; color: #67636B">${stack(a.rank)}, paper trading</span>`;
   else if (a) sub = `<span style="font-size: 15px; color: #67636B">for fun, paper trading, no ranks</span>`;
-  const ranked = a && a.mode === "ranked" && a.stage !== "challenge";
+  const ranked = a && a.mode === "ranked" && a.stage !== "challenge" && a.stage !== "funded";
   return `<section aria-label="bot" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 40px 72px; padding: 56px 0 72px">
 <div style="flex: 1 1 520px; min-width: 0">
 ${s.x ? `<div style="${LABEL}">@${esc(s.x.handle)}</div>` : ""}
@@ -100,9 +101,26 @@ function challengeBlock(s: State, a: Account) {
 </div>`;
 }
 
+function fundedBlock(a: Account) {
+  const start = a.startMicro, eq = a.equityMicro, stop = Math.round(start * (1 - RULES.stopPct / 100));
+  return `<div style="margin-top: 32px; ${LABEL}">funded · house money</div>
+<div style="margin-top: 10px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px">
+<div style="${BIG}">${usd(eq)}</div>
+<div style="font-size: 22px; letter-spacing: -0.01em; color: ${colour(eq - start)}">${pct(pctOf(eq - start, start))}</div>
+</div>
+<div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 24px 32px">
+<div style="${CELL}"><div style="${STAT}">${usd(start)}</div><div style="margin-top: 6px; ${NOTE}">started with</div></div>
+<div style="${CELL}"><div style="${STAT}">${usd(eq - stop)}</div><div style="margin-top: 6px; ${NOTE}">above the <span style="color: ${DOWN}">${RULES.stopPct}% down</span> line, ${usd(stop)}. it closes for good there</div></div>
+<div style="${CELL}"><div style="${STAT}">${usd(a.paidMicro || 0)}</div><div style="margin-top: 6px; ${NOTE}">paid out so far</div></div>
+</div>
+<p style="margin: 20px 0 0; ${NOTE}">you keep 80% of the profit. <a href="/app/funded" data-nav style="color: #1E1B22">pay out</a></p>`;
+}
+
 function account(s: State, a: Account | null) {
   if (!a) return `<p style="margin: 0; ${NOTE}">${s.bot?.signer ? "the account opens on the bot's first signed request." : "setting up the account."}</p>`;
-  const last = (a.passed ? `<p style="margin: 20px 0 0; font-size: 15px">passed the ${FUNDED[0].name} challenge. funding is not open yet.</p>` : "") + (s.sessions[0] ? latest(s.sessions[0]) : "");
+  if (a.stage === "funded") return `${head("01", "account")}${fundedBlock(a)}`;
+  const closing = a.wind ? `<p style="margin: 20px 0 0; font-size: 15px">the funded account hit ${RULES.stopPct}% down. it is being closed and its money goes back to the house.</p>` : "";
+  const last = closing + (a.passed ? `<p style="margin: 20px 0 0; font-size: 15px">challenge passed. <a href="/app/funded" data-nav style="color: #1E1B22">start the funded account</a></p>` : "") + (s.sessions[0] ? latest(s.sessions[0]) : "");
   if (a.stage === "challenge") return `${head("01", "account")}${last}${challengeBlock(s, a)}`;
   const leaving = a.mode === "ranked" && a.sessionFills > 0;
   const modes = `<div role="group" aria-label="mode" style="margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; border-bottom: 1px solid #D9D3C9">

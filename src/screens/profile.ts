@@ -58,7 +58,8 @@ export function profile(s: State): string {
   const stat = (big: string, small: string, c = "#1E1B22") => `<div style="flex: 1 1 auto; white-space: nowrap; padding-top: 18px; border-top: 1px solid #D9D3C9">
 <div style="font-size: clamp(30px, 3.2vw, 44px); line-height: 1.05; letter-spacing: -0.03em; color: ${c}">${big}</div>
 <div style="margin-top: 8px; font-size: 14px; color: #67636B">${small}</div></div>`;
-  const stage = b.stage === "challenge" ? `<p style="margin: 16px 0 0; font-size: 15px">in the funded I challenge. make ${RULES.challengeWinPct}% before it loses ${RULES.stopPct}%.</p>`
+  const stage = b.funded ? `<p style="margin: 16px 0 0; font-size: 15px">funded. trading house money${b.paidMicro ? `, ${usd(b.paidMicro)} paid out so far` : ""}.</p>`
+    : b.stage === "challenge" ? `<p style="margin: 16px 0 0; font-size: 15px">in the funded I challenge. make ${RULES.challengeWinPct}% before it loses ${RULES.stopPct}%.</p>`
     : b.passed ? `<p style="margin: 16px 0 0; font-size: 15px">passed the funded I challenge.</p>` : "";
 
   const hero = `${mine ? `<div style="margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 0 0 0 16px; border: 1px solid #D9D3C9; font-size: 13px">

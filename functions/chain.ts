@@ -22,3 +22,6 @@ export async function desk(ctx: any, acct: string) {
   const [usdc, perps, address] = await Promise.all([q("usdc"), q("perpsUsd"), q("address")]);
   return { usdcMicro: Number(usdc ?? 0), perpsMicro: Number(perps ?? 0), address: String(address ?? "") };
 }
+
+// Phoenix's own sign-up for a new account, paid by the engine wallet. Returns "" when it landed.
+export const phoenixSignup = async (ctx: any, authority: string): Promise<string> => (await call(ctx, { op: "phoenixSignup", authority })).error || "";

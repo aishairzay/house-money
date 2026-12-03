@@ -11,8 +11,8 @@
     "egress": [
       {
         "id": "venues",
-        "title": "Prices from the real venues",
-        "description": "Paper trades fill from Phoenix's order book and Jupiter quotes. CoinGecko supplies coin data and values. The minute check calls this app's own public API.",
+        "title": "Venues, prices and the chain",
+        "description": "Paper trades fill from Phoenix's order book and Jupiter quotes. CoinGecko supplies coin data and values. The check calls this app's own public API. The engine wallet reaches the platform to sign chain writes, and Solana and Phoenix for a new account's Phoenix sign-up.",
         "allow": [
           "pro-api.coingecko.com",
           "perp-api.phoenix.trade",
@@ -20,7 +20,8 @@
           "housemoney-api.bounded.page",
           "realtime.bounded.sh",
           "auth.bounded.sh",
-          "wallet-auth.bounded.sh"
+          "wallet-auth.bounded.sh",
+          "api.mainnet-beta.solana.com"
         ],
         "mode": "locked"
       }
@@ -247,7 +248,8 @@
       "timeout": 60,
       "secrets": [
         "COINGECKO_API_KEY",
-        "ENGINE_KEY"
+        "ENGINE_KEY",
+        "CHAIN"
       ]
     },
     "sweep": {
@@ -264,7 +266,8 @@
       ],
       "timeout": 30,
       "secrets": [
-        "ENGINE_KEY"
+        "ENGINE_KEY",
+        "CHAIN"
       ]
     }
   },

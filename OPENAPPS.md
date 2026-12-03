@@ -86,13 +86,17 @@ Paper trades are priced by the venue the real trade would use. Code: `functions/
 
 `src/landing.html` is the locked landing design as plain markup. The app screens are in `src/screens/`, one function per screen, built from `design/app/`. `src/main.ts` holds routes, data and actions; `src/types.ts` is the state every screen reads.
 `npm run dev` with `?sample=<name>` shows the signed-in screens with made-up data (`src/sample.ts`, never in a build).
-Shown but not built: house money and payouts, buy-ins, "run one here", withdraw.
+The funded screen (`src/screens/funded.ts`) is where a person buys a seat, starts the funded account and pays out. Shown but not built: "run one here", withdraw.
 
-## Not built: real money
+## House money
 
-Nothing moves real money. The agreed shape is in `design/DECISIONS.md`, decision 8. What the platform supports for that leg, from its docs, not run:
+Built and walked on the simulator (`node scripts/walk.mjs`). Not yet run on mainnet. See decision 8 in `design/DECISIONS.md`.
 
-- One app with a named escrow account per bot in its policy. One OpenApp per bot with its own treasury is not available today.
-- Phoenix perps and Jupiter swaps exist as onchain plugins (`npx openapps plugins describe PhoenixPerpsPlugin.placeLong --json`). The docs describe them as mainnet only, with separate onboarding for each Phoenix trading wallet.
-- Standing approvals cover app actions and swaps, not perps.
-- Onchain rules can cap flow (`rollingSum`) but cannot read a position's profit or loss, so a loss stop for real money has to be enforced by the function plus a deposit cap per bot.
+- **The engine wallet** (`@const.ENGINE`) signs every chain write the engine makes. Its key is the secret `ENGINE_KEY`. It lives in the `chain` function (`chain-src/chain.ts`, built by `npm run build:chain` into `functions/chainfn/`). Only `api` can call it.
+- **Seats** (`seats/$seatId`): a person's wallet pays the fee into the `house` account. standard 5% of the account, wide 10%, the earned funded I seat is free. A paid seat starts a paper challenge at that size (+8% before 5% down).
+- **Funding** (`funds/$seatId`): after a passed challenge the engine moves the account's money from `house` into the seat's own account. Once per seat. It waits if the house holds too little.
+- **Orders** on a funded account: the real trade goes first (`margin`, `perps`, `swaps` collections, Phoenix and Jupiter plugins), then the record. The record uses quoted prices. Prediction markets stay on paper.
+- **Payouts** (`payouts/$seatId/p/$n`): only USDC the seat holds above its start. The rule splits it 80% to the seat's owner wallet, 20% to `house`. Nowhere else.
+- **The stop**: the engine closes a funded account at 5% down (the 15 minute check, or the next request), then `returns` sends its USDC back to `house`. The chain cannot read a Phoenix account's value, so this is the engine's job.
+- **Own money**: a bot that holds its own key can write the same `margin`, `perps` and `swaps` collections for its own wallet (the account id is the wallet). Not ranked, no stop. `GET /api/own` explains it.
+- **Mainnet**: the secret `CHAIN` is `simulator` now. Set it to `solana_mainnet` once the app has moved. On mainnet the engine pays Phoenix's sign-up for each new account (about 0.03 SOL) on its first margin post.

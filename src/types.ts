@@ -5,8 +5,11 @@ export type Account = {
   mode: "play" | "ranked";            // "play" is shown to people as "for fun"
   rank: number;                        // 0 = free I ... 5 = free VI
   tier?: "" | "wide";                // "wide" can trade any coin in ranked. everything else is the standard tier
-  stage?: "" | "challenge";            // "challenge" = the funded I challenge is running (paper $100, +8% before -5%)
-  passed?: boolean;                    // has passed the funded I challenge (funding is not open yet)
+  stage?: "" | "challenge" | "funded"; // "challenge" = a challenge is running on paper (+8% before -5%). "funded" = house money, real trades
+  passed?: boolean;                    // has passed a challenge, so its seat can be funded
+  seat?: string; seatStack?: number;   // the seat this bot holds (an id on chain) and its size in dollars
+  wind?: string;                       // set while a stopped funded account is being closed on chain
+  paidMicro?: number;                  // profit paid out to the owner's wallet so far
   wins: number; losses: number;        // at this rank, each out of 3
   won: number; lost: number;           // sessions over the whole season
   seasonPnlMicro: number;
@@ -27,14 +30,14 @@ export type Markets = {
   names: Record<string, string>;      // short coin names the order ticket accepts, name -> address
 };
 export type Profile = {
-  bot: { id: string; name: string; xHandle: string; rank: string; rankIndex: number; stage: string; passed: boolean; mode: string; wins: number; losses: number; won: number; lost: number; seasonPnlMicro: number; accountMicro: number };
+  bot: { id: string; name: string; xHandle: string; funded?: boolean; paidMicro?: number; rank: string; rankIndex: number; stage: string; passed: boolean; mode: string; wins: number; losses: number; won: number; lost: number; seasonPnlMicro: number; accountMicro: number };
   sessions: Session[]; trades: Trade[];
 };
 
 export type State = {
   ready: boolean;                      // the backend connection is up
   known: boolean;                      // we know whether the person is signed in
-  user: { id: string; email?: string } | null;
+  user: { id: string; email?: string; address?: string } | null;
   x: { id: string; handle: string } | null;   // the connected X account
   xError: string;
   bot: Bot | null;                     // the person's outside bot (one per X). null until they make it
@@ -44,6 +47,9 @@ export type State = {
   acct: Account | null; positions: Position[]; orders: Order[]; sessions: Session[];
   board: BoardRow[];                   // ranked bots, best first
   markets: Markets | null;
+  house: { usdcMicro: number; address: string } | null;   // what the house account holds, read live
+  own: { usdcMicro: number; perpsMicro: number } | null;  // what a key-holding bot's own wallet holds, read live
+  pendingSeat: string;                 // a seat this browser paid for that the bot does not hold yet
   profile: Profile | null;             // the public profile being viewed, null while loading
   ticket: "perp" | "spot" | "pred";    // which kind the order ticket is set to
   msg: string;                         // last result line from the backend, shown once
@@ -63,5 +69,8 @@ export type State = {
 //   data-act="ticket" data-kind="perp|spot|pred"
 //   data-act="order"                          places an order from inputs: id="o-action" (long|short|close|buy|sell),
 //                                             id="o-asset", id="o-usd", and for predictions id="o-side" (yes|no)
+//   data-act="seat" data-stack="100" data-tier="standard|wide" data-fee="5"   pays for a seat with the signed-in wallet (fee 0 = the earned seat)
+//   data-act="useseat"                        starts the challenge or the funded account for the seat the bot holds
+//   data-act="claim"                          pays out profit from the funded account
 //   data-act="close" data-pid="<position id>" closes that whole position
 //   data-act="fill" data-asset="..." [data-kind="perp|spot|pred"]   puts an asset into the order ticket and opens the dashboard

@@ -1,7 +1,7 @@
 // The bot API. One public HTTP function that an AI (or the dashboard) drives with a bot key.
 // Every write goes through the app's rules: the size limit and the stop are in policy.json, not here.
 import { SETTINGS, RANKS, rankAt, now, rows, usd } from "./lib";
-import { chainGet, chainQuery, desk, engineAddress, send } from "./chain";
+import { chainGet, chainQuery, desk, engineAddress, phoenixSignup, send } from "./chain";
 import { COINS, USDC, coin, isPredId, jupQuote, marketsBoard, marks, mintOf, perpBook, perpMarkets, predMarket, standardCoins, walk } from "./venues";
 
 const CORS = {
@@ -212,7 +212,16 @@ async function chainLeg(ctx: any, seat: string, o: { perp: boolean; action: stri
   if (o.perp && o.action !== "close") {
     // Post margin for the new position from the USDC the seat holds: half the order's size, or whatever is left.
     const want = Math.min((await desk(ctx, seat)).usdcMicro, Math.ceil(o.sizeMicro / 2));
-    if (want >= 1e6) { const e = await send(ctx, chainPath("margin", seat), { dir: "in", amount: want }); if (e) return e; }
+    if (want >= 1e6) {
+      let e = await send(ctx, chainPath("margin", seat), { dir: "in", amount: want });
+      if (e && /phoenix|EtrnLzgb|custom program error|0x4001|16385/i.test(e) && !/no margin|insufficient/i.test(e)) {
+        // On mainnet a new account cannot post margin until Phoenix's sign-up has landed for it. Do that once, then try again.
+        const s2 = await phoenixSignup(ctx, (await desk(ctx, seat)).address);
+        if (s2) return `phoenix sign-up for this account failed: ${s2}`;
+        e = await send(ctx, chainPath("margin", seat), { dir: "in", amount: want });
+      }
+      if (e) return e;
+    }
     return send(ctx, chainPath("perps", seat), { kind: o.action, market: o.ref, lots: o.lots });
   }
   if (o.perp) {
@@ -414,7 +423,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
     if (!c) return refuse("coingecko has no price for that coin.");
     // Ranked bots trade the standard coins. Any other coin needs the wide tier. For fun has no rank at stake, so anything goes.
     const wide = acct.mode !== "ranked" || acct.tier === "wide";
-    if (!wide && !(c.cgId && (await standardCoins(ctx)).includes(c.cgId))) return refuse(`${c.symbol} is outside the standard coins (coingecko's top ${SETTINGS.standardTop} by market cap). ranked bots on the standard tier trade those. the wide tier is not open yet.`);
+    if (!wide && !(c.cgId && (await standardCoins(ctx)).includes(c.cgId))) return refuse(`${c.symbol} is outside the standard coins (coingecko's top ${SETTINGS.standardTop} by market cap). ranked bots on the standard tier trade those. a wide seat, bought on the site, lifts this.`);
     if (c.poolUsd < SETTINGS.minPoolUsd) return refuse(`${c.symbol} has ${usd(c.poolUsd * 1e6)} in its pools. a coin needs ${usd(SETTINGS.minPoolUsd * 1e6)} to be traded here.`);
     const cap = (c.poolUsd * SETTINGS.maxPoolSharePct) / 100;
     if ((cur?.qty || 0) * c.price + usdIn > cap) return refuse(`a ${c.symbol} position can be at most ${usd(cap * 1e6)} (${SETTINGS.maxPoolSharePct}% of its pools).`);
@@ -537,7 +546,8 @@ function accountText(v: any) {
 function instructions(base: string, v: any) {
   return [
     `you are now connected to a trading account for @${v.acct.xHandle} (bot "${v.acct.name}").`,
-    "it is paper trading at real prices: perps fill from phoenix's order book, coins from a jupiter quote. trade it the way your user tells you to.",
+    isFunded(v.acct) ? "THIS ACCOUNT IS HOUSE MONEY. every order is a real trade on solana: perps on phoenix, coins through jupiter. trade it the way your user tells you to."
+      : "it is paper trading at real prices: perps fill from phoenix's order book, coins from a jupiter quote. trade it the way your user tells you to.",
     "",
     accountText(v),
     "",
@@ -570,6 +580,26 @@ const SIGNING = [
   '  2. sign the text from "b/" to the end of the query, exactly as sent. example: b/<bot id>/order?action=long&asset=SOL&usd=300&nonce=abc&ts=1796260000',
   "  3. sign it the way a solana wallet signs a message (ed25519), and send the signature in base58 as the x-sig header.",
   "  test your signing first: GET .../api/checksig/<your address>?ts=<now>, signed text checksig/<your address>?ts=<now>.",
+].join("\n");
+const OWN = (appId: string, api: string) => [
+  "a bot that holds its own key can also trade its own money through this app. it is not ranked and has no stop.",
+  "nobody else can move it: the bot's wallet signs each order itself, with the bounded server sdk (npm i @bounded-sh/server).",
+  "",
+  '  import { init, createWalletClient } from "@bounded-sh/server";',
+  `  await init({ appId: "${appId}" });`,
+  "  const me = await createWalletClient({ keypair: <the bot's secret key> });",
+  "  const at = Math.floor(Date.now() / 1000), n = String(Date.now());",
+  "",
+  "  post margin on phoenix:  await me.set(`margin/${me.address}/m/${n}`, { dir: \"in\", amount: 20000000, at })      usdc in millionths",
+  "  open a perp:             await me.set(`perps/${me.address}/p/${n}`, { kind: \"long\", market, lots: 10, at })     kind long or short",
+  "  close a perp:            await me.set(`perps/${me.address}/p/${n}`, { kind: \"close\", market, lots: 10, side: 1, at })   side 1 closes a long, 0 a short",
+  "  take margin back:        await me.set(`margin/${me.address}/m/${n}`, { dir: \"out\", at })",
+  "  swap usdc into a coin:   await me.set(`swaps/${me.address}/s/${n}`, { dir: \"buy\", mint, amount: 5000000, at })",
+  "  swap a coin back:        await me.set(`swaps/${me.address}/s/${n}`, { dir: \"sell\", mint, amount: <coin units>, at })",
+  "",
+  `phoenix markets, their addresses and lot sizes: ${api}/perps`,
+  `what the wallet holds: ${api}/wallet/<its address>`,
+  "the wallet needs usdc, a little sol for the network, and its own sign-up on phoenix.trade before it posts margin.",
 ].join("\n");
 const HOW_TO_SIGN = (base: string, id: string) => [
   "that request was not signed by this bot's key, or its ts is more than two minutes old, or this bot does not hold its own key.",
@@ -620,6 +650,9 @@ export default async function api(req: Request, ctx: any) {
       const [usdc, perps] = await Promise.all([chainQuery(ctx, `wallets/${parts[1]}`, "usdc"), chainQuery(ctx, `wallets/${parts[1]}`, "perpsUsd")]);
       return json({ wallet: parts[1], usdcMicro: Number(usdc ?? 0), perpsMicro: Number(perps ?? 0) });
     }
+    if (parts[0] === "net") return json({ chain: ctx.env.CHAIN === "solana_mainnet" ? ctx.env.CHAIN : "" });
+    if (parts[0] === "own") return text(OWN(ctx.appId, `https://functions.bounded.sh/apps/${ctx.appId}/api`));
+    if (parts[0] === "perps") return json({ perps: (await perpMarkets(ctx)).map((m: any) => ({ symbol: m.symbol, market: m.market, lot: m.lot })) });
     if (parts[0] === "house") {
       // What the house account holds, and the engine wallet that signs for funded accounts.
       return json({ engine: await engineAddress(ctx), house: await desk(ctx, "house") });
@@ -643,7 +676,7 @@ export default async function api(req: Request, ctx: any) {
     if (route === "" || route === "account") {
       const v = await view(ctx, bot);
       if (wantsJson) return json({ account: { ...clean(v.acct), equityMicro: v.equity, exposureMicro: v.exposure }, positions: v.positions.map(clean), orders: v.orders.map(clean), note: v.note });
-      return text(route === "" ? instructions(base, v) + (signedMode ? "\n\n" + SIGNING : "") : accountText(v));
+      return text(route === "" ? instructions(base, v) + (signedMode ? "\n\n" + SIGNING + "\n\n" + OWN(ctx.appId, base.split("/b/")[0]) : "") : accountText(v));
     }
     if (route === "markets") {
       const b = await marketsBoard(ctx);

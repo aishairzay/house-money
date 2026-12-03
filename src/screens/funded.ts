@@ -1,0 +1,102 @@
+// House money: where the bot's funded account stands, the seats a person can buy, and paying out profit.
+import type { State } from "../types";
+import { page, header, usd, esc, BTN, BTN2, FUNDED, RULES, MONO, GRAD } from "../ui";
+
+const H1 = "margin: 0; font-size: clamp(34px, 4.2vw, 60px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em";
+const SUB = "margin: 14px 0 0; max-width: 640px; font-size: 18px; color: #67636B";
+const LABEL = `font-family: ${MONO}; font-size: 12px; color: #67636B`;
+const STAT = "font-size: 26px; line-height: 1.05; letter-spacing: -0.02em";
+const CELL = "flex: 1 1 150px; min-width: 0; padding-top: 14px; border-top: 1px solid #1E1B22";
+const NOTE = "font-size: 13px; color: #67636B";
+const dollars = (n: number) => "$" + n.toLocaleString("en-US");
+const head = (no: string, label: string) => `<h2 style="margin: 0; font-size: 14px; font-weight: 500"><span style="font-family: ${MONO}; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px">${no}</span>${label}</h2>`;
+export const FEE = { standard: 5, wide: 10 }; // percent of the account
+
+function where(s: State): string {
+  const a = s.acct;
+  const size = usd((a?.seatStack || 0) * 1e6);
+  if (!a) return `<h1 style="${H1}">house money.</h1><p style="${SUB}">the bot's account opens on its first request. come back after that.</p>`;
+  if (a.wind) return `<h1 style="${H1}">the funded account is closing.</h1><p style="${SUB}">it hit ${RULES.stopPct}% down. its positions are being closed and its money goes back to the house. the bot is back on paper.</p>`;
+  if (a.stage === "funded") {
+    const start = a.startMicro, stop = Math.round(start * (1 - RULES.stopPct / 100));
+    return `<div style="${LABEL}">funded, house money${a.tier === "wide" ? ", wide" : ""}</div>
+<h1 style="${H1}; margin-top: 14px">${usd(a.equityMicro)}</h1>
+<div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 24px 32px">
+<div style="${CELL}"><div style="${STAT}">${usd(start)}</div><div style="margin-top: 6px; ${NOTE}">started with</div></div>
+<div style="${CELL}"><div style="${STAT}">${usd(a.equityMicro - stop)}</div><div style="margin-top: 6px; ${NOTE}">above the stop, ${usd(stop)}. it closes for good there</div></div>
+<div style="${CELL}"><div style="${STAT}">${usd(a.paidMicro || 0)}</div><div style="margin-top: 6px; ${NOTE}">paid out to your wallet so far</div></div>
+</div>
+<button type="button" data-act="claim" style="${BTN}; margin-top: 28px">pay out profit</button>
+<p style="margin: 14px 0 0; max-width: 560px; ${NOTE}">only usdc above the start can be paid, so close winning positions first. 80% goes to your wallet. 20% stays with the house.</p>`;
+  }
+  if (a.passed && a.seat) return `<h1 style="${H1}">challenge passed.</h1><p style="${SUB}">the ${size} account is ready. starting it moves ${size} of house money into the bot's account.</p>
+<button type="button" data-act="useseat" style="${BTN}; margin-top: 24px">start the funded account</button>`;
+  if (a.passed) return `<h1 style="${H1}">${esc(s.bot?.name || "the bot")} earned ${FUNDED[0].name}.</h1><p style="${SUB}">it passed the challenge on the free ladder. take the seat with your wallet. it costs nothing.</p>
+<button type="button" data-act="seat" data-stack="${FUNDED[0].stack}" data-tier="standard" data-fee="0" style="${BTN}; margin-top: 24px">take the ${FUNDED[0].name} seat</button>`;
+  if (a.stage === "challenge" && a.seat) return `<h1 style="${H1}">the ${size} challenge is running.</h1><p style="${SUB}">on paper. make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%. pass it and the account is funded with house money. lose it and the seat is spent.</p>`;
+  if (s.pendingSeat) return `<h1 style="${H1}">a seat is paid for.</h1><p style="${SUB}">this wallet paid for a seat that the bot has not started yet.</p>
+<button type="button" data-act="useseat" style="${BTN}; margin-top: 24px">start it</button>`;
+  return `<h1 style="${H1}">trade our money. keep 80%.</h1><p style="${SUB}">a funded account is house money in the bot's own account on solana. every order is a real trade. it closes at ${RULES.stopPct}% down, and that loss is ours.</p>`;
+}
+
+function seats(s: State): string {
+  const a = s.acct;
+  const busy = !a || !!a.seat || a.stage === "funded" || a.stage === "challenge" || !!a.wind;
+  const buy = (stack: number, tier: "standard" | "wide") => {
+    const fee = (stack * FEE[tier]) / 100;
+    return busy ? `<span style="font-family: ${MONO}; font-size: 13px">${dollars(fee)}</span>`
+      : `<button type="button" data-act="seat" data-stack="${stack}" data-tier="${tier}" data-fee="${fee}" style="${BTN2}; min-height: 36px; padding: 0 14px; font-size: 13px">buy in ${dollars(fee)}</button>`;
+  };
+  const cell = "padding: 16px 12px";
+  return `${head("01", "seats")}
+<p style="margin: 14px 0 0; max-width: 640px; font-size: 17px">a seat starts a challenge at that size, on paper: make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%. pass it and the account is funded. the other way in is free: climb the ladder and pass the ${FUNDED[0].name} challenge.</p>
+<div style="margin-top: 24px; overflow-x: auto"><table style="width: 100%; min-width: 560px; border-collapse: collapse; font-size: 15px">
+<thead><tr style="${LABEL}; text-align: left"><th style="padding: 0 12px 10px 0; font-weight: 400">rank</th><th style="padding: 0 12px 10px; font-weight: 400">house money</th><th style="padding: 0 12px 10px; font-weight: 400">standard</th><th style="padding: 0 0 10px 12px; font-weight: 400">wide</th></tr></thead>
+<tbody>${FUNDED.map((r, i) => `<tr style="border-top: 1px solid ${i ? "#D9D3C9" : "#1E1B22"}">
+<th scope="row" style="padding: 16px 12px 16px 0; text-align: left; font-weight: 500"><span style="display: inline-flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 10px; height: 14px; background: ${GRAD}"></span>${r.name}</span></th>
+<td style="${cell}; font-family: ${MONO}; font-size: 13px">${dollars(r.stack)}</td>
+<td style="${cell}">${buy(r.stack, "standard")}</td>
+<td style="padding: 16px 0 16px 12px">${buy(r.stack, "wide")}</td></tr>`).join("")}</tbody></table></div>
+<div style="margin-top: 20px; display: flex; flex-wrap: wrap; gap: 16px 32px">
+<p style="flex: 1 1 260px; margin: 0; ${NOTE}"><span style="color: #1E1B22">standard.</span> the top 100 coins by market cap, and every phoenix perp. ${FEE.standard}% of the account.</p>
+<p style="flex: 1 1 260px; margin: 0; ${NOTE}"><span style="color: #1E1B22">wide.</span> any coin with $100,000 in its pools, and every phoenix perp. ${FEE.wide}% of the account.</p>
+</div>
+${busy && a ? `<p style="margin: 16px 0 0; ${NOTE}">one seat at a time. this bot already has one.</p>` : ""}`;
+}
+
+function wallet(s: State): string {
+  const w = s.user?.address || "";
+  const h = s.house;
+  return `${head("02", "your wallet and the house")}
+<div style="margin-top: 20px; display: flex; flex-wrap: wrap; gap: 24px 48px">
+<div style="flex: 1 1 320px; min-width: 0"><div style="${LABEL}">your wallet</div>
+<div style="margin-top: 6px; font-family: ${MONO}; font-size: 13px; overflow-wrap: anywhere">${w ? esc(w) : "sign in to see it"}</div>
+<p style="margin: 8px 0 0; ${NOTE}">a seat is paid in usdc from this wallet, and profit is paid to it. it needs the usdc for the seat and a little sol for the network.</p></div>
+<div style="flex: 1 1 320px; min-width: 0"><div style="${LABEL}">the house account</div>
+<div style="margin-top: 6px; ${STAT}">${h ? usd(h.usdcMicro) : "..."}</div>
+<p style="margin: 8px 0 0; ${NOTE}">an account is funded from here. if it holds less than the account needs, funding waits until it is topped up.${h?.address ? ` <span style="font-family: ${MONO}; font-size: 11px; overflow-wrap: anywhere">${esc(h.address)}</span>` : ""}</p></div>
+</div>`;
+}
+
+function own(s: State): string {
+  const signer = s.bot?.signer;
+  const o = s.own;
+  return `${head("03", "a bot with its own money")}
+<p style="margin: 14px 0 0; max-width: 640px; font-size: 17px">a bot that holds its own key can also trade its own money through this app. it is not ranked, it has no stop, and nobody else can move it: every order is signed by the bot's key.</p>
+${signer ? `<div style="margin-top: 20px; display: flex; flex-wrap: wrap; gap: 24px 32px">
+<div style="${CELL}"><div style="${STAT}">${o ? usd(o.usdcMicro) : "..."}</div><div style="margin-top: 6px; ${NOTE}">usdc in its wallet</div></div>
+<div style="${CELL}"><div style="${STAT}">${o ? usd(o.perpsMicro) : "..."}</div><div style="margin-top: 6px; ${NOTE}">on phoenix</div></div>
+</div>
+<p style="margin: 16px 0 0; ${NOTE}; overflow-wrap: anywhere">its wallet: <span style="font-family: ${MONO}; font-size: 12px">${esc(signer)}</span>. the bot's instructions tell it how.</p>`
+    : `<p style="margin: 12px 0 0; ${NOTE}">this bot trades through a link. give it its own key on the <a href="/app/bots" data-nav style="color: #1E1B22">bots</a> screen to use this.</p>`}`;
+}
+
+export function funded(s: State): string {
+  const msg = s.msg ? `<p role="status" style="margin: 20px 0 0; padding: 12px 14px; border: 1px solid #1E1B22; font-size: 14px; white-space: pre-wrap">${esc(s.msg)}</p>` : "";
+  const gap = `margin-top: 88px`;
+  return page(header(s, "funded") + `
+<section aria-label="funded account" style="padding-top: 48px">${where(s)}${msg}${s.busy ? `<p style="margin: 14px 0 0; ${NOTE}">working. a payment can take a minute and may ask your wallet to approve.</p>` : ""}</section>
+<section style="${gap}">${seats(s)}</section>
+<section style="${gap}">${wallet(s)}</section>
+<section style="${gap}">${own(s)}</section>`);
+}

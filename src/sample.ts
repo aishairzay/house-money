@@ -57,6 +57,10 @@ export function sample(name: string): Partial<State> {
   if (name === "passed") Object.assign(a, { rank: 5, passed: true, startMicro: 50000 * M, equityMicro: 50000 * M, cashMicro: 50000 * M, exposureMicro: 0 });
   if (name === "signer" || name === "signernew") Object.assign(base, { hasKey: false, bot: { ...base.bot!, signer: "96WfVZdFC6cDsFpQTtyiyzosLSkbEZ7yywMwBFKTvFvt" }, pasteLine: "read https://functions.bounded.sh/apps/sample/api/b/111 and trade my account. sign every request with your key." });
   if (name === "signernew") Object.assign(base, { acct: null, positions: [], orders: [], sessions: [] });
+  if (name === "funded") Object.assign(a, { stage: "funded", seat: "s1", seatStack: 100, startMicro: 100 * M, equityMicro: 104.6 * M, cashMicro: 60 * M, exposureMicro: 120 * M, paidMicro: 8 * M, sessionEndsAt: 0 });
+  if (name === "seatpassed") Object.assign(a, { passed: true, seat: "s1", seatStack: 1000 });
+  if (name === "closing") Object.assign(a, { wind: "{}" });
+  if (name === "funded" || name === "seatpassed" || name === "closing" || name === "1") Object.assign(base, { house: { usdcMicro: 2480 * M, address: "aNanCC3hHnB5mdr8gjghRYnZExKv9o59RBViGo2j1Aq" }, user: { id: "u1", email: "sample@example.com", address: "4s6trvYd2GsnVy5CMmamJ6iqoMpxHuWYosYRi4W8qync" } });
   if (name === "nokey") Object.assign(base, { hasKey: false, pasteLine: "" });
   if (name === "new") Object.assign(base, { acct: null, positions: [], orders: [], sessions: [] });
   if (name === "nox") Object.assign(base, { x: null, bot: null, acct: null });
