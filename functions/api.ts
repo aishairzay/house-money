@@ -190,6 +190,31 @@ const tag = () => `${now()}${Math.floor(Math.random() * 9000 + 1000)}`;
 const chainPath = (c: string, seat: string) => `${c}/${seat}/${c[0]}/${tag()}`;
 
 // Run what is left of a wind-down. A step that keeps failing is tried three times, then left on the record.
+// Something in the engine failed and a person or the app's agent should look. It is written to `alarms`, and the
+// `alarm` function is queued: that function fails on purpose, which is what the platform counts and shows the agent.
+async function flag(ctx: any, kind: string, botId: string, text: string) {
+  const t = now(), id = `${t}-${kind}-${botId || "app"}`.slice(0, 80);
+  try {
+    await ctx.bounded.set(`alarms/${id}`, { kind, botId: botId || "", text: text.slice(0, 600), at: t });
+    await ctx.enqueue?.("alarm", { id, kind, text: text.slice(0, 300) });
+  } catch { /* the failure itself is still returned to the caller */ }
+}
+
+// One account's turn in the scheduled check, run as its own queued job: finish a closing funded account, or judge the
+// session. It throws when the work is not done, so the queue runs it again.
+export async function settleOne(ctx: any, botId: string) {
+  const a = await ctx.bounded.get(`accounts/${botId}`);
+  if (!a) return { ok: true, text: "no such account" };
+  if (a.wind) {
+    const note = await runWind(ctx, botId);
+    if (note) throw new Error(`closing ${botId} is not finished: ${note}`);
+    return { ok: true, text: "closed" };
+  }
+  const v = await view(ctx, { botId });
+  if (v.acct?.wind) { const note = await runWind(ctx, botId); if (note) throw new Error(`closing ${botId} is not finished: ${note}`); }
+  return { ok: true, text: v.note || "nothing to do" };
+}
+
 async function runWind(ctx: any, botId: string) {
   const acct = await ctx.bounded.get(`accounts/${botId}`);
   if (!acct?.wind) return "";
@@ -202,6 +227,7 @@ async function runWind(ctx: any, botId: string) {
       st.tries = (st.tries || 0) + 1;
       note = `${st.c}: ${err}`;
       if (st.tries < 3) break;
+      await flag(ctx, "close", botId, `a step of closing the funded account was given up after 3 tries. ${note}`);
     }
     w.steps.shift();
   }
@@ -223,7 +249,7 @@ async function chainLeg(ctx: any, seat: string, o: { perp: boolean; action: stri
       if (e && rec && !rec.phoenix) {
         // On mainnet a new account cannot post margin until Phoenix's own sign-up has landed for it. Do that once, then try again.
         const s2 = await phoenixSignup(ctx, d.address);
-        if (s2) return `phoenix sign-up for this account failed: ${s2}`;
+        if (s2) { await flag(ctx, "phoenix", seat, `phoenix sign-up failed for seat ${seat}: ${s2}`); return `phoenix sign-up for this account failed: ${s2}`; }
         await ctx.bounded.set(`spent/${seat}`, { phoenix: true });
         e = await send(ctx, chainPath("margin", seat), { dir: "in", amount: want });
       }
@@ -274,6 +300,7 @@ async function useSeat(ctx: any, seatId: string): Promise<{ ok: boolean; text: s
   const err = await send(ctx, `funds/${seatId}`, {});
   if (err) {
     const held = (await desk(ctx, "house")).usdcMicro;
+    await flag(ctx, held < seat.stack ? "house" : "funding", botId, held < seat.stack ? `a passed seat is waiting for money: the house holds ${usd(held)} and seat ${seatId} needs ${usd(seat.stack)}.` : `funding seat ${seatId} failed: ${err}`);
     return { ok: false, text: held < seat.stack ? `the house account holds ${usd(held)} and this seat needs ${usd(seat.stack)}. it will be funded when the house is topped up. try again then.` : `the house could not fund the seat yet: ${err}` };
   }
   const fresh = await ctx.bounded.get(`accounts/${botId}`);
@@ -293,7 +320,7 @@ async function claim(ctx: any, bot: any): Promise<{ ok: boolean; text: string }>
   const profit = held - acct.startMicro;
   if (profit < 1e6) return { ok: false, text: `nothing to pay out yet. the account holds ${usd(held)} in usdc and started with ${usd(acct.startMicro)}. only usdc above the start can be paid, so close winning positions first.` };
   const err = await send(ctx, chainPath("payouts", acct.seat), { profit });
-  if (err) return { ok: false, text: `the payout was refused: ${err}` };
+  if (err) { await flag(ctx, "payout", bot.botId, `a payout of ${usd(profit)} profit from seat ${acct.seat} was refused: ${err}`); return { ok: false, text: `the payout was refused: ${err}` }; }
   const fresh = await ctx.bounded.get(`accounts/${bot.botId}`), t = now();
   const paid = Math.floor(profit * 0.8);
   // The record is kept at quoted prices and real fills differ a little, so take off only what the record shows above the start.
@@ -479,12 +506,16 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
     // House money: the real trade goes first. The size limit is checked here too, because the record is written after the trade.
     if (opens && m.exposure > SETTINGS.maxAtWorkX * m.equity) return refuse(`that would put ${usd(m.exposure)} at work, over ${SETTINGS.maxAtWorkX} times the account (${usd(SETTINGS.maxAtWorkX * m.equity)}).`);
     const err = await chainLeg(ctx, acct.seat, { perp: !!market, action, ref, lots: real.lots || 0, side: cur?.side || action, sizeMicro, raw: Number(real.inAmount || 0), all: !next.open, perpsAfterMicro: m.marked.filter((p: any) => p.kind === "perp").reduce((sum: number, p: any) => sum + Math.abs(p.valueMicro), 0) });
-    if (err) return refuse(`the trade did not go through on chain: ${err}.`);
+    if (err) {
+      // A refused trade is normal (price moved, too big). The engine's own faults are not.
+      if (/chain code|sign-up|not confirmed|unavailable|timed out/i.test(err)) await flag(ctx, "trade", bot.botId, `an order on seat ${acct.seat} failed in the engine: ${err}`);
+      return refuse(`the trade did not go through on chain: ${err}.`);
+    }
     try { await ctx.bounded.setMany(writes(acct.seq)); }
     catch {
       const fresh = await ctx.bounded.get(`accounts/${bot.botId}`);
       try { await ctx.bounded.setMany(writes(fresh.seq)); }
-      catch (e: any) { return { ok: false, status: "error", text: "the trade went through on chain but its record did not save: " + String(e?.message || e).slice(0, 160) }; }
+      catch (e: any) { await flag(ctx, "record", bot.botId, `a real trade on seat ${acct.seat} went through but its record did not save. ${say}. ${String(e?.message || e).slice(0, 200)}`); return { ok: false, status: "error", text: "the trade went through on chain but its record did not save: " + String(e?.message || e).slice(0, 160) }; }
     }
     if (over) await runWind(ctx, bot.botId);
     return { ok: true, status: "filled", text: `filled on chain. ${say}. account ${usd(m.equity)}.${over ? " " + sessionLine(acct, over) : ""}`, account };
@@ -644,10 +675,20 @@ export default async function api(req: Request, ctx: any) {
       // Judge ranked accounts nobody is calling, so a quiet bot cannot sit on a loss. Safe for anyone to trigger.
       const all = rows(await ctx.bounded.get("accounts", { filter: { mode: "ranked" }, limit: 200 }));
       const due = all.filter((a) => a.exposureMicro > 0 || (a.stage !== "challenge" && a.stage !== "funded" && a.sessionEndsAt <= now())).slice(0, 20);
+      // One queued job per account, closing funded accounts first. A job that fails is run again by the queue, and one
+      // slow account cannot hold up the rest. A public call may queue at most 10, so the rest wait for the next pass.
+      const ids = [...new Set([...all.filter((x) => x.wind), ...due].map(posId))].slice(0, 10);
+      if (ctx.enqueue) { for (const botId of ids) await ctx.enqueue("settle", { botId }); return json({ queued: ids.length }); }
       let ended = 0;
-      for (const a of all.filter((x) => x.wind).slice(0, 5)) { try { await runWind(ctx, posId(a)); } catch { /* next pass */ } }
-      for (const a of due) { try { if ((await view(ctx, { botId: posId(a) })).note) ended++; } catch { /* next pass */ } }
-      return json({ checked: due.length, ended });
+      for (const botId of ids) { try { if ((await settleOne(ctx, botId)).text !== "nothing to do") ended++; } catch { /* next pass */ } }
+      return json({ checked: ids.length, ended });
+    }
+    if (parts[0] === "alarmtest") {
+      // Raises a test alarm, to check that a failure reaches the app's agent. Only the holder of the engine key can.
+      const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("chain:" + ctx.env.ENGINE_KEY));
+      if (req.headers.get("x-engine") !== [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("")) return text("not for you.", 401);
+      await flag(ctx, "test", "", "this is a test alarm. nothing is wrong.");
+      return json({ ok: true });
     }
     if (parts[0] === "seat") {
       const out = await useSeat(ctx, parts[1] || "");

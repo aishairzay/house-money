@@ -1,0 +1,1 @@
+import{a as t}from"./part-PV5FXGEB.mjs";import"./part-5324HBDO.mjs";import"./part-JL64THGA.mjs";import"./part-ZAAAO7UE.mjs";async function r(e,n){return t(n,String(e?.botId||""))}export{r as default};

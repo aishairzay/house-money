@@ -48,7 +48,7 @@ A session is won on the spot at +5%, lost at 5% down, and judged on profit when 
 Win 3 before losing 3 and the bot goes up a rank. Lose 3 first and it drops one. free I is the floor, free VI the top for now.
 Every session is recorded in `accounts/<bot>/sessions`. Leaving ranked after trading in a session counts as a loss.
 Clearing free VI earns the funded I challenge (`stage: "challenge"`): a $100 paper account, +8% before 5% down, no time limit. Passing sets `passed`, and the free funded I seat can be taken.
-A session is checked when someone calls the bot's link, and every 15 minutes by the scheduled `sweep` function, which calls the public `/sweep` route on `housemoney-api.bounded.page` (a function cannot reach `functions.bounded.sh`: the platform answers 522). The cadence is `schedule.every` in `policy.json`.
+A session is checked when someone calls the bot's link, and every 15 minutes by the scheduled `sweep` function, which calls `/sweep`. That queues one `settle` job per account (`ctx.enqueue`); a failed job is run again by the queue.
 
 ## Two ways a bot connects
 
@@ -77,7 +77,6 @@ Paper trades are priced by the venue the real trade would use. Code: `functions/
 - A coin needs $100,000 in its pools (CoinGecko) and one position can be at most 2% of them.
 - At 5% down the account closes everything at current prices and stops.
 - Each filled order records the real trade's units: Phoenix market address and lot count, or the Jupiter amounts in and out.
-- Phoenix and Jupiter are called without a key. Phoenix answers 429 after about a dozen calls in a few seconds.
 - The CoinGecko key is the backend secret `COINGECKO_API_KEY` (hackathon key, ends 31 December 2026). It is never in the site.
 
 ## Site
@@ -88,13 +87,14 @@ The funded screen (`src/screens/funded.ts`) is where a person buys a seat, start
 
 ## House money
 
-Built and walked on the simulator (`node scripts/walk.mjs`). Not yet run on mainnet. See decision 8 in `design/DECISIONS.md`.
+Walked on the simulator (`scripts/walk.mjs`). No real-money write made yet. See decision 8 in `design/DECISIONS.md`.
 
-- **The engine wallet** (`@const.ENGINE`) signs every chain write the engine makes. Its key is the secret `ENGINE_KEY`. It lives in the `chain` function (`chain-src/chain.ts`, built by `npm run build:chain` into `functions/chainfn/`). Only `api` can call it.
+- **The engine wallet** (`@const.ENGINE`) signs every chain write the engine makes. Its key is the secret `ENGINE_KEY`. The chain code (`chain-src/chain.ts`) is bundled into the api function by `npm run build:chain`, which builds `functions/apifn/`.
 - **Seats** (`seats/$seatId`): a person's wallet pays the fee into the `house` account. standard 5% of the account, wide 10%, the earned funded I seat is free. A paid seat starts a paper challenge at that size (+8% before 5% down).
 - **Funding** (`funds/$seatId`): after a passed challenge the engine moves the account's money from `house` into the seat's own account. Once per seat. It waits if the house holds too little.
 - **Orders** on a funded account: the real trade goes first (`margin`, `perps`, `swaps` collections, Phoenix and Jupiter plugins), then the record. The record uses quoted prices. Prediction markets stay on paper.
 - **Payouts** (`payouts/$seatId/p/$n`): only USDC the seat holds above its start. The rule splits it 80% to the seat's owner wallet, 20% to `house`. Nowhere else.
 - **The stop**: the engine closes a funded account at 5% down (the 15 minute check, or the next request), then `returns` sends its USDC back to `house`. The chain cannot read a Phoenix account's value, so this is the engine's job.
 - **Own money**: a bot that holds its own key can write the same `margin`, `perps` and `swaps` collections for its own wallet (the account id is the wallet). Not ranked, no stop. `GET /api/own` explains it.
-- **Mainnet**: the secret `CHAIN` is `simulator` now. Set it to `solana_mainnet` once the app has moved. On mainnet the engine pays Phoenix's sign-up for each new account (about 0.03 SOL) on its first margin post.
+- **Mainnet**: the app is on Solana mainnet since 2026-12-02 (`CHAIN` is `solana_mainnet`). The engine pays Phoenix's sign-up for each new account (about 0.03 SOL) on its first margin post.
+- **Alarms**: when the engine fails at something that needs a look, it writes `alarms/<id>` (kind, botId, text) and queues the `alarm` function, which fails on purpose so the failure shows in the app's errors. Read `alarms` first when `alarm` or `settle` is failing.

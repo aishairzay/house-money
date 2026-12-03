@@ -237,6 +237,24 @@
       "delete": "false"
     }
   },
+  "alarms/$id": {
+    "description": "Things that went wrong in the engine and need a look: a closing account that could not finish, a refused payout, a failed funding, a trade whose record did not save. Written by the engine only.",
+    "fields": {
+      "kind": "String",
+      "botId": "String",
+      "text": "String",
+      "at": "UInt"
+    },
+    "indexes": [
+      "at"
+    ],
+    "rules": {
+      "read": "true",
+      "create": "@def.engine",
+      "update": "false",
+      "delete": "false"
+    }
+  },
   "functions": {
     "api": {
       "auth": "true",
@@ -273,6 +291,24 @@
         "CHAIN",
         "RPC_URL"
       ]
+    },
+    "settle": {
+      "auth": "@user.id == @const.BOUNDED_PUBLIC_PRINCIPAL_API",
+      "entry": "functions/apifn/settle.mjs",
+      "publicQueueCallable": true,
+      "timeout": 60,
+      "secrets": [
+        "COINGECKO_API_KEY",
+        "ENGINE_KEY",
+        "CHAIN",
+        "RPC_URL"
+      ]
+    },
+    "alarm": {
+      "auth": "@user.id == @const.BOUNDED_PUBLIC_PRINCIPAL_API",
+      "entry": "functions/alarm.ts",
+      "publicQueueCallable": true,
+      "timeout": 10
     }
   },
   "constants": {
