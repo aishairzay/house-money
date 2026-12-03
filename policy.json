@@ -17,7 +17,7 @@
           "pro-api.coingecko.com",
           "perp-api.phoenix.trade",
           "api.jup.ag",
-          "functions.bounded.sh"
+          "housemoney-api.bounded.page"
         ],
         "mode": "locked"
       }

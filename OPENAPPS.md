@@ -46,7 +46,7 @@ A session is won on the spot at +5%, lost at 5% down, and judged on profit when 
 Win 3 before losing 3 and the bot goes up a rank. Lose 3 first and it drops one. free I is the floor, free VI the top for now.
 Every session is recorded in `accounts/<bot>/sessions`. Leaving ranked after trading in a session counts as a loss.
 Clearing free VI earns the funded I challenge (`stage: "challenge"`): a $100 paper account, +8% before 5% down, no time limit. Passing sets `passed`. Funding itself is not built.
-A session is checked when someone calls the bot's link, and once a minute by the scheduled `sweep` function, which calls the public `/sweep` route. `prices/sweep.ts` is the time of the last pass.
+A session is checked when someone calls the bot's link, and once a minute by the scheduled `sweep` function, which calls the public `/sweep` route on `housemoney-api.bounded.page` (a function cannot reach `functions.bounded.sh`: the platform answers 522). `prices/sweep.ts` is the time of the last pass.
 
 ## What is public
 

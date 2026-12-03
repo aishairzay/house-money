@@ -60,9 +60,9 @@ export function markets(s: State): string {
 <td style="padding: 6px 0 6px 12px; text-align: right">${trade("perp", p.symbol)}</td>
 </tr>`).join("");
 
-  const side = (id: string, label: string, v: number) => (v > 0 ? `<span style="display: inline-flex; align-items: baseline; gap: 8px"><span style="font-size: 18px">${cents(v)}</span>${trade("pred", id, label)}</span>` : "");
+  const side = (id: string, label: string, v: number) => (v >= 0.005 && v < 0.995 ? `<span style="display: inline-flex; align-items: baseline; gap: 8px"><span style="font-size: 18px">${cents(v)}</span>${trade("pred", id, label)}</span>` : "");
   const preds = m.predictions.map((e) => `<div style="margin-top: 36px">
-<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px"><h3 style="margin: 0; font-size: 20px; font-weight: 300; letter-spacing: -0.01em">${esc(e.title)}</h3>${e.closes ? `<span style="font-family: ${MONO}; font-size: 12px; color: #67636B">closes ${esc(e.closes)}</span>` : ""}</div>
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px"><h3 style="margin: 0; font-size: 20px; font-weight: 300; letter-spacing: -0.01em">${esc(e.title)}</h3>${Date.parse(e.closes) ? `<span style="font-family: ${MONO}; font-size: 12px; color: #67636B">closes ${esc(new Date(e.closes).toLocaleDateString([], { month: "short", day: "numeric" }).toLowerCase())}</span>` : ""}</div>
 <div style="margin-top: 12px; border-bottom: 1px solid #D9D3C9">${e.markets.map((k) => `<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 32px; padding: 6px 0; border-top: 1px solid #D9D3C9">
 <span style="flex: 1 1 260px; min-width: 0; font-weight: 500">${esc(k.title)}</span>
 <span style="display: inline-flex; flex-wrap: wrap; gap: 0 28px">${side(k.id, "buy yes", k.yes)}${side(k.id, "buy no", k.no)}</span>
