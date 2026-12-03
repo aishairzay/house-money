@@ -302,6 +302,193 @@
         "startedAt": 1,
         "endedAt": 5
       }
+    },
+    {
+      "op": "set",
+      "path": "accounts/a1/positions/pred-KX-1-yes",
+      "data": {
+        "asset": "will it happen",
+        "kind": "pred",
+        "side": "yes",
+        "ref": "KX-1",
+        "mark": 0.61,
+        "qty": 1500,
+        "entry": 0.58,
+        "valueMicro": 915000000,
+        "pnlMicro": 45000000,
+        "open": true,
+        "openedAt": 5,
+        "updatedAt": 5
+      }
+    },
+    {
+      "op": "set",
+      "path": "accounts/a1/orders/6-n3",
+      "data": {
+        "ts": 6,
+        "by": "you",
+        "action": "buy",
+        "asset": "will it happen",
+        "usdMicro": 870000000,
+        "price": 0.58,
+        "status": "filled",
+        "reason": "",
+        "pnlMicro": 0,
+        "text": "bought yes",
+        "venue": "jupiter prediction",
+        "ref": "KX-1"
+      }
+    },
+    {
+      "op": "set",
+      "path": "accounts/a1/trades/6-n4",
+      "data": {
+        "ts": 6,
+        "kind": "perp",
+        "asset": "SOL",
+        "side": "long",
+        "usdMicro": 296100000,
+        "entry": 70.5,
+        "exit": 71,
+        "pnlMicro": 2100000,
+        "by": "ai",
+        "sessionNo": 1,
+        "openedAt": 5
+      }
+    },
+    {
+      "op": "set",
+      "path": "accounts/a1/trades/6-end0",
+      "data": {
+        "ts": 6,
+        "kind": "pred",
+        "asset": "will it happen",
+        "side": "yes",
+        "usdMicro": 915000000,
+        "entry": 0.58,
+        "exit": 0.61,
+        "pnlMicro": 45000000,
+        "by": "session",
+        "sessionNo": 1,
+        "openedAt": 5
+      }
+    },
+    {
+      "op": "set",
+      "path": "accounts/a1/trades/6-n4",
+      "data": {
+        "pnlMicro": 9
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "accounts/a1",
+      "data": {
+        "seq": 6,
+        "mode": "ranked",
+        "stage": "challenge",
+        "rank": 1,
+        "wins": 0,
+        "losses": 0,
+        "startMicro": 100000000,
+        "cashMicro": 100000000,
+        "equityMicro": 100000000,
+        "exposureMicro": 0,
+        "stopped": false,
+        "sessionNo": 2,
+        "sessionFills": 0,
+        "sessionStartedAt": 6,
+        "sessionEndsAt": 259206,
+        "updatedAt": 6
+      }
+    },
+    {
+      "op": "set",
+      "path": "accounts/a1/sessions/2",
+      "data": {
+        "no": 2,
+        "kind": "challenge",
+        "rank": 1,
+        "rankAfter": 1,
+        "result": "won",
+        "reason": "target",
+        "pnlMicro": 9000000,
+        "pnlBps": 900,
+        "startMicro": 100000000,
+        "startedAt": 6,
+        "endedAt": 7
+      }
+    },
+    {
+      "op": "set",
+      "path": "accounts/a1",
+      "data": {
+        "seq": 7,
+        "mode": "ranked",
+        "stage": "",
+        "passed": true,
+        "rank": 1,
+        "wins": 0,
+        "losses": 0,
+        "won": 1,
+        "seasonPnlMicro": 9000000,
+        "startMicro": 2500000000,
+        "cashMicro": 2500000000,
+        "equityMicro": 2500000000,
+        "exposureMicro": 0,
+        "stopped": false,
+        "sessionNo": 3,
+        "sessionFills": 0,
+        "sessionStartedAt": 7,
+        "sessionEndsAt": 259207,
+        "updatedAt": 7
+      }
+    },
+    {
+      "op": "set",
+      "path": "accounts/a1",
+      "data": {
+        "seq": 8,
+        "mode": "ranked",
+        "stage": "",
+        "rank": 1,
+        "wins": 2,
+        "losses": 0,
+        "lost": 1,
+        "startMicro": 2500000000,
+        "cashMicro": 2500000000,
+        "equityMicro": 2500000000,
+        "exposureMicro": 0,
+        "stopped": false,
+        "sessionNo": 4,
+        "sessionFills": 0,
+        "sessionStartedAt": 8,
+        "sessionEndsAt": 259208,
+        "updatedAt": 8
+      }
+    },
+    {
+      "op": "expect",
+      "expr": "get(/accounts/a1).passed == true && get(/accounts/a1).wins == 2"
+    },
+    {
+      "op": "set",
+      "path": "prices/sweep",
+      "data": {
+        "json": "",
+        "ts": 8,
+        "source": "sweep"
+      }
+    },
+    {
+      "op": "set",
+      "path": "prices/sweep",
+      "data": {
+        "json": "",
+        "ts": 9,
+        "source": "sweep"
+      }
     }
   ]
 }

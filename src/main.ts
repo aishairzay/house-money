@@ -4,7 +4,7 @@ import "./style.css";
 import landingHtml from "./landing.html?raw";
 
 import type { State, Position } from "./types";
-import { RANKS, FUNDED, GRAD, MONO, esc, rankAt } from "./ui";
+import { RANKS, FUNDED, GRAD, MONO, esc, rankAt, page, header } from "./ui";
 import { signedOut, connectX, chooseAI, connectAI } from "./screens/setup";
 import { dashboard } from "./screens/dashboard";
 import { bots } from "./screens/bots";
@@ -25,6 +25,7 @@ let sdk: any = null;
 let stops: Array<() => any> = [];
 let wantApp = false;
 let sampled = false;
+let missing = false;                   // the bot profile asked for does not exist
 let loaded = "";                       // which markets or profile the current screen has asked for
 const draft: Record<string, string> = {}; // what is typed in the form inputs, kept across redraws
 const INPUTS = ["botname", "o-action", "o-asset", "o-usd", "o-side"];
@@ -133,7 +134,7 @@ async function loadScreen() {
   loaded = want;
   try {
     if (want === "markets") s.markets = await (await fetch(`${API}/markets`)).json();
-    else { s.profile = null; const r = await (await fetch(`${API}${want}`)).json(); if (r.bot) s.profile = r; else s.msg = "no such bot."; }
+    else { s.profile = null; missing = false; const r = await (await fetch(`${API}${want}`)).json(); if (r.bot) s.profile = r; else missing = true; }
   } catch { loaded = ""; }
   render();
 }
@@ -199,7 +200,7 @@ document.addEventListener("click", (e) => {
   const q = (e.target as HTMLElement).closest("[data-q]") as HTMLElement | null;
   if (q) return ask(q.dataset.q as string);
   const el = (e.target as HTMLElement).closest("[data-act]") as HTMLElement | null;
-  if (el && actions[el.dataset.act as string]) { e.preventDefault(); keep(); return actions[el.dataset.act as string](el); }
+  if (el && actions[el.dataset.act as string]) { e.preventDefault(); return actions[el.dataset.act as string](el); }
   const nav = (e.target as HTMLElement).closest("a[data-nav]") as HTMLAnchorElement | null;
   if (nav) { e.preventDefault(); return go(nav.getAttribute("href") as string); }
 });
@@ -264,7 +265,10 @@ function landingBoard() {
 }
 
 // ---------- screens ----------
-function keep() { for (const id of INPUTS) if ($(id)) draft[id] = $(id).value; }
+// What is typed is kept as it is typed, so a redraw never loses it.
+const typed = (e: Event) => { const el = e.target as HTMLInputElement; if (INPUTS.includes(el.id)) draft[el.id] = el.value; };
+document.addEventListener("input", typed);
+document.addEventListener("change", typed);
 
 // The setup steps a person must finish before the screens that need a bot.
 function gate(): string | null {
@@ -278,7 +282,7 @@ function gate(): string | null {
 
 function screen(): string {
   const p = path();
-  if (p.startsWith("/bot/")) return profile(s);
+  if (p.startsWith("/bot/")) return missing ? page(header(s, "") + `<p style="margin-top: 72px; color: #67636B">there is no bot here. <a href="/app/board" data-nav style="color: #1E1B22">see the leaderboard</a></p>`) : profile(s);
   if (p === "/app/markets") return markets(s);
   if (p === "/app/board") return board(s);
   const wait = gate();
@@ -297,9 +301,8 @@ function render() {
   }
   clearInterval(heroTimer);
   const focus = document.activeElement?.id;
-  keep();
   $("app").innerHTML = screen();
-  for (const id of INPUTS) if ($(id) && draft[id] !== undefined) $(id).value = draft[id];
+  for (const id of INPUTS) if ($(id)) { if (draft[id] !== undefined) $(id).value = draft[id]; draft[id] = $(id).value; }
   if (focus && $(focus)) $(focus).focus();
   loadScreen();
 }

@@ -22,7 +22,7 @@ const stack = (rank: number) => "$" + RANKS[Math.max(0, Math.min(RANKS.length - 
 
 // Wins and losses at this rank, each with where it leads.
 function counts(a: Account) {
-  const up = a.rank >= RANKS.length - 1 ? "the funded I challenge" : "up to " + RANKS[a.rank + 1].name;
+  const up = a.rank >= RANKS.length - 1 ? (a.passed ? "free VI is the top for now" : "the funded I challenge") : "up to " + RANKS[a.rank + 1].name;
   const down = a.rank <= 0 ? "free I is the floor" : "down to " + RANKS[a.rank - 1].name;
   const row = (label: string, n: number, kind: "wins" | "losses", lead: string, top: number) => `<div style="margin-top: ${top}px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px">
 <span style="flex: 0 0 52px; font-size: 14px">${label}</span>
@@ -40,10 +40,10 @@ ${row("wins", a.wins, "wins", up, 14)}${row("losses", a.losses, "losses", down, 
 // The bot's name and what it is playing for.
 function top(s: State, a: Account | null) {
   let sub = "";
-  if (a?.passed || a?.stage === "challenge") sub = `<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 18px">${fundedChip()}${FUNDED[0].name} challenge</span>`;
+  if (a?.stage === "challenge") sub = `<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 18px">${fundedChip()}${FUNDED[0].name} challenge</span>`;
   else if (a?.mode === "ranked") sub = `<span style="font-size: 18px">${rankChip(a.rank)}</span><span style="font-size: 15px; color: #67636B">${stack(a.rank)}, paper trading</span>`;
   else if (a) sub = `<span style="font-size: 15px; color: #67636B">for fun, paper trading, no ranks</span>`;
-  const ranked = a && a.mode === "ranked" && !a.passed && a.stage !== "challenge";
+  const ranked = a && a.mode === "ranked" && a.stage !== "challenge";
   return `<section aria-label="bot" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 40px 72px; padding: 56px 0 72px">
 <div style="flex: 1 1 520px; min-width: 0">
 ${s.x ? `<div style="${LABEL}">@${esc(s.x.handle)}</div>` : ""}
@@ -102,8 +102,7 @@ function challengeBlock(s: State, a: Account) {
 
 function account(s: State, a: Account | null) {
   if (!a) return `<p style="margin: 0; ${NOTE}">setting up the account.</p>`;
-  if (a.passed) return `${head("01", "account")}<p style="margin: 24px 0 0; font-size: 17px">passed the ${FUNDED[0].name} challenge. funding is not open yet.</p>`;
-  const last = s.sessions[0] ? latest(s.sessions[0]) : "";
+  const last = (a.passed ? `<p style="margin: 20px 0 0; font-size: 15px">passed the ${FUNDED[0].name} challenge. funding is not open yet.</p>` : "") + (s.sessions[0] ? latest(s.sessions[0]) : "");
   if (a.stage === "challenge") return `${head("01", "account")}${last}${challengeBlock(s, a)}`;
   const leaving = a.mode === "ranked" && a.sessionFills > 0;
   const modes = `<div role="group" aria-label="mode" style="margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; border-bottom: 1px solid #D9D3C9">
@@ -198,8 +197,8 @@ function orderRow(o: Order, last: boolean) {
 export function dashboard(s: State): string {
   const a = s.acct;
   const msg = s.msg ? `<div style="margin-top: 16px; padding: 12px 16px; border: 1px solid #1E1B22; font-family: ${MONO}; font-size: 13px; overflow-wrap: anywhere">${esc(s.msg)}</div>` : "";
-  const trading = !!a && !a.passed && !a.stopped;
-  const limits = a && !a.passed ? `<p style="margin: 20px 0 0; font-family: ${MONO}; font-size: 12px; color: #67636B">money at work ${usd(a.exposureMicro)} of ${usd(a.equityMicro * RULES.maxAtWorkX)} allowed</p>` : "";
+  const trading = !!a && !a.stopped;
+  const limits = a ? `<p style="margin: 20px 0 0; font-family: ${MONO}; font-size: 12px; color: #67636B">money at work ${usd(a.exposureMicro)} of ${usd(a.equityMicro * RULES.maxAtWorkX)} allowed</p>` : "";
   const positions = s.positions.length
     ? s.positions.map((p, i) => positionRow(p, i === s.positions.length - 1)).join("")
     : `<p style="margin: 0; padding: 16px 0; ${NOTE}">no open positions.</p>`;
