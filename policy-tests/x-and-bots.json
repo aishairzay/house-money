@@ -115,23 +115,14 @@
         "sessionEndsAt": 0,
         "fills": 0,
         "refusals": 0,
-        "updatedAt": 1
-      },
-      "shouldFail": true
-    },
-    {
-      "op": "set",
-      "path": "traders/111",
-      "data": {
-        "ownerId": "$Xavi",
-        "xHandle": "xavi",
-        "rating": 1000,
-        "rank": "free I",
-        "sessions": 0,
-        "lastPnlBps": 0,
-        "bestBot": "",
-        "review": "",
-        "updatedAt": 1
+        "updatedAt": 1,
+        "rank": 0,
+        "wins": 0,
+        "losses": 0,
+        "sessionFills": 0,
+        "won": 0,
+        "lost": 0,
+        "seasonPnlMicro": 0
       },
       "shouldFail": true
     },
@@ -180,37 +171,6 @@
     {
       "op": "as",
       "who": "Engine"
-    },
-    {
-      "op": "set",
-      "path": "traders/111",
-      "data": {
-        "ownerId": "xavi",
-        "xHandle": "xavi",
-        "rating": 5000,
-        "rank": "free I",
-        "sessions": 0,
-        "lastPnlBps": 0,
-        "bestBot": "",
-        "review": "",
-        "updatedAt": 1
-      },
-      "shouldFail": true
-    },
-    {
-      "op": "set",
-      "path": "traders/111",
-      "data": {
-        "ownerId": "xavi",
-        "xHandle": "xavi",
-        "rating": 1000,
-        "rank": "free I",
-        "sessions": 0,
-        "lastPnlBps": 0,
-        "bestBot": "",
-        "review": "",
-        "updatedAt": 1
-      }
     },
     {
       "op": "expect",

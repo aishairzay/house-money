@@ -31,7 +31,14 @@
         "sessionEndsAt": 0,
         "fills": 0,
         "refusals": 0,
-        "updatedAt": 1
+        "updatedAt": 1,
+        "rank": 0,
+        "wins": 0,
+        "losses": 0,
+        "sessionFills": 0,
+        "won": 0,
+        "lost": 0,
+        "seasonPnlMicro": 0
       },
       "shouldFail": true
     },
@@ -54,7 +61,14 @@
         "sessionEndsAt": 0,
         "fills": 0,
         "refusals": 0,
-        "updatedAt": 1
+        "updatedAt": 1,
+        "rank": 0,
+        "wins": 0,
+        "losses": 0,
+        "sessionFills": 0,
+        "won": 0,
+        "lost": 0,
+        "seasonPnlMicro": 0
       }
     },
     {
@@ -64,7 +78,10 @@
         "seq": 1,
         "exposureMicro": 2900000000,
         "equityMicro": 999000000,
-        "cashMicro": 999000000
+        "cashMicro": 999000000,
+        "rank": 0,
+        "wins": 0,
+        "losses": 0
       }
     },
     {
@@ -73,7 +90,10 @@
       "data": {
         "seq": 2,
         "exposureMicro": 3600000000,
-        "equityMicro": 999000000
+        "equityMicro": 999000000,
+        "rank": 0,
+        "wins": 0,
+        "losses": 0
       },
       "shouldFail": true
     },
@@ -82,17 +102,10 @@
       "path": "accounts/a1",
       "data": {
         "seq": 1,
-        "exposureMicro": 100000000
-      },
-      "shouldFail": true
-    },
-    {
-      "op": "set",
-      "path": "accounts/a1",
-      "data": {
-        "seq": 2,
-        "exposureMicro": 2000000000,
-        "equityMicro": 940000000
+        "exposureMicro": 100000000,
+        "rank": 0,
+        "wins": 0,
+        "losses": 0
       },
       "shouldFail": true
     },
@@ -103,7 +116,23 @@
         "seq": 2,
         "exposureMicro": 2000000000,
         "equityMicro": 940000000,
-        "stopped": true
+        "rank": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "accounts/a1",
+      "data": {
+        "seq": 2,
+        "exposureMicro": 2000000000,
+        "equityMicro": 940000000,
+        "stopped": true,
+        "rank": 0,
+        "wins": 0,
+        "losses": 0
       }
     },
     {
@@ -113,7 +142,10 @@
         "seq": 3,
         "exposureMicro": 2500000000,
         "equityMicro": 940000000,
-        "stopped": true
+        "stopped": true,
+        "rank": 0,
+        "wins": 0,
+        "losses": 0
       },
       "shouldFail": true
     },
@@ -125,7 +157,10 @@
         "exposureMicro": 0,
         "equityMicro": 938000000,
         "cashMicro": 938000000,
-        "stopped": true
+        "stopped": true,
+        "rank": 0,
+        "wins": 0,
+        "losses": 0
       }
     },
     {
@@ -138,12 +173,135 @@
         "cashMicro": 1000000000,
         "startMicro": 1000000000,
         "stopped": false,
-        "sessionNo": 1
+        "sessionNo": 1,
+        "rank": 0,
+        "wins": 0,
+        "losses": 0
       }
     },
     {
       "op": "expect",
       "expr": "get(/accounts/a1).stopped == false"
+    },
+    {
+      "op": "set",
+      "path": "accounts/a1",
+      "data": {
+        "seq": 5,
+        "exposureMicro": 0,
+        "equityMicro": 1000000000,
+        "cashMicro": 1000000000,
+        "startMicro": 1000000000,
+        "stopped": false,
+        "sessionNo": 1,
+        "rank": 2,
+        "wins": 0,
+        "losses": 0
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "accounts/a1",
+      "data": {
+        "seq": 5,
+        "exposureMicro": 0,
+        "equityMicro": 1000000000,
+        "cashMicro": 1000000000,
+        "startMicro": 1000000000,
+        "stopped": false,
+        "sessionNo": 1,
+        "rank": 1,
+        "wins": 0,
+        "losses": 0
+      }
+    },
+    {
+      "op": "set",
+      "path": "accounts/a1/positions/perp-SOL",
+      "data": {
+        "asset": "SOL",
+        "kind": "perp",
+        "side": "long",
+        "ref": "71Si24E4uc3oCaPbPZTozC1ptSNNqygjjebxSmErSsC2",
+        "mark": 70.5,
+        "qty": 4.2,
+        "entry": 70.5,
+        "valueMicro": 296100000,
+        "pnlMicro": 0,
+        "open": true,
+        "updatedAt": 5
+      }
+    },
+    {
+      "op": "set",
+      "path": "accounts/a1/positions/spot-W",
+      "data": {
+        "asset": "wif",
+        "kind": "spot",
+        "side": "long",
+        "ref": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+        "dec": 6,
+        "mark": 0.13,
+        "qty": 1500.5,
+        "entry": 0.13,
+        "valueMicro": 195000000,
+        "pnlMicro": 0,
+        "open": true,
+        "updatedAt": 5
+      }
+    },
+    {
+      "op": "set",
+      "path": "accounts/a1/orders/5-n1",
+      "data": {
+        "ts": 5,
+        "by": "ai",
+        "action": "long",
+        "asset": "SOL",
+        "usdMicro": 296100000,
+        "price": 70.5,
+        "status": "filled",
+        "reason": "",
+        "pnlMicro": 0,
+        "text": "long SOL",
+        "venue": "phoenix",
+        "ref": "71Si24E4uc3oCaPbPZTozC1ptSNNqygjjebxSmErSsC2",
+        "lots": 420,
+        "feeMicro": 103635
+      }
+    },
+    {
+      "op": "set",
+      "path": "accounts/a1/orders/5-n2",
+      "data": {
+        "ts": 5,
+        "by": "ai",
+        "action": "buy",
+        "asset": "x",
+        "usdMicro": 1,
+        "price": 0,
+        "status": "refused",
+        "reason": "no",
+        "pnlMicro": 0,
+        "text": "buy x"
+      }
+    },
+    {
+      "op": "set",
+      "path": "accounts/a1/sessions/1",
+      "data": {
+        "no": 1,
+        "rank": 0,
+        "rankAfter": 0,
+        "result": "won",
+        "reason": "target",
+        "pnlMicro": 50000000,
+        "pnlBps": 500,
+        "startMicro": 1000000000,
+        "startedAt": 1,
+        "endedAt": 5
+      }
     }
   ]
 }

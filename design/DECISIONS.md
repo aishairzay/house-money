@@ -94,20 +94,23 @@ Today anyone can read any bot's open positions and orders.
 
 **Until then.** The backend fetches on demand (10 second cache) and the screen refreshes every few seconds. Trades are never priced from the stream either way. They use decision 2.
 
-## Decision 8: how real money is shaped onchain (named now, built last)
+## Decision 8: real money (agreed with Amit 2026-12-02, built last)
 
-**Pick.**
-- A paper order is stored in the real trade's own units: for a perp, the Phoenix market address, side and lot count. For a swap, the two coin addresses, the exact amount in and the least acceptable amount out. Going real means sending that same order to the chain instead of the paper fill.
-- Each funded bot gets its own onchain account holding its house money, so one bot cannot touch another's.
-- The app's rules decide who may trade, which markets, and how big. The 5% stop is enforced by our backend closing the account, and the hard ceiling on our loss is the money in that bot's account.
+**The shape: ours, but provably rule-bound.** It is our money in our account, trading as us. The rules bind us as much as the bot.
 
-**Facts that shape it.**
-- Amit: the app should be hosted on mainnet and keep this address. Today it runs on the simulated network. Open: which of the two mainnet routes (his own wallet as permanent owner, or bringing the app in as an OpenApp).
-- Each onchain account must be registered with Phoenix first. Their docs say a program-owned account is allowed and name no allowlist. Never run by us.
-- Phoenix charges up to 0.50 USDC per withdrawal. That is 0.5% of a $100 funded I account.
-- The platform docs say swaps and perps both accept a per-bot account. Never run by us.
+- Each funded bot gets its own onchain account that only the app's rules can move.
+- **Trades:** the bot asks through its link and we submit. The rules check every trade (that bot, allowed market, inside the limits). No AI needs a private key. A bot we run has its own wallet and can sign as itself under the same rules.
+- **Money leaving:** only the user's own wallet, from their normal sign-in, can claim their 80%. A rule is the only way we take our money back, and only when the account is flat, stopped or closed. We can never take the user's share.
+- **The stop:** a rule lets anyone close an account that is 5% down, so it does not depend on us. Our backend normally does it. Managing live positions gets its own design pass and is one of the last things built.
+- A paper order already records the real trade's units, so going real sends that same order to the chain.
 
-Nothing here is built or funded until you say so. The first step would be one tiny live trade.
+**Why this shape.** The user never deposits or owns the money, and the payout is a fee for performance. That is the better understood arrangement. Not legal advice: a lawyer reviews it before any buy-in takes real money.
+
+**Open.**
+- Hosting: Amit wants the app on mainnet at this address. Two routes: bring it in as an OpenApp, or his own wallet as permanent owner. Not chosen.
+- Not verified: whether the rules can read a Phoenix account's value (the stop and the profit split depend on it), Phoenix registration for a program-owned account, and per-bot accounts for swaps and perps. First step is one tiny live account.
+- Whoever can change the rules has the last word, so how rule changes are made public matters.
+- Phoenix charges up to 0.50 USDC per withdrawal, 0.5% of a $100 funded I account.
 
 ## Decision 9: outside hosts
 

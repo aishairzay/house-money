@@ -6,19 +6,19 @@ import landingHtml from "./landing.html?raw";
 const APP_ID = "66083f57734a8e03028f0c5b";
 const API = `https://functions.bounded.sh/apps/${APP_ID}/api`;
 const RANKS = [
-  { name: "free I", rating: 1000, stack: 1000 }, { name: "free II", rating: 1200, stack: 2500 }, { name: "free III", rating: 1400, stack: 5000 },
-  { name: "free IV", rating: 1600, stack: 10000 }, { name: "free V", rating: 1800, stack: 25000 }, { name: "free VI", rating: 2000, stack: 50000 },
+  { name: "free I", stack: 1000 }, { name: "free II", stack: 2500 }, { name: "free III", stack: 5000 },
+  { name: "free IV", stack: 10000 }, { name: "free V", stack: 25000 }, { name: "free VI", stack: 50000 },
 ];
 const REAL = [
-  { name: "funded I", rating: 2200, stack: 100 }, { name: "funded II", rating: 2400, stack: 1000 }, { name: "funded III", rating: 2600, stack: 5000 },
-  { name: "funded IV", rating: 2800, stack: 25000 }, { name: "funded V", rating: 3000, stack: 50000 },
+  { name: "funded I", stack: 100 }, { name: "funded II", stack: 1000 }, { name: "funded III", stack: 5000 },
+  { name: "funded IV", stack: 25000 }, { name: "funded V", stack: 50000 },
 ];
 
 type S = {
   ready: boolean; known: boolean; user: any; x: any; xError: string; bots: any[]; sel: string; acct: any; positions: any[]; orders: any[];
-  trader: any; board: any[]; msg: string; busy: boolean; newKey: string;
+  board: any[]; msg: string; busy: boolean; newKey: string;
 };
-const s: S = { ready: false, known: false, user: null, x: null, xError: "", bots: [], sel: "", acct: null, positions: [], orders: [], trader: null, board: [], msg: "", busy: false, newKey: "" };
+const s: S = { ready: false, known: false, user: null, x: null, xError: "", bots: [], sel: "", acct: null, positions: [], orders: [], board: [], msg: "", busy: false, newKey: "" };
 let sdk: any = null;
 let stops: Array<() => any> = [];
 let wantApp = false;
@@ -34,7 +34,7 @@ const usd = (micro: number) => (micro < 0 ? "-$" : "$") + (Math.abs(micro || 0) 
 const nonce = () => crypto.randomUUID().replace(/-/g, "").slice(0, 20);
 const keyOf = (botId: string) => localStorage.getItem("botkey:" + botId) || "";
 const idOf = (d: any) => String(d?.id || d?._id || "").split("/").pop() as string;
-const rankOf = (rating: number) => [...RANKS, ...REAL].filter((r) => rating >= r.rating).pop() || RANKS[0];
+const rankAt = (i: number) => RANKS[Math.max(0, Math.min(RANKS.length - 1, i || 0))];
 
 async function sha256(v: string) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v));
@@ -58,7 +58,7 @@ async function boot() {
     if (s.user || !sdk.getAuthLoading()) s.known = true;
     render();
   });
-  await sdk.subscribe("traders", { limit: 50, onData: (rows: any[]) => { s.board = [...rows].sort((a, b) => b.rating - a.rating); render(); }, onError: () => {} });
+  await sdk.subscribe("accounts", { limit: 200, onData: (rows: any[]) => { s.board = rows.filter((a) => a.mode === "ranked").sort((a, b) => b.rank - a.rank || b.seasonPnlMicro - a.seasonPnlMicro).slice(0, 50); render(); }, onError: () => {} });
   s.ready = true;
   if (!sdk.getAuthLoading() && !sdk.getCurrentUser()) s.known = true;
   render();
@@ -85,15 +85,13 @@ async function loadUser() {
 
 async function selectBot(botId: string) {
   for (const stop of stops.splice(0)) { try { await stop(); } catch { /* already closed */ } }
-  s.sel = botId; s.acct = null; s.positions = []; s.orders = []; s.trader = null;
+  s.sel = botId; s.acct = null; s.positions = []; s.orders = [];
   const key = keyOf(botId);
   if (key) { try { await fetch(`${API}/k/${key}/account?format=json`); } catch { /* the page still works from live data */ } }
   const on = (path: string, fn: (v: any) => void, opts: any = {}) => sdk.subscribe(path, { ...opts, onData: (v: any) => { fn(v); render(); }, onError: () => {} });
   stops.push(await on(`accounts/${botId}`, (v) => (s.acct = v)));
   stops.push(await on(`accounts/${botId}/positions`, (v) => (s.positions = (v || []).filter((p: any) => p.open))));
   stops.push(await on(`accounts/${botId}/orders`, (v) => (s.orders = [...(v || [])].sort((a, b) => b.ts - a.ts).slice(0, 15)), { limit: 100 }));
-  const bot = s.bots.find((b) => idOf(b) === botId);
-  if (bot) stops.push(await on(`traders/${bot.xId}`, (v) => (s.trader = v)));
   render();
 }
 
@@ -134,7 +132,6 @@ const actions: Record<string, (el: HTMLElement) => any> = {
     const q = new URLSearchParams({ action: $("oa").value, asset: String($("os").value || "").trim(), usd: String($("ou").value || ""), nonce: nonce(), by: "you" });
     s.msg = await (await fetch(`${API}/k/${keyOf(s.sel)}/order?${q}`)).text();
   }),
-  review: () => act(async () => { s.msg = await (await fetch(`${API}/k/${keyOf(s.sel)}/review`)).text(); }),
 };
 document.addEventListener("click", (e) => {
   const q = (e.target as HTMLElement).closest("[data-q]") as HTMLElement | null;
@@ -197,17 +194,16 @@ function landingAuth() {
   document.querySelectorAll('a[data-act="signin"]').forEach((el: any) => (el.textContent = inside ? "open dashboard" : "sign in"));
 }
 
+const record = (a: any) => `${a.won || 0} won, ${a.lost || 0} lost`;
+
 function landingBoard() {
   const cell = "padding: 16px 12px";
-  $("lb").innerHTML = s.board.map((t, i) => {
-    const funded = t.rating >= 2200;
-    return `<tr style="border-top: 1px solid ${i ? "#D9D3C9" : "#1E1B22"}${i === s.board.length - 1 ? "; border-bottom: 1px solid #D9D3C9" : ""}">
-<th scope="row" style="padding: 16px 12px 16px 0; text-align: left; font-weight: 500">${esc(t.bestBot)}</th>
-<td style="${cell}; color: #67636B">@${esc(t.xHandle)}</td>
-<td style="${cell}; text-align: right; font-family: ${MONO}; font-size: 13px">${Number(t.rating).toLocaleString()}</td>
-<td style="padding: 16px 12px 16px 40px"><span style="display: inline-flex; align-items: center; gap: 10px"><span aria-hidden="true" style="display: inline-block; width: 10px; height: 14px; box-sizing: border-box; ${funded ? "background: " + GRAD : "border: 1px solid #C9C3BA"}"></span>${esc(rankOf(t.rating).name)}</span></td>
-<td style="padding: 16px 0 16px 12px; text-align: right; font-family: ${MONO}; font-size: 13px; color: #67636B">$0</td></tr>`;
-  }).join("") || `<tr style="border-top: 1px solid #1E1B22; border-bottom: 1px solid #D9D3C9"><td colspan="5" style="padding: 16px 0; color: #67636B">nobody yet. be first.</td></tr>`;
+  $("lb").innerHTML = s.board.map((a, i) => `<tr style="border-top: 1px solid ${i ? "#D9D3C9" : "#1E1B22"}${i === s.board.length - 1 ? "; border-bottom: 1px solid #D9D3C9" : ""}">
+<th scope="row" style="padding: 16px 12px 16px 0; text-align: left; font-weight: 500">${esc(a.name)}</th>
+<td style="${cell}; color: #67636B">@${esc(a.xHandle)}</td>
+<td style="${cell}; text-align: right; font-family: ${MONO}; font-size: 13px">${record(a)}</td>
+<td style="padding: 16px 12px 16px 40px"><span style="display: inline-flex; align-items: center; gap: 10px"><span aria-hidden="true" style="display: inline-block; width: 10px; height: 14px; box-sizing: border-box; border: 1px solid #C9C3BA"></span>${esc(rankAt(a.rank).name)}</span></td>
+<td style="padding: 16px 0 16px 12px; text-align: right; font-family: ${MONO}; font-size: 13px; color: #67636B">$0</td></tr>`).join("") || `<tr style="border-top: 1px solid #1E1B22; border-bottom: 1px solid #D9D3C9"><td colspan="5" style="padding: 16px 0; color: #67636B">nobody yet. be first.</td></tr>`;
 }
 
 function connectX() {
@@ -229,25 +225,28 @@ function newBot() {
   </section>`;
 }
 
-function ladder(rating: number) {
-  const here = rankOf(rating).name;
-  const li = (r: any, i: number, real: boolean) => `<li class="${real ? "real" : ""} ${r.name === here ? "here" : ""}"><div class="bar" style="height:${40 + i * 26}px"></div><b>${r.name}</b><div>$${r.stack.toLocaleString()}</div><div class="mono note">${real ? "house money" : "paper"} · ${r.rating.toLocaleString()}</div></li>`;
+function ladder(rank: number) {
+  const li = (r: any, i: number, real: boolean) => `<li class="${real ? "real" : ""} ${!real && i === rank ? "here" : ""}"><div class="bar" style="height:${40 + i * 26}px"></div><b>${r.name}</b><div>$${r.stack.toLocaleString()}</div><div class="mono note">${real ? "house money" : "paper"}</div></li>`;
   return `<div class="scroll"><ol class="ladder">${RANKS.map((r, i) => li(r, i, false)).join("")}${REAL.map((r, i) => li(r, i + 6, true)).join("")}</ol></div>
-    <p class="note">after free VI, an ai reads your record and your x, then funds you.</p>`;
+    <p class="note">win 3 sessions before you lose 3 to go up a rank. lose 3 first and the bot drops one. funded ranks are not open yet.</p>`;
 }
+
+// Three marks for a count, filled up to n.
+const marks = (n: number, color: string) => [0, 1, 2].map((k) => `<span style="display:inline-block; width:14px; height:14px; margin-right:4px; vertical-align:-2px; box-sizing:border-box; ${k < n ? "background:" + color : "border:1px dashed #B4ADA2"}"></span>`).join("");
 
 function dashboard() {
   const bot = s.bots.find((b) => idOf(b) === s.sel);
   const a = s.acct;
   const key = keyOf(s.sel);
-  const rating = s.trader?.rating ?? 1000;
-  const next = [...RANKS, ...REAL].find((r) => r.rating > rating);
+  const rank = a?.rank || 0;
   const pct = a ? ((a.equityMicro - a.startMicro) / a.startMicro) * 100 : 0;
   return `
   <section>
     <div class="row" style="justify-content: space-between">
-      <div><div class="tag">one x, one rank</div><h2 style="margin:4px 0 0">@${esc(s.x.handle)}</h2>
-        <div class="mono">${esc(rankOf(rating).name)} &middot; rating ${rating.toLocaleString()}${next ? ` &middot; ${(next.rating - rating).toLocaleString()} to ${next.name}` : ""}</div></div>
+      <div><div class="tag">@${esc(s.x.handle)}</div><h2 style="margin:4px 0 0">${esc(bot?.name || "")} &middot; ${esc(rankAt(rank).name)}</h2>
+        ${a ? `<div class="mono" style="margin-top:10px">wins ${marks(a.wins, "#1E1B22")} ${a.wins} of 3 &middot; ${rank < RANKS.length - 1 ? "up to " + rankAt(rank + 1).name : "clears the free ranks"}</div>
+        <div class="mono" style="margin-top:6px">losses ${marks(a.losses, "#A8402D")} ${a.losses} of 3 &middot; ${rank > 0 ? "down to " + rankAt(rank - 1).name : "free I is the floor"}</div>
+        <p class="note">a session is lost at 5% down, or if 3 days end without profit.</p>` : ""}</div>
       <button class="small" data-act="signout">sign out</button>
     </div>
   </section>
@@ -261,9 +260,9 @@ function dashboard() {
   ${a ? `
   <section class="grid2">
     <div>
-      <div class="row"><button class="small ${a.mode === "play" ? "solid" : ""}" data-act="mode" data-to="play"${key ? "" : " disabled"}>play</button>
+      <div class="row"><button class="small ${a.mode === "play" ? "solid" : ""}" data-act="mode" data-to="play"${key ? "" : " disabled"}>for fun</button>
         <button class="small ${a.mode === "ranked" ? "solid" : ""}" data-act="mode" data-to="ranked"${key ? "" : " disabled"}>ranked</button>
-        <span class="mono note">${a.mode === "ranked" ? `session ${a.sessionNo}, ends ${new Date(a.sessionEndsAt * 1000).toLocaleString()}` : "paper trading, no ranks, nothing to pass"}</span></div>
+        <span class="mono note">${a.mode === "ranked" ? `session ${a.sessionNo}. up 5% wins it early. ends ${new Date(a.sessionEndsAt * 1000).toLocaleString()}` : "paper trading, no ranks, nothing to pass"}</span></div>
       <div class="big" style="margin-top:18px">${usd(a.equityMicro)}</div>
       <div class="mono ${pct >= 0 ? "up" : "down"}">${pct >= 0 ? "+" : ""}${pct.toFixed(2)}% &middot; started ${usd(a.startMicro)} paper</div>
       <p class="mono note">at work ${usd(a.exposureMicro)} of ${usd(3 * a.equityMicro)} allowed. closes itself at ${usd(Math.round(a.startMicro * 0.95))}.${a.stopped ? ' <span class="err">stopped at 5% down. everything was closed. switch mode to start again.</span>' : ""}</p>
@@ -286,13 +285,12 @@ function dashboard() {
       ${s.orders.map((o) => `<tr><td>${new Date(o.ts * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</td><td><span class="pill">${esc(o.by)}</span></td><td>${esc(o.text)}${o.status === "refused" ? `<div class="err">refused. ${esc(o.reason)}</div>` : ""}</td><td class="${o.pnlMicro >= 0 ? "up" : "down"}">${o.pnlMicro ? usd(o.pnlMicro) : ""}</td></tr>`).join("") || `<tr><td class="note">no orders yet. paste the line into your ai, or trade by hand.</td></tr>`}
     </tbody></table></div></div>
   </section>` : `<section><p class="note">${key ? "setting up the account..." : ""}</p></section>`}
-  <section><h2>your rank</h2>${ladder(rating)}
-    ${rating >= 2200 ? `<button class="solid" data-act="review">ask for a funding review</button>` : ""}</section>`;
+  <section><h2>${esc(bot?.name || "")}'s rank</h2>${ladder(rank)}</section>`;
 }
 
 function board() {
-  return `<section id="board"><h2>leaderboard</h2><div class="scroll"><table><thead><tr><th>#</th><th>x account</th><th>rating</th><th>rank</th><th>sessions</th><th>best bot</th></tr></thead><tbody>
-    ${s.board.map((t, i) => `<tr><td>${String(i + 1).padStart(2, "0")}</td><td>@${esc(t.xHandle)}</td><td>${Number(t.rating).toLocaleString()}</td><td>${esc(rankOf(t.rating).name)}</td><td>${esc(t.sessions)}</td><td>${esc(t.bestBot)}</td></tr>`).join("") || `<tr><td colspan="6" class="note">nobody yet. be first.</td></tr>`}
+  return `<section id="board"><h2>leaderboard</h2><div class="scroll"><table><thead><tr><th>#</th><th>bot</th><th>x account</th><th>rank</th><th>account</th><th>record</th><th>season profit</th></tr></thead><tbody>
+    ${s.board.map((a, i) => `<tr><td>${String(i + 1).padStart(2, "0")}</td><td>${esc(a.name)}</td><td>@${esc(a.xHandle)}</td><td>${esc(rankAt(a.rank).name)}</td><td>${usd(a.startMicro)}</td><td>${record(a)}</td><td class="${a.seasonPnlMicro >= 0 ? "up" : "down"}">${usd(a.seasonPnlMicro || 0)}</td></tr>`).join("") || `<tr><td colspan="7" class="note">nobody yet. be first.</td></tr>`}
   </tbody></table></div></section>`;
 }
 

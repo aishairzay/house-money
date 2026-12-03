@@ -75,17 +75,24 @@
       "sessionEndsAt": "UInt",
       "fills": "UInt",
       "refusals": "UInt",
-      "updatedAt": "UInt"
+      "updatedAt": "UInt",
+      "sessionFills": "UInt",
+      "rank": "UInt",
+      "wins": "UInt",
+      "losses": "UInt",
+      "won": "UInt",
+      "lost": "UInt",
+      "seasonPnlMicro": "Int"
     },
     "indexes": [
       "xId",
       "ownerId",
-      "equityMicro"
+      "mode"
     ],
     "rules": {
       "read": "true",
-      "create": "@def.engine && @newData.seq == 0 && @newData.exposureMicro == 0 && @newData.stopped == false && @newData.equityMicro == @newData.startMicro && @newData.cashMicro == @newData.startMicro",
-      "update": "@def.engine && @newData.seq == @data.seq + 1 && (@newData.exposureMicro <= 3 * @newData.equityMicro || @newData.exposureMicro <= @data.exposureMicro || @newData.sessionNo != @data.sessionNo) && (@data.stopped == false || @newData.exposureMicro <= @data.exposureMicro || @newData.sessionNo != @data.sessionNo) && (@newData.stopped == true || 100 * @newData.equityMicro > 95 * @newData.startMicro)",
+      "create": "@def.engine && @newData.seq == 0 && @newData.exposureMicro == 0 && @newData.stopped == false && @newData.equityMicro == @newData.startMicro && @newData.cashMicro == @newData.startMicro && @newData.rank == 0 && @newData.wins == 0 && @newData.losses == 0",
+      "update": "@def.engine && @newData.seq == @data.seq + 1 && (@newData.exposureMicro <= 3 * @newData.equityMicro || @newData.exposureMicro <= @data.exposureMicro || @newData.sessionNo != @data.sessionNo) && (@data.stopped == false || @newData.exposureMicro <= @data.exposureMicro || @newData.sessionNo != @data.sessionNo) && (@newData.stopped == true || 100 * @newData.equityMicro > 95 * @newData.startMicro) && (@newData.rank == @data.rank || @newData.rank == @data.rank + 1 || @newData.rank + 1 == @data.rank)",
       "delete": "false"
     }
   },
@@ -101,8 +108,8 @@
       "pnlMicro": "Int",
       "open": "Bool",
       "updatedAt": "UInt",
-      "ref": "String",
-      "dec": "UInt"
+      "ref": "String?",
+      "dec": "UInt?"
     },
     "rules": {
       "read": "true",
@@ -123,12 +130,12 @@
       "reason": "String",
       "pnlMicro": "Int",
       "text": "String",
-      "venue": "String",
-      "ref": "String",
-      "lots": "Int",
-      "feeMicro": "Int",
-      "inAmount": "String",
-      "outAmount": "String"
+      "venue": "String?",
+      "ref": "String?",
+      "lots": "Int?",
+      "feeMicro": "Int?",
+      "inAmount": "String?",
+      "outAmount": "String?"
     },
     "indexes": [
       "ts"
@@ -151,46 +158,6 @@
       "delete": "false"
     }
   },
-  "traders/$xId": {
-    "fields": {
-      "ownerId": "String!",
-      "xHandle": "String",
-      "rating": "Int",
-      "rank": "String",
-      "sessions": "UInt",
-      "lastPnlBps": "Int",
-      "bestBot": "String",
-      "review": "String",
-      "updatedAt": "UInt"
-    },
-    "indexes": [
-      "rating"
-    ],
-    "rules": {
-      "read": "true",
-      "create": "@def.engine && @newData.rating == 1000",
-      "update": "@def.engine && @newData.rating >= 0",
-      "delete": "false"
-    }
-  },
-  "traders/$xId/results/$resultId": {
-    "fields": {
-      "botId": "String",
-      "botName": "String",
-      "sessionNo": "UInt",
-      "pnlBps": "Int",
-      "pnlMicro": "Int",
-      "ratingBefore": "Int",
-      "ratingAfter": "Int",
-      "ts": "UInt"
-    },
-    "rules": {
-      "read": "true",
-      "create": "@def.engine",
-      "update": "false",
-      "delete": "false"
-    }
-  },
   "prices/$id": {
     "fields": {
       "json": "String",
@@ -201,6 +168,26 @@
       "read": "true",
       "create": "@def.engine",
       "update": "@def.engine",
+      "delete": "false"
+    }
+  },
+  "accounts/$botId/sessions/$no": {
+    "fields": {
+      "no": "UInt",
+      "rank": "UInt",
+      "rankAfter": "UInt",
+      "result": "String",
+      "reason": "String",
+      "pnlMicro": "Int",
+      "pnlBps": "Int",
+      "startMicro": "Int",
+      "startedAt": "UInt",
+      "endedAt": "UInt"
+    },
+    "rules": {
+      "read": "true",
+      "create": "@def.engine",
+      "update": "false",
       "delete": "false"
     }
   },
