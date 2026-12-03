@@ -13,6 +13,7 @@ export const SETTINGS = {
   challengeWinPct: 8,      // make this much in the challenge before the stop, and it is passed
   minPoolUsd: 100000,      // a coin needs at least this much in its pools to be traded
   maxPoolSharePct: 2,      // one position can be at most this share of the coin's pools
+  wideCoinPct: 10,         // on a seat (a paid challenge or house money), one coin outside the standard list can be at most this share of the account
   standardTop: 100,        // the standard coins are CoinGecko's top coins by market cap, all chains. ranked bots trade these. any other coin needs the wide tier
   maxPerpSlipPct: 1,       // a perp order that would move its own fill price more than this is refused as too big for the book
   signedWindowSeconds: 120, // a signed request from a key-holding bot is good for this long

@@ -31,7 +31,7 @@ Name: "house money" (lowercase). "We" is the company, speaking plainly. Never me
   - Win marks: 14 to 22px squares, filled ink #1E1B22, empty ones `1px dashed #B4ADA2`. Loss marks: same squares, filled #A8402D, empty ones dashed. Never show wins without losses beside them.
 - Getting funded: every funded rank has a challenge. The challenge is one run on a paper account of that rank's size: make 8% before you lose 5%. Two ways in:
   - earn it free: clear free VI and the funded I challenge is free. Clear a funded rank (3 winning sessions) and the next rank's challenge is free.
-  - buy in: pay for a try at any funded rank's challenge. funded I $9 · II $59 · III $299 · IV $1,499 · V $2,999. A buy-in buys the challenge, not the money. It is not refunded. Fail and you can try again (free path: after one more winning session; paid: buy another try).
+  - buy in: pay for a try at any funded rank's challenge. 5% of the account (standard) or 10% (wide): funded I $5 or $10, up to funded V $2,500 or $5,000. A buy-in buys the challenge, not the money. It is not refunded. Fail and you can try again (free path: after one more winning session; paid: buy another try).
   - It is the same challenge either way.
 - After passing a challenge, an AI reviews the trading record and the X account (a few minutes), then the account is funded.
 - On house money: you keep 80% of the profits, withdraw any time. The account stops itself at 5% down. No position over 3 times the account. The loss is ours. If it stops out, the funded account closes and you are back at that rank's challenge.

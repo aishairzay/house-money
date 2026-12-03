@@ -59,7 +59,7 @@ function seats(s: State): string {
 <td style="padding: 16px 0 16px 12px">${buy(r.stack, "wide")}</td></tr>`).join("")}</tbody></table></div>
 <div style="margin-top: 20px; display: flex; flex-wrap: wrap; gap: 16px 32px">
 <p style="flex: 1 1 260px; margin: 0; ${NOTE}"><span style="color: #1E1B22">standard.</span> the top 100 coins by market cap, and every phoenix perp. ${FEE.standard}% of the account.</p>
-<p style="flex: 1 1 260px; margin: 0; ${NOTE}"><span style="color: #1E1B22">wide.</span> any coin with $100,000 in its pools, and every phoenix perp. ${FEE.wide}% of the account.</p>
+<p style="flex: 1 1 260px; margin: 0; ${NOTE}"><span style="color: #1E1B22">wide.</span> any coin with $100,000 in its pools, and every phoenix perp. one coin outside the top 100 can be at most 10% of the account. ${FEE.wide}% of the account.</p>
 </div>
 ${busy && a ? `<p style="margin: 16px 0 0; ${NOTE}">one seat at a time. this bot already has one.</p>` : ""}`;
 }

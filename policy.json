@@ -191,7 +191,7 @@
       "delete": "false"
     },
     "schedule": {
-      "every": "15m",
+      "every": "5m",
       "run": "sweep"
     }
   },

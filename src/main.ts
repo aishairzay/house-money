@@ -286,7 +286,7 @@ function ladderRule(i: number) {
   const r = LADDER[i], S = RULES, funded = i >= 6;
   const rows: [string, string][] = funded
     ? [["account", money(r.stack)], ["challenge", `+${S.challengeWinPct}% before -${S.stopPct}%`], ["stop", `-${S.stopPct}%, closes`], ["your share", "80%"],
-       ["standard", money((r.stack * FEE.standard) / 100)], ["", "top 100 coins, perps"], ["wide", money((r.stack * FEE.wide) / 100)], ["", "any coin, memes, perps"]]
+       ["standard", money((r.stack * FEE.standard) / 100)], ["", "top 100 coins, perps"], ["wide", money((r.stack * FEE.wide) / 100)], ["", "any coin, 10% each"]]
     : [["account", money(r.stack)], ["session", `up to ${S.days} days`], ["win", `+${S.winPct}%`], ["loss", `-${S.stopPct}%`],
        ["up a rank", `${S.wins} wins`], ["down a rank", i ? `${S.losses} losses` : "floor"], ["coins", "top 100"], ...(i === 5 ? [["next", "funded I challenge"] as [string, string]] : [])];
   pop.innerHTML = `<div style="display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 8px; border-bottom: 1px solid #1E1B22"><span style="font-size: 14px; font-weight: 500">${r.name}</span><span style="font-family: ${MONO}; font-size: 11px; color: #67636B">${funded ? "house money" : "paper"}</span></div>`

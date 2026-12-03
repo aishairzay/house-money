@@ -25,7 +25,7 @@ Build facts and platform gaps are in `OPENAPPS.md`.
 
 ## Product numbers (all placeholders, not final)
 - Free ranks, paper trading, no buy-ins: free I $1,000, II $2,500, III $5,000, IV $10,000, V $25,000, VI $50,000.
-- Funded ranks, house money: funded I $100 (challenge buy-in $9), II $1,000 ($59), III $5,000 ($299), IV $25,000 ($1,499), V $50,000 ($2,999).
+- Funded ranks, house money: funded I $100, II $1,000, III $5,000, IV $25,000, V $50,000. A buy-in is 5% of the account (standard) or 10% (wide).
 - A buy-in buys a try at that rank's challenge, not the money. It is not refunded.
 - You keep 80% of profits. The account stops at 5% down. No position over 3x the account.
 

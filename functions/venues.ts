@@ -62,7 +62,7 @@ export async function coin(ctx: any, mint: string): Promise<Coin | null> {
     const a = (await getJson(`${CG}/networks/solana/tokens/${mint}`, { "x-cg-pro-api-key": ctx.env.COINGECKO_API_KEY })).data.attributes;
     const price = Number(a.price_usd);
     if (!(price > 0)) return null;
-    return { symbol: String(a.symbol || "").replace(/^\$/, "").toLowerCase(), decimals: a.decimals, price, poolUsd: Number(a.total_reserve_in_usd) || 0, cgId: a.coingecko_coin_id || "" };
+    return { symbol: String(a.symbol || "").replace(/^\$/, "").toLowerCase(), decimals: a.decimals, price, poolUsd: Number(a.total_reserve_in_usd) || 0, cgId: a.coingecko_coin_id === "wrapped-solana" ? "solana" : a.coingecko_coin_id || "" }; // sol trades as its wrapped form, which coingecko lists apart from sol itself
   } catch { return null; }
 }
 

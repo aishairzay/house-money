@@ -457,7 +457,12 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
     if (!c) return refuse("coingecko has no price for that coin.");
     // Ranked bots trade the standard coins. Any other coin needs the wide tier. For fun has no rank at stake, so anything goes.
     const wide = acct.mode !== "ranked" || acct.tier === "wide";
-    if (!wide && !(c.cgId && (await standardCoins(ctx)).includes(c.cgId))) return refuse(`${c.symbol} is outside the standard coins (coingecko's top ${SETTINGS.standardTop} by market cap). ranked bots on the standard tier trade those. a wide seat, bought on the site, lifts this.`);
+    const standard = !!c.cgId && (await standardCoins(ctx)).includes(c.cgId);
+    // On a seat, a small coin is a small part of the account. Without this, someone who controls a coin's price could
+    // pass a challenge with it, or empty a funded account into their own pool in one trade.
+    const seatCap = (stackOf(acct) / 1e6) * (SETTINGS.wideCoinPct / 100);
+    if (acct.seat && !standard && (cur?.qty || 0) * c.price + usdIn > seatCap) return refuse(`on a seat, one coin outside the top ${SETTINGS.standardTop} can be at most ${usd(seatCap * 1e6)} (${SETTINGS.wideCoinPct}% of the account).`);
+    if (!wide && !standard) return refuse(`${c.symbol} is outside the standard coins (coingecko's top ${SETTINGS.standardTop} by market cap). ranked bots on the standard tier trade those. a wide seat, bought on the site, lifts this.`);
     if (c.poolUsd < SETTINGS.minPoolUsd) return refuse(`${c.symbol} has ${usd(c.poolUsd * 1e6)} in its pools. a coin needs ${usd(SETTINGS.minPoolUsd * 1e6)} to be traded here.`);
     const cap = (c.poolUsd * SETTINGS.maxPoolSharePct) / 100;
     if ((cur?.qty || 0) * c.price + usdIn > cap) return refuse(`a ${c.symbol} position can be at most ${usd(cap * 1e6)} (${SETTINGS.maxPoolSharePct}% of its pools).`);
