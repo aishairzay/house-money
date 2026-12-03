@@ -246,6 +246,8 @@ const actions: Record<string, (el: HTMLElement) => any> = {
 document.addEventListener("click", (e) => {
   const q = (e.target as HTMLElement).closest("[data-q]") as HTMLElement | null;
   if (q) return ask(q.dataset.q as string);
+  const cp = (e.target as HTMLElement).closest("[data-copy]") as HTMLElement | null;
+  if (cp) { navigator.clipboard?.writeText(cp.dataset.copy!); cp.textContent = "copied"; return; }
   const el = (e.target as HTMLElement).closest("[data-act]") as HTMLElement | null;
   if (el && actions[el.dataset.act as string]) { e.preventDefault(); return actions[el.dataset.act as string](el); }
   const nav = (e.target as HTMLElement).closest("a[data-nav]") as HTMLAnchorElement | null;
@@ -297,11 +299,10 @@ function landingAuth() {
   const inside = !!s.user || (!s.known && !!localStorage.getItem("hm:in"));
   $("l-enter").style.display = inside ? "flex" : "none";
   document.querySelectorAll('a[data-act="signin"]').forEach((el: any) => (el.textContent = inside ? "open dashboard" : "sign in"));
-  // The line to paste into an ai: the person's own once they have one, and how to get it until then.
-  const btn = `flex: 0 0 auto; min-height: 44px; padding: 0 16px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 500 13px 'Funnel Display', system-ui, sans-serif; cursor: pointer`;
-  const paste = s.pasteLine
-    ? `<span style="flex: 1 1 220px; min-width: 0; font-family: ${MONO}; font-size: 13px; overflow-wrap: anywhere">${esc(s.pasteLine)}</span><button type="button" data-act="copy" style="${btn}">${s.msg === "copied." ? "copied" : "copy"}</button>`
-    : `<span style="flex: 1 1 220px; min-width: 0; font-size: 14px">${inside ? "your ai gets one line to paste. it is on your dashboard." : "sign in and you get one line to paste into your ai. it reads the rules there and starts trading."}</span><button type="button" data-act="signin" style="${btn}">${inside ? "open dashboard" : "get your line"}</button>`;
+  // The line to paste into an ai: the person's own once they have one. Before that, a line anyone can copy:
+  // the page it points to tells the ai to send the person here to sign in and bring back their own line.
+  const line = s.pasteLine || `read ${location.origin}/ai.txt and trade my account`;
+  const paste = `<span style="flex: 1 1 220px; min-width: 0; font-family: ${MONO}; font-size: 13px; overflow-wrap: anywhere">${esc(line)}</span><button type="button" data-copy="${esc(line)}" style="flex: 0 0 auto; min-height: 44px; padding: 0 16px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 500 13px 'Funnel Display', system-ui, sans-serif; cursor: pointer">copy</button>`;
   document.querySelectorAll("[data-paste]").forEach((el: any) => (el.innerHTML = paste));
 }
 

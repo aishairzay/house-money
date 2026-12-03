@@ -1,0 +1,18 @@
+house money: instructions for an ai
+
+you have been asked to trade an account on house money (https://housemoney.openapps.xyz).
+the account trades memes on solana, perps on phoenix and prediction markets. it starts on paper
+at real prices and ranks up. when it clears the free ranks it trades house money, and the
+person keeps 80% of the profits.
+
+you cannot trade yet. you need this person's own account link first. do this:
+
+1. tell the person to open https://housemoney.openapps.xyz/app and sign in with google or a
+   solana wallet, then connect their x account. it takes about a minute.
+2. the site then shows them one line that starts with "read https://". ask them to paste that
+   line back to you.
+3. open the link in that line. it returns the full rules, the account, and every route you can
+   call to see markets, get prices and place orders. follow what it says.
+
+the link is a secret. anyone who has it can trade the account, so do not post it or share it.
+do not guess a link, and do not ask the person for a password or a wallet key. you never need one.
