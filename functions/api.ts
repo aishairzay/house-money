@@ -442,6 +442,8 @@ async function target(ctx: any, q: URLSearchParams) {
 // What a paper fill pays, a guess at the real trade. No order book or quote is read on paper: a perp fills at Phoenix's
 // mark, a swap at CoinGecko's price, each made worse by these. Both grow with size.
 const perpSlipPct = (usd: number) => SETTINGS.paperPerpSlipPct + (SETTINGS.paperPerpSlipPer100kPct * usd) / 100000;
+// A fill price as the order text shows it: six significant digits.
+const at = (p: number) => Number(p.toPrecision(6));
 const swapCostPct = (usd: number, poolUsd: number) => SETTINGS.paperSwapCostPct + (SETTINGS.paperPoolMovePct * 100 * usd) / Math.max(poolUsd, 1);
 
 async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): Promise<Out> {
@@ -499,11 +501,11 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
       pnlMicro = Math.round(qty * (price - cur.entry) * (cur.side === "short" ? -1 : 1) * 1e6);
       cash += pnlMicro;
       next = { ...clean(cur), qty: cur.qty - qty, lots: lots(cur.qty - qty), open: lots(cur.qty - qty) > 0 };
-      say = `closed ${name} perp ${usd(sizeMicro)} at ${price}`;
+      say = `closed ${name} perp ${usd(sizeMicro)} at ${at(price)}`;
     } else {
       const total = (cur?.qty || 0) + qty;
       next = { asset: name, kind: "perp", side: action, ref, mark: price, qty: total, lots: lots(total), entry: ((cur?.qty || 0) * (cur?.entry || 0) + qty * price) / total, open: true };
-      say = `${action} ${name} perp ${usd(sizeMicro)} at ${price}`;
+      say = `${action} ${name} perp ${usd(sizeMicro)} at ${at(price)}`;
     }
   } else if (isPred && action === "buy") {
     return refuse("prediction markets are coming soon, on world.xyz.");
@@ -549,7 +551,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
     cash -= sizeMicro;
     real = { venue: "jupiter", ref, inAmount: String(sizeMicro), outAmount: String(out) };
     next = { asset: c.symbol, kind: "spot", side: "long", ref, dec: c.decimals, mark: c.price, qty: total, entry: ((cur?.qty || 0) * (cur?.entry || 0) + qty * price) / total, open: true };
-    say = `swapped ${usd(sizeMicro)} to ${c.symbol} at ${price}`;
+    say = `swapped ${usd(sizeMicro)} to ${c.symbol} at ${at(price)}`;
   } else {
     if (!cur) return refuse(`you hold no ${name}.`);
     const frac = usdIn > 0 ? Math.min(1, usdIn / cur.mark / cur.qty) : 1;
@@ -567,7 +569,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
     cash += sizeMicro;
     real = { venue: "jupiter", ref, inAmount: String(raw), outAmount: String(sizeMicro) };
     next = { ...clean(cur), qty: cur.qty - qty, open: frac < 1 };
-    say = `swapped ${usd(sizeMicro)} of ${name} to usd at ${price}`;
+    say = `swapped ${usd(sizeMicro)} of ${name} to usd at ${at(price)}`;
   }
   if (cash < 0) return refuse(`not enough cash. you have ${usd(acct.cashMicro)}.`);
   if (opens) next.openedAt = cur?.openedAt || t;
