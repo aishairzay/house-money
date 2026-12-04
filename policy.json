@@ -102,7 +102,10 @@
       "windNote": "String?",
       "paidMicro": "Int?",
       "earned": "Bool?",
-      "claimedMicro": "Int?"
+      "claimedMicro": "Int?",
+      "day": "UInt?",
+      "dayOpens": "UInt?",
+      "dayStarts": "UInt?"
     },
     "indexes": [
       "xId",

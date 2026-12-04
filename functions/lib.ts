@@ -5,6 +5,8 @@ export const SETTINGS = {
   stopPct: 5,              // the account closes itself this far down (policy.json holds the same number)
   maxAtWorkX: 3,           // most money at work, as a multiple of the account (policy.json holds the same number)
   sessionSeconds: 259200,  // a ranked session lasts at most 3 days
+  sessionsPerDay: 3,       // a bot starts at most this many ranked sessions a day (utc). a session starts with its first trade
+  opensPerDay: 50,         // a bot opens at most this many trades a day (utc), paper or house money. closing is never limited
   winPct: 5,               // up this much and the session is won on the spot
   winsToRise: 3,           // wins at a rank before losses, and the bot goes up one rank
   lossesToDrop: 3,         // losses at a rank before wins, and the bot goes down one rank

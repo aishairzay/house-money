@@ -467,6 +467,14 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
   if (acct.stopped && opens) return { ok: false, status: "refused", text: `refused. the account is stopped at ${SETTINGS.stopPct}% down. switch mode to start again. nothing happened.`, account: acct };
   const positions = await openPositions(ctx, bot.botId);
   const t = now();
+  // Daily limits, so free play cannot run up our costs: trades opened, and ranked sessions started (a session starts with
+  // its first trade). Closing is never limited. Nothing is recorded for these refusals.
+  const today = Math.floor(t / 86400), fresh = acct.day !== today;
+  const opensToday = fresh ? 0 : acct.dayOpens || 0, startsToday = fresh ? 0 : acct.dayStarts || 0;
+  const starts = opens && acct.mode === "ranked" && !acct.stage && !(acct.sessionFills > 0);
+  const tomorrow = `from 00:00 utc, in ${Math.ceil(((today + 1) * 86400 - t) / 3600)} hours`;
+  if (opens && opensToday >= SETTINGS.opensPerDay) return { ok: false, status: "refused", text: `refused. a bot opens at most ${SETTINGS.opensPerDay} trades a day. closing is not limited. more ${tomorrow}. nothing happened.`, account: acct };
+  if (starts && startsToday >= SETTINGS.sessionsPerDay) return { ok: false, status: "refused", text: `refused. this trade would start a new ranked session, and a bot starts at most ${SETTINGS.sessionsPerDay} a day. the next can start ${tomorrow}. nothing happened.`, account: acct };
   const pid = isPerp ? "perp-" + ref : isPred ? `pred-${ref}-${yesNo}` : "spot-" + ref;
   const cur = positions.find((p) => posId(p) === pid);
   const name = market ? market.symbol : (cur?.asset || assetIn.toLowerCase());
@@ -586,7 +594,8 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
   const m = mark(cash, after, px);
   const nextMarked = next.open ? m.marked[m.marked.length - 1] : { ...next, qty: 0, valueMicro: 0, pnlMicro: 0, mark: price };
   const order = { path: `accounts/${bot.botId}/orders/${t}-${nonce}`, document: { ts: t, by, action, asset: next.asset, usdMicro: sizeMicro, price, status: "filled", reason: "", pnlMicro, text: say, ...real } };
-  const account = { ...clean(acct), seq: acct.seq + 1, cashMicro: cash, equityMicro: m.equity, exposureMicro: m.exposure, fills: acct.fills + 1, sessionFills: (acct.sessionFills || 0) + 1, updatedAt: t };
+  const account = { ...clean(acct), seq: acct.seq + 1, cashMicro: cash, equityMicro: m.equity, exposureMicro: m.exposure, fills: acct.fills + 1, sessionFills: (acct.sessionFills || 0) + 1, updatedAt: t,
+    day: today, dayOpens: opensToday + (opens ? 1 : 0), dayStarts: startsToday + (starts ? 1 : 0) };
   const over = verdict(account, m.equity, t);
   const down = !over && !acct.stopped && isDown(m.equity, acct);
   const traded = next.open ? [] : [{ path: `accounts/${bot.botId}/positions/${pid}`, document: { ...clean(nextMarked), updatedAt: t } }];
@@ -823,6 +832,7 @@ function instructions(base: string, v: any) {
     "",
     "the rules. the account refuses an order that breaks one. it does not ask.",
     `  - at most ${SETTINGS.maxAtWorkX} times the account at work.`,
+    `  - each day (utc) a bot opens at most ${SETTINGS.opensPerDay} trades and starts at most ${SETTINGS.sessionsPerDay} ranked sessions. closing is not limited.`,
     `  - at ${SETTINGS.stopPct}% down everything is closed. on paper that loses the session. on house money it closes the account for good.`,
     `  - perps: on paper, the phoenix markets coingecko prices (crypto). house money trades every phoenix market. an order that would move its own fill more than ${SETTINGS.maxPerpSlipPct}% is too big for the book.`,
     `  - coins: only coins on the list can be bought: ${PUBLIC}/coins. steady is coingecko's top ${SETTINGS.standardTop}`,

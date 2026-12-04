@@ -174,6 +174,14 @@ The backend may only call CoinGecko today. Steps 1 and 4 add `perp-api.phoenix.t
 - Prediction markets are branded world.xyz and are coming soon: a buy is refused with that, the markets screen and the
   order ticket say so, and the homepage keeps them in its line-up. A paper position bought before can still be sold.
 
+## Decision 15: daily limits (Amit, 2026-12-04)
+
+- Amit: free play must not run up our costs, and house money trades cost us gas. A bot starts at most 3 ranked
+  sessions a day and opens at most 50 trades a day, paper or house money (days are UTC). A session starts with its first
+  trade. Closing is never limited, so a stop-loss always goes through. Both numbers are in SETTINGS.
+- Amit also said 5 a day per person. Today one person has one bot (one X each), so a person cap of 5 can never bind
+  under 3 per bot; it waits for hosted bots. Paying for more runs is not built.
+
 ## Not in these steps
 
 The AI funding review, payouts, bots we run, your own account.
