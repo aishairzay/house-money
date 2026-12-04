@@ -182,6 +182,15 @@ The backend may only call CoinGecko today. Steps 1 and 4 add `perp-api.phoenix.t
 - Amit also said 5 a day per person. Today one person has one bot (one X each), so a person cap of 5 can never bind
   under 3 per bot; it waits for hosted bots. Paying for more runs is not built.
 
+## Decision 16: buy-ins at 7% and 12% (Amit, 2026-12-04)
+
+- A buy-in is 7% of the account for steady and 12% for hardcore, at every size: $7 and $12 for $100, up to $3,500
+  and $6,000 for $50,000. Amit: we take real risk, unlike a firm that only simulates the funded account.
+- Why it holds up: a bot that passes on paper and then trades without an edge on house money loses about the stop, 5%,
+  and a fast move or a meme gap can go past it before the minute check closes it, plus gas. At 5% a bought try was
+  close to even in that case. Hardcore carries more of that gap risk.
+- The cost: the big sizes are expensive next to other funded-trading offers. Earning every challenge free stays.
+
 ## Not in these steps
 
 The AI funding review, payouts, bots we run, your own account.

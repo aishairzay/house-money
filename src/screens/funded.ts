@@ -10,7 +10,7 @@ const CELL = "flex: 1 1 150px; min-width: 0; padding-top: 14px; border-top: 1px 
 const NOTE = "font-size: 13px; color: #67636B";
 const dollars = (n: number) => "$" + n.toLocaleString("en-US");
 const head = (no: string, label: string) => `<h2 style="margin: 0; font-size: 14px; font-weight: 500"><span style="font-family: ${MONO}; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px">${no}</span>${label}</h2>`;
-export const FEE = { steady: 5, hardcore: 10 }; // percent of the account
+export const FEE = { steady: 7, hardcore: 12 }; // percent of the account
 type Tier = keyof typeof FEE;
 const stored = (t: Tier) => (t === "hardcore" ? "wide" : "standard"); // the name a seat holds on chain
 // Said only when the house holds less than an account of this size: then a pass waits for it.
