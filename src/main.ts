@@ -254,7 +254,6 @@ const actions: Record<string, (el: HTMLElement) => any> = {
   },
   order: () => act(async () => {
     const q: Record<string, string> = { action: draft["o-action"] || "", asset: (draft["o-asset"] || "").trim(), usd: draft["o-usd"] || "", by: "you" };
-    if (s.ticket === "pred") q.side = draft["o-side"] || "yes";
     await call("order", q);
   }),
   close: (el) => act(async () => {

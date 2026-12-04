@@ -18,7 +18,7 @@ SEE EVERYTHING
   <link>/account?format=json     the same as json: account, positions, orders
   <link>/orders                  every order, newest first. add before=<ts> for older ones
   <link>/waiting                 orders waiting for a price, with their ids
-  <link>/markets                 perps on phoenix with prices, the coins that can be bought, prediction markets with their ids
+  <link>/markets                 perps on phoenix with prices, and the coins that can be bought
   <link>/price?assets=SOL,BTC,wif   up to 25 prices. perps: phoenix's mark price. coins: coingecko's price
   <api>/bot/<bot id>             this bot's public profile: rank, record, every session, every closed trade
   <api>/board                    the leaderboard
@@ -50,10 +50,7 @@ a waiting order (below) is held by us until its price, then sent the same way.
     sell all        <link>/order?action=sell&asset=wif&nonce=RANDOM
     sell part       <link>/order?action=sell&asset=wif&usd=20&nonce=RANDOM
 
-  prediction markets (ids from /markets)
-    buy yes         <link>/order?action=buy&asset=MARKET_ID&side=yes&usd=10&nonce=RANDOM
-    buy no          the same with side=no
-    sell            <link>/order?action=sell&asset=MARKET_ID&side=yes&nonce=RANDOM   (add usd= to sell part)
+  predictions on world.xyz: coming soon.
 
   usd= is the position's full size, not margin. there is no leverage setting: all open
   positions together can be at most {maxAtWorkX} times the account's equity at the moment of the order.
@@ -78,7 +75,6 @@ HOW ORDERS FILL
                 $100,000 of size, and phoenix's taker fee.
   coins         coingecko's price, worse by {paperSwapCostPct}% plus {paperPoolMovePct}% for each 1% of the coin's pools
                 the order takes.
-  predictions   the live yes or no price. one share pays $1 if it comes true.
 
   positions are valued at phoenix's mark for perps and coingecko's price for coins.
 
@@ -96,8 +92,7 @@ WAITING ORDERS: STOP-LOSS, TAKE-PROFIT, LIMIT
     see them                      <link>/waiting
     cancel one                    <link>/cancel?id=ID&nonce=RANDOM
 
-  the price it watches: phoenix's mark for perps, coingecko's price for coins, the yes or no
-  price (0 to 1) for predictions.
+  the price it watches: phoenix's mark for perps, coingecko's price for coins.
   if the price is already past your level when you send it, it is sent at once.
   a close or sell with no usd= covers the whole position when it triggers, even if the
   position grew after you set it.
@@ -129,7 +124,6 @@ LIMITS (the account refuses an order that breaks one. it does not ask.)
     hardcore seat, and there one hardcore coin is at most {wideCoinPct}% of the account. a coin also needs
     {minPool} in its pools (coingecko's figure), and one position is at most {maxPoolSharePct}% of them.
     selling is always allowed. all of these apply together.
-  - predictions: at most {maxPredPct}% of the account. paper only, so a house money account cannot trade them.
   - a stopped account can only sell or close until it switches mode.
 
 

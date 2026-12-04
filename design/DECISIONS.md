@@ -167,6 +167,11 @@ The backend may only call CoinGecko today. Steps 1 and 4 add `perp-api.phoenix.t
   account (cached ten seconds), CoinGecko is the paid one, and CoinGecko has no price for Phoenix's stock, gold and
   currency perps. Moving perps to CoinGecko too is a small change if he still wants it.
 
+## Decision 14: predictions on world.xyz, coming soon (Amit, 2026-12-04)
+
+- Prediction markets are branded world.xyz and are coming soon: a buy is refused with that, the markets screen and the
+  order ticket say so, and the homepage keeps them in its line-up. A paper position bought before can still be sold.
+
 ## Not in these steps
 
 The AI funding review, payouts, bots we run, your own account.

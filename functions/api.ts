@@ -433,7 +433,7 @@ async function target(ctx: any, q: URLSearchParams) {
   const yesNo: "yes" | "no" = (q.get("side") || "yes").toLowerCase() === "no" ? "no" : "yes";
   const mint = isPerp || isPred ? null : mintOf(assetIn);
   if (isPerp && !market) return fail(`phoenix has no perp called "${assetIn}". see the markets route for the list.`);
-  if (!isPerp && !isPred && !mint) return fail(`unknown coin "${assetIn}". use ${Object.keys(COINS).join(", ")}, paste the coin's solana address, or use a prediction market id from the markets route.`);
+  if (!isPerp && !isPred && !mint) return fail(`unknown coin "${assetIn}". use ${Object.keys(COINS).join(", ")}, or a coin's solana address from ${PUBLIC}/coins.`);
   const ref = (market?.market || (isPred ? assetIn : mint)) as string;
   const key = market ? "p:" + market.symbol : isPred ? `m:${ref}:${yesNo}` : "s:" + ref;
   return { action, assetIn, nonce, usdIn, isPerp, opens, market, isPred, yesNo, mint, ref, key };
@@ -505,36 +505,22 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
       next = { asset: name, kind: "perp", side: action, ref, mark: price, qty: total, lots: lots(total), entry: ((cur?.qty || 0) * (cur?.entry || 0) + qty * price) / total, open: true };
       say = `${action} ${name} perp ${usd(sizeMicro)} at ${price}`;
     }
-  } else if (isPred && isFunded(acct)) {
-    return refuse("prediction markets are on paper only for now, so a funded account cannot trade them.");
+  } else if (isPred && action === "buy") {
+    return refuse("prediction markets are coming soon, on world.xyz.");
   } else if (isPred) {
-    // A prediction fills at the market's live yes or no price. One share pays $1 if it comes true.
+    // Prediction markets are coming soon on world.xyz. A paper position bought before can still be sold at its live price.
     const pm = await predMarket(ref);
     if (!pm) return refuse("that prediction market was not found.");
-    if (action === "buy") {
-      if (!pm.open) return refuse("that prediction market is closed.");
-      price = pm.buy[yesNo];
-      if (!(price > 0 && price < 1)) return refuse(`there is no ${yesNo} price on that market right now.`);
-      const held = positions.filter((x) => x.kind === "pred").reduce((sum, x) => sum + x.valueMicro, 0);
-      if (held + sizeMicro > (acct.startMicro * SETTINGS.maxPredPct) / 100) return refuse(`at most ${SETTINGS.maxPredPct}% of the account (${usd((acct.startMicro * SETTINGS.maxPredPct) / 100)}) can sit in prediction markets.`);
-      const qty = usdIn / price;
-      const total = (cur?.qty || 0) + qty;
-      cash -= sizeMicro;
-      real = { venue: "jupiter prediction", ref };
-      next = { asset: pm.title.slice(0, 80), kind: "pred", side: yesNo, ref, mark: pm.sell[yesNo], qty: total, entry: ((cur?.qty || 0) * (cur?.entry || 0) + qty * price) / total, open: true };
-      say = `bought ${yesNo} on "${pm.title}" for ${usd(sizeMicro)} at ${Math.round(price * 100)}c`;
-    } else {
-      if (!cur) return refuse(`you hold no ${yesNo} on that market.`);
-      price = pm.sell[yesNo];
-      const frac = usdIn > 0 && price > 0 ? Math.min(1, usdIn / price / cur.qty) : 1;
-      const qty = cur.qty * frac;
-      sizeMicro = Math.round(qty * price * 1e6);
-      pnlMicro = Math.round(qty * (price - cur.entry) * 1e6);
-      cash += sizeMicro;
-      real = { venue: "jupiter prediction", ref };
-      next = { ...clean(cur), qty: cur.qty - qty, open: frac < 1 };
-      say = `sold ${yesNo} on "${pm.title}" for ${usd(sizeMicro)} at ${Math.round(price * 100)}c`;
-    }
+    if (!cur) return refuse(`you hold no ${yesNo} on that market.`);
+    price = pm.sell[yesNo];
+    const frac = usdIn > 0 && price > 0 ? Math.min(1, usdIn / price / cur.qty) : 1;
+    const qty = cur.qty * frac;
+    sizeMicro = Math.round(qty * price * 1e6);
+    pnlMicro = Math.round(qty * (price - cur.entry) * 1e6);
+    cash += sizeMicro;
+    real = { venue: "jupiter prediction", ref };
+    next = { ...clean(cur), qty: cur.qty - qty, open: frac < 1 };
+    say = `sold ${yesNo} on "${pm.title}" for ${usd(sizeMicro)} at ${Math.round(price * 100)}c`;
   } else if (action === "buy") {
     // A swap fills at what Jupiter would really give for this exact amount on house money, and at CoinGecko's price less
     // a guessed cost on paper.
@@ -798,8 +784,7 @@ function instructions(base: string, v: any) {
     `    close a perp          ${base}/order?action=close&asset=SOL&nonce=RANDOM            (add usd=50 to close part of it)`,
     `    buy a coin            ${base}/order?action=buy&asset=wif&usd=50&nonce=RANDOM       (or a coin's address from ${PUBLIC}/coins)`,
     `    sell a coin           ${base}/order?action=sell&asset=wif&nonce=RANDOM             (add usd= to sell part of it)`,
-    `    buy a prediction      ${base}/order?action=buy&asset=MARKET_ID&side=yes&usd=10&nonce=RANDOM   (side=no for no. ids are on /markets)`,
-    `    sell a prediction     ${base}/order?action=sell&asset=MARKET_ID&side=yes&nonce=RANDOM`,
+    "    prediction markets    coming soon, on world.xyz",
     `    stop-loss             ${base}/order?action=close&asset=SOL&below=170&nonce=RANDOM  (above= for a take-profit. see them at ${base}/waiting)`,
     "  ranked",
     `    play ranked           ${base}/mode?to=ranked&nonce=RANDOM`,
@@ -817,7 +802,6 @@ function instructions(base: string, v: any) {
     `    that live on solana. hardcore adds its top ${SETTINGS.hardcoreMemes} solana memes. ranked bots buy steady coins only, unless`,
     `    they hold a hardcore seat. there, one hardcore coin is at most ${SETTINGS.wideCoinPct}% of the account. a coin also needs`,
     `    ${dollars(SETTINGS.minPoolUsd)} in its pools, and one position is at most ${SETTINGS.maxPoolSharePct}% of them. selling is always allowed.`,
-    `  - predictions: at most ${SETTINGS.maxPredPct}% of the account.`,
     "",
     "ranked, in short",
     `  a session lasts up to ${SETTINGS.sessionSeconds / 86400} days. up ${SETTINGS.winPct}% wins it on the spot. ${SETTINGS.stopPct}% down loses it on the spot.`,
@@ -1026,8 +1010,7 @@ export default async function api(req: Request, ctx: any) {
         "perps on phoenix (action=long, short, close):", b.perps.map((m: any) => `${m.symbol} ${m.price}`).join(", "), "",
         "coins on solana (action=buy, sell), by address. only these can be bought (data by coingecko):",
         ...b.coins.map((c: any) => `  ${c.tier.padEnd(8)} ${c.symbol} ${c.address} $${c.price} (${c.changePct.toFixed(1)}% today)`), "",
-        "prediction markets (action=buy or sell, side=yes or no, asset=<id>):",
-        ...b.predictions.flatMap((e: any) => [`  ${e.title}`, ...e.markets.map((m: any) => `    ${m.id}  ${m.title}: yes ${Math.round(m.yes * 100)}c, no ${Math.round(m.no * 100)}c`)]),
+        "prediction markets: coming soon, on world.xyz.",
       ].join("\n"));
     }
     if (route === "price") {

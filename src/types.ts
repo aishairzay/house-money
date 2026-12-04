@@ -28,7 +28,6 @@ export type BoardRow = { id: string; name: string; xHandle: string; rank: number
 export type Markets = {
   perps: { symbol: string; price: number; changePct: number; volumeUsd: number }[];
   coins: { symbol: string; name: string; address: string; price: number; changePct: number; marketCapUsd: number; tier: "steady" | "hardcore" }[];
-  predictions: { title: string; closes: string; markets: { id: string; title: string; yes: number; no: number }[] }[];
   names: Record<string, string>;      // short coin names the order ticket accepts, name -> address
 };
 export type Profile = {
@@ -71,7 +70,7 @@ export type State = {
 //   data-act="mode" data-to="ranked|play"     switch between ranked and for fun
 //   data-act="ticket" data-kind="perp|spot|pred"
 //   data-act="order"                          places an order from inputs: id="o-action" (long|short|close|buy|sell),
-//                                             id="o-asset", id="o-usd", and for predictions id="o-side" (yes|no)
+//                                             id="o-asset", id="o-usd"
 //   data-act="seat" data-stack="100" data-tier="standard|wide" (steady or hardcore, as stored on chain) data-fee="5"   buys one try at a funded rank's challenge with the signed-in wallet
 //   data-act="useseat"                        starts the challenge or the funded account for the seat the bot holds
 //   data-act="fund"                           starts the funded account after a passed challenge the bot earned

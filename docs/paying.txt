@@ -12,7 +12,7 @@ profit from house money always pays to your person's wallet on the site, whoever
 
 {priceTable}
 
-  steady: coingecko's top {standardTop} coins, perps and predictions.
+  steady: coingecko's top {standardTop} coins, and perps.
   hardcore: adds coingecko's top {hardcoreMemes} solana memes. one of them is at most {wideCoinPct}% of the account.
 
 before paying:

@@ -1,5 +1,5 @@
 import type { State } from "../types";
-import { page, header, price, pct, cents, esc, upDown, MONO } from "../ui";
+import { page, header, price, pct, esc, upDown, MONO } from "../ui";
 
 // $1.2m, $84.2k, $930
 const compact = (v: number) => {
@@ -59,14 +59,6 @@ export function markets(s: State): string {
 <td style="padding: 6px 0 6px 12px; text-align: right">${trade("perp", p.symbol)}</td>
 </tr>`).join("");
 
-  const side = (id: string, label: string, v: number) => (v >= 0.005 && v < 0.995 ? `<span style="display: inline-flex; align-items: baseline; gap: 8px"><span style="font-size: 18px">${cents(v)}</span>${trade("pred", id, label)}</span>` : "");
-  const preds = m.predictions.map((e) => `<div style="margin-top: 36px">
-<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px"><h3 style="margin: 0; font-size: 20px; font-weight: 300; letter-spacing: -0.01em">${esc(e.title)}</h3>${Date.parse(e.closes) ? `<span style="font-family: ${MONO}; font-size: 12px; color: #67636B">closes ${esc(new Date(e.closes).toLocaleDateString([], { month: "short", day: "numeric" }).toLowerCase())}</span>` : ""}</div>
-<div style="margin-top: 12px; border-bottom: 1px solid #D9D3C9">${e.markets.map((k) => `<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 32px; padding: 6px 0; border-top: 1px solid #D9D3C9">
-<span style="flex: 1 1 260px; min-width: 0; font-weight: 500">${esc(k.title)}</span>
-<span style="display: inline-flex; flex-wrap: wrap; gap: 0 28px">${side(k.id, "buy yes", k.yes)}${side(k.id, "buy no", k.no)}</span>
-</div>`).join("")}</div>
-</div>`).join("");
 
   return page(header(s, "markets") + top + `
 <section aria-label="Memes on solana" style="margin-top: 96px">
@@ -83,7 +75,7 @@ ${rest > 0 ? `<p style="margin: 16px 0 0; font-family: ${MONO}; font-size: 12px;
 </section>
 
 <section aria-label="Prediction markets" style="margin-top: 96px">
-${head("03", "", "prediction markets", "yes or no on real events. a share pays $1 if you are right.")}
-${preds || `<p style="margin: 28px 0 0; color: #67636B">no open markets right now.</p>`}
+${head("03", "", "predictions on world.xyz", "yes or no on real events.")}
+<p style="margin: 28px 0 0; color: #67636B">coming soon.</p>
 </section>`);
 }

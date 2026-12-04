@@ -130,22 +130,17 @@ export const isPredId = (asset: string) => /^[A-Z]{2,12}-[A-Za-z0-9-]{1,40}$/.te
 export async function marketsBoard(ctx: any) {
   const doc = await ctx.bounded.get("prices/markets");
   if (doc?.json && now() - doc.ts < 300) return JSON.parse(doc.json);
-  const [stats, coins, events] = await Promise.all([
+  const [stats, coins] = await Promise.all([
     getJson(`${PHX}/markets/stats/latest`).catch(() => null),
     listed(ctx).catch(() => [] as Listed[]),
-    getJson(`${JUP_PRED}/events?includeMarkets=true`).catch(() => null),
   ]);
   const board = {
     perps: (stats?.markets || [])
       .map((m: any) => ({ symbol: m.symbol, price: m.mark_price, changePct: m.prev_day_mark_price > 0 ? (m.mark_price / m.prev_day_mark_price - 1) * 100 : 0, volumeUsd: m.day_volume_usd || 0 }))
       .sort((a: any, b: any) => b.volumeUsd - a.volumeUsd),
     coins,
-    predictions: (events?.data || []).slice(0, 10).map((e: any) => ({
-      title: e.metadata?.title || "", closes: e.metadata?.closeTime || "",
-      markets: (e.markets || []).filter((m: any) => m.status === "open").slice(0, 4).map((m: any) => ({ id: m.marketId, title: m.title, yes: (m.pricing?.buyYesPriceUsd || 0) / 1e6, no: (m.pricing?.buyNoPriceUsd || 0) / 1e6 })),
-    })).filter((e: any) => e.markets.length),
   };
-  await ctx.bounded.set("prices/markets", { json: JSON.stringify(board), ts: now(), source: "phoenix + coingecko + jupiter" });
+  await ctx.bounded.set("prices/markets", { json: JSON.stringify(board), ts: now(), source: "phoenix + coingecko" });
   return board;
 }
 

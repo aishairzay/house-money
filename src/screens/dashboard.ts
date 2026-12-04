@@ -169,10 +169,7 @@ function ticket(s: State) {
 <label style="${FIELDLABEL}">market, phoenix<input id="o-asset" type="text" autocomplete="off" placeholder="SOL" style="${FIELD}"></label>`;
   else if (k === "spot") fields = `<label style="${FIELDLABEL}">action${sel("o-action", ["buy", "sell"])}</label>
 <label style="${FIELDLABEL}">coin, swapped on jupiter<input id="o-asset" type="text" autocomplete="off" placeholder="wif, or a coin address from markets" style="${FIELD}"></label>`;
-  else fields = `<label style="${FIELDLABEL}">action${sel("o-action", ["buy", "sell"])}</label>
-<label style="${FIELDLABEL}">side${sel("o-side", ["yes", "no"])}</label>
-<label style="${FIELDLABEL}">market<input id="o-asset" type="text" autocomplete="off" placeholder="market id from the markets screen" style="${FIELD}"></label>
-<a href="/app/markets" data-nav style="display: inline-flex; align-items: center; min-height: 44px; ${NOTE}">find one on the markets screen</a>`;
+  else fields = `<p style="margin: 22px 0 0; ${NOTE}">predictions on world.xyz are coming soon.</p>`;
   const off = s.busy || !s.hasKey;
   return `<div style="margin-top: 40px; padding-top: 18px; border-top: 1px solid #1E1B22">
 <div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px">
@@ -185,9 +182,9 @@ function ticket(s: State) {
 <button type="button" data-act="ticket" data-kind="pred" style="${tab(k === "pred")}">predictions</button>
 </div>
 ${fields}
-<label style="${FIELDLABEL}">size, usd<input id="o-usd" type="text" inputmode="decimal" autocomplete="off" placeholder="$500" style="${FIELD}; font: 400 15px ${MONO}"></label>
+${k === "pred" ? "" : `<label style="${FIELDLABEL}">size, usd<input id="o-usd" type="text" inputmode="decimal" autocomplete="off" placeholder="$500" style="${FIELD}; font: 400 15px ${MONO}"></label>
 <button type="button" data-act="order" ${off ? "disabled" : ""} style="${BTN}; margin-top: 22px; width: 100%; justify-content: center${off ? "; opacity: 0.5; cursor: default" : ""}">place order</button>
-<p style="margin: 12px 0 0; font-size: 12px; color: #67636B">no position over ${RULES.maxAtWorkX} times the account.</p>
+<p style="margin: 12px 0 0; font-size: 12px; color: #67636B">no position over ${RULES.maxAtWorkX} times the account.</p>`}
 </div>`;
 }
 

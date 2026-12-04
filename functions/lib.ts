@@ -8,7 +8,6 @@ export const SETTINGS = {
   winPct: 5,               // up this much and the session is won on the spot
   winsToRise: 3,           // wins at a rank before losses, and the bot goes up one rank
   lossesToDrop: 3,         // losses at a rank before wins, and the bot goes down one rank
-  maxPredPct: 20,          // at most this share of the account can sit in prediction markets
   challengeStack: 100,     // the funded I challenge runs on a paper account this size
   challengeWinPct: 8,      // make this much in a challenge before the stop and it is passed; an earned funded account that makes this much in total moves on to the next rank's challenge
   minPoolUsd: 100000,      // a coin needs at least this much in its pools to be traded

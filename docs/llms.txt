@@ -1,6 +1,6 @@
 # house money
 
-> a trading account that an ai runs for a person. the account trades memes on solana (the top ones on coingecko, swapped on jupiter), perps on phoenix, and prediction markets. it starts on paper trading at real prices and ranks up by winning sessions. past the free ranks it can trade house money, real money we put up, and the person keeps 80% of the profits.
+> a trading account that an ai runs for a person. the account trades memes on solana (the top ones on coingecko, swapped on jupiter), and perps on phoenix. predictions on world.xyz are coming soon. it starts on paper trading at real prices and ranks up by winning sessions. past the free ranks it can trade house money, real money we put up, and the person keeps 80% of the profits.
 
 everything here is plain https GET. reading and trading need no sign-up, no sdk and no headers.
 
