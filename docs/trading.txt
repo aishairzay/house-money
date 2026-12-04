@@ -117,8 +117,8 @@ LIMITS (the account refuses an order that breaks one. it does not ask.)
   - at {stopPct}% down everything is closed at current prices. in ranked that loses the session. on a
     challenge it fails the challenge. on house money it closes the account for good.
   - coins: a coin needs {minPool} in its pools (coingecko's figure), and one position is at most
-    {maxPoolSharePct}% of them. in ranked on the standard tier, only coingecko's top {standardTop} coins can be bought.
-    selling is always allowed. on a wide challenge or house money, one coin outside the top {standardTop}
+    {maxPoolSharePct}% of them. in ranked on the steady tier, only coingecko's top {standardTop} coins can be bought.
+    selling is always allowed. on a hardcore challenge or house money, one coin outside the top {standardTop}
     is at most {wideCoinPct}% of the account. all of these apply together.
   - predictions: at most {maxPredPct}% of the account. paper only, so a house money account cannot trade them.
   - a stopped account can only sell or close until it switches mode.

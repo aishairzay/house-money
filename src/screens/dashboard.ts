@@ -23,7 +23,7 @@ const stack = (rank: number) => "$" + RANKS[Math.max(0, Math.min(RANKS.length - 
 // Wins and losses at this rank, each with where it leads.
 function counts(a: Account) {
   const up = a.rank >= RANKS.length - 1 ? (a.passed ? `${RANKS[RANKS.length - 1].name} is the top for now` : `the ${FUNDED[0].name} challenge`) : "up to " + RANKS[a.rank + 1].name;
-  const down = a.rank <= 0 ? "free I is the floor" : "down to " + RANKS[a.rank - 1].name;
+  const down = a.rank <= 0 ? `${RANKS[0].name} is the floor` : "down to " + RANKS[a.rank - 1].name;
   const row = (label: string, n: number, kind: "wins" | "losses", lead: string, top: number) => `<div style="margin-top: ${top}px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px">
 <span style="flex: 0 0 52px; font-size: 14px">${label}</span>
 <span role="img" aria-label="${n} of ${RULES.wins} ${kind}">${marks(n, kind, 22)}</span>

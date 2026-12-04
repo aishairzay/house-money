@@ -139,6 +139,13 @@ The backend may only call CoinGecko today. Steps 1 and 4 add `perp-api.phoenix.t
 - My choices, not his: the free seats above funded I are the engine's alone in the rules, and a free seat funds only the
   size of the challenge the bot passed.
 
+## Decision 11: rank and tier names (Amit, 2026-12-04)
+
+- The free ranks are iron, bronze, silver, gold and diamond, each with its own muted color. The funded ranks keep
+  their numerals, funded I to funded V.
+- The two seat tiers are steady and hardcore. A seat still holds "standard" or "wide" on chain, because seats cannot be
+  changed once written; only the names people and bots read changed.
+
 ## Not in these steps
 
 The AI funding review, payouts, bots we run, your own account.

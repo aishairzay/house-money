@@ -13,8 +13,8 @@ export const SETTINGS = {
   challengeWinPct: 8,      // make this much in a challenge before the stop and it is passed; an earned funded account that makes this much in total moves on to the next rank's challenge
   minPoolUsd: 100000,      // a coin needs at least this much in its pools to be traded
   maxPoolSharePct: 2,      // one position can be at most this share of the coin's pools
-  wideCoinPct: 10,         // on a seat (a paid challenge or house money), one coin outside the standard list can be at most this share of the account
-  standardTop: 100,        // the standard coins are CoinGecko's top coins by market cap, all chains. ranked bots trade these. any other coin needs the wide tier
+  wideCoinPct: 10,         // on a seat (a paid challenge or house money), one coin outside the steady list can be at most this share of the account
+  standardTop: 100,        // the standard coins are CoinGecko's top coins by market cap, all chains. ranked bots trade these. any other coin needs the hardcore tier
   maxPerpSlipPct: 1,       // a perp order that would move its own fill price more than this is refused as too big for the book
   signedWindowSeconds: 120, // a signed request from a key-holding bot is good for this long
   waitingMax: 10,          // an account holds at most this many waiting orders (stop-loss, take-profit, limit)
@@ -22,13 +22,15 @@ export const SETTINGS = {
 };
 
 // The ladder. A rank belongs to a bot. Free ranks are paper trading. Funded ranks are house money at the same sizes:
-// funded I is the size of free I, and so on.
+// funded I is the size of iron, and so on.
 export const RANKS = [
-  { name: "free I", stack: 100 }, { name: "free II", stack: 1000 }, { name: "free III", stack: 5000 },
-  { name: "free IV", stack: 25000 }, { name: "free V", stack: 50000 },
+  { name: "iron", stack: 100 }, { name: "bronze", stack: 1000 }, { name: "silver", stack: 5000 },
+  { name: "gold", stack: 25000 }, { name: "diamond", stack: 50000 },
 ];
 export const rankAt = (i: number) => RANKS[Math.max(0, Math.min(RANKS.length - 1, i || 0))];
-export const fundedName = (i: number) => rankAt(i).name.replace("free", "funded");
+export const fundedName = (i: number) => "funded " + ["I", "II", "III", "IV", "V"][Math.max(0, Math.min(RANKS.length - 1, i || 0))];
+// The two kinds of seat, by the name stored on chain.
+export const tierName = (t: string) => (t === "wide" ? "hardcore" : "steady");
 
 export const now = () => Math.floor(Date.now() / 1000);
 export const rows = (x: any): any[] => (Array.isArray(x) ? x : Array.isArray(x?.data) ? x.data : []);

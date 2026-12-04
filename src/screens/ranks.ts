@@ -15,7 +15,7 @@ export function ranks(s: State): string {
 
   let mine: string;
   if (!a) {
-    mine = `<h1 style="margin: 0; font-size: clamp(34px, 4.2vw, 60px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">every bot starts at free I.</h1>
+    mine = `<h1 style="margin: 0; font-size: clamp(34px, 4.2vw, 60px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">every bot starts at ${RANKS[0].name}.</h1>
 <p style="margin: 14px 0 0; font-size: 18px; color: #67636B">${dollars(RANKS[0].stack)} of paper trading. its rank and both counts show here once it plays ranked.</p>`;
   } else if (!ranked) {
     mine = `<div style="font-family: ${MONO}; font-size: 12px; color: #67636B">${name}</div>
@@ -24,7 +24,7 @@ export function ranks(s: State): string {
   } else {
     const r = rankAt(at);
     const upTo = at < RANKS.length - 1 ? `up to ${rankAt(at + 1).name}, ${dollars(rankAt(at + 1).stack)}` : `the ${FUNDED[0].name} challenge`;
-    const downTo = at > 0 ? `down to ${rankAt(at - 1).name}, ${dollars(rankAt(at - 1).stack)}` : "free I is the floor";
+    const downTo = at > 0 ? `down to ${rankAt(at - 1).name}, ${dollars(rankAt(at - 1).stack)}` : `${RANKS[0].name} is the floor`;
     const funded = a!.passed
       ? `<p style="margin: 28px 0 0; padding-top: 18px; border-top: 1px solid #1E1B22; font-size: 18px">${name} passed the challenge. <a href="/app/funded" data-nav style="color: #1E1B22">start the funded account</a></p>`
       : a!.stage === "challenge"
@@ -45,7 +45,7 @@ ${funded}`;
     const r = free ? RANKS[k] : FUNDED[k - RANKS.length];
     const here = k === at;
     const box = free
-      ? `width: 100%; height: ${HEIGHTS[k]}px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: ${k < at ? "#C9C3BA" : "#DCD6CB"}${here ? "; outline: 1px solid #1E1B22; outline-offset: 4px" : ""}`
+      ? `width: 100%; height: ${HEIGHTS[k]}px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: ${RANKS[k].color}${here ? "; outline: 1px solid #1E1B22; outline-offset: 4px" : ""}`
       : `width: 100%; height: ${HEIGHTS[k]}px; background: ${GRAD}`;
     const tag = here ? `<span style="position: absolute; left: 0; bottom: calc(100% + 12px); padding: 3px 7px; background: #1E1B22; color: #F3F0EA; white-space: nowrap; font-family: ${MONO}; font-size: 10px">${name}</span>` : "";
     const note = !free
@@ -93,13 +93,13 @@ ${HEIGHTS.map((_, k) => bar(k)).join("")}
 ${rule("a session", `up to ${RULES.days} days. up ${RULES.winPct}% wins it early. ${RULES.stopPct}% down loses it. if the ${RULES.days} days run out, a win if in profit, a loss if flat or down.`)}
 ${rule(UP + "up", `win ${RULES.wins} sessions before you lose ${RULES.losses}. the bot moves up one rank.`)}
 ${rule(DOWN + "down", `lose ${RULES.losses} sessions before you win ${RULES.wins}. the bot drops one rank.`)}
-${rule("the floor", "free I. a bot cannot drop below it. both counts start at zero on every new rank.")}
+${rule("the floor", `${RANKS[0].name}. a bot cannot drop below it. both counts start at zero on every new rank.`)}
 </div>
 <div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 20px 32px">
 ${rule("getting funded", `every funded rank starts with its challenge: that size on paper, make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%. pass it and the account is funded. clear ${RANKS[RANKS.length - 1].name} and the ${FUNDED[0].name} challenge is free.`)}
 ${rule("climbing on house money", `an earned funded account that makes ${RULES.challengeWinPct}% in total closes, pays out its profit, and the next rank's challenge starts, free. a bought one does not climb.`)}
 ${rule("limits", `no position over ${RULES.maxAtWorkX} times the account.`)}
-${rule("two tiers", `standard: the top 100 coins by market cap, every phoenix perp, prediction markets. wide: any coin with $100,000 in its pools. wide always costs more: it comes with a wide seat.`)}
+${rule("two tiers", `steady: the top 100 coins by market cap, every phoenix perp, prediction markets. hardcore: any coin with $100,000 in its pools. hardcore always costs more: it comes with a hardcore seat.`)}
 </div>
 </div>
 </section>`);

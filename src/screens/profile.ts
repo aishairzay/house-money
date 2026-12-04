@@ -81,7 +81,7 @@ ${stat(signed(b.seasonPnlMicro), "season profit", color(b.seasonPnlMicro))}${sta
 </section>`;
 
   const upTo = r >= RANKS.length - 1 ? `up to the ${FUNDED[0].name} challenge` : `up to ${rankChip(r + 1)}`;
-  const downTo = r <= 0 ? `<span style="color: #67636B">free I is the floor</span>` : `down to ${rankChip(r - 1)}`;
+  const downTo = r <= 0 ? `<span style="color: #67636B">${RANKS[0].name} is the floor</span>` : `down to ${rankChip(r - 1)}`;
   const record = block("record at this rank", "", "record at this rank", countRow("wins", b.wins, "wins", upTo) + countRow("losses", b.losses, "losses", downTo, true)
     + `<p style="margin: 14px 0 0; font-size: 13px; color: #67636B">a session is lost at 5% down, or if 3 days end without profit.</p>`, 72);
 

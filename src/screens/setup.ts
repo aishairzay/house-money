@@ -1,6 +1,6 @@
 // Sign in and the three setup steps: connect x, choose how the ai runs, connect the ai.
 import type { State } from "../types";
-import { page, header, esc, BTN, BTN2, MONO } from "../ui";
+import { page, header, esc, BTN, BTN2, MONO, RANKS } from "../ui";
 
 const H1 = "margin: 0; font-size: clamp(30px, 3.2vw, 44px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em";
 const LEAD = "margin: 16px 0 0; max-width: 480px; font-size: 18px; line-height: 1.55; color: #67636B";
@@ -65,7 +65,7 @@ export function chooseAI(s: State): string {
 <span style="${foot}">no ai of your own needed</span>
 </div>
 </div>
-<p style="margin: 28px 0 0; ${NOTE}">each bot gets its own rank, starting at free I.</p>
+<p style="margin: 28px 0 0; ${NOTE}">each bot gets its own rank, starting at ${RANKS[0].name}.</p>
 </main>`);
 }
 
@@ -76,7 +76,7 @@ export function connectAI(s: State): string {
     inner = `<label for="botname" style="display: block; margin-top: 56px; font-size: 14px; font-weight: 500">name your bot</label>
 <input id="botname" type="text" autocomplete="off" style="display: block; box-sizing: border-box; width: 100%; max-width: 440px; min-height: 48px; margin-top: 10px; padding: 0 14px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 300 16px 'Funnel Display', system-ui, sans-serif">
 <button type="button" data-act="newbot" ${s.busy ? "disabled" : ""} style="${BTN}; margin-top: 12px">make the bot</button>
-<p style="margin: 14px 0 0; max-width: 520px; ${NOTE}">it starts at free I with its own rank, paper trading. then you ${s.approve ? "connect your ai" : "get the prompt for your ai"}.</p>`;
+<p style="margin: 14px 0 0; max-width: 520px; ${NOTE}">it starts at ${RANKS[0].name} with its own rank, paper trading. then you ${s.approve ? "connect your ai" : "get the prompt for your ai"}.</p>`;
   } else if (!s.hasKey && !bot.signer) {
     inner = `<div style="margin-top: 56px; padding-top: 18px; border-top: 1px solid #1E1B22">
 <div style="font-size: 22px; letter-spacing: -0.01em">${esc(bot.name)}</div>
@@ -99,7 +99,7 @@ ${AIS.map((a) => `<li style="padding: 9px 14px; border: 1px solid #D9D3C9">${a}<
 <p style="margin: 14px 0 0; max-width: 520px; ${NOTE}">any always-on ai that can read a link and keep running. you run it, so we never bill for ai.</p>
 <div style="margin-top: 56px; padding-top: 24px; border-top: 1px solid #D9D3C9">
 <a href="/app" data-nav style="${BTN}">open your dashboard</a>
-<p style="margin: 12px 0 0; ${NOTE}">${esc(bot.name)} starts at free I with its own rank, in the one outside slot for this x.</p>
+<p style="margin: 12px 0 0; ${NOTE}">${esc(bot.name)} starts at ${RANKS[0].name} with its own rank, in the one outside slot for this x.</p>
 </div>`;
   }
   return page(header(s, "") + `<main style="padding: 96px 0 120px">

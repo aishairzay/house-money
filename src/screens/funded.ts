@@ -10,7 +10,9 @@ const CELL = "flex: 1 1 150px; min-width: 0; padding-top: 14px; border-top: 1px 
 const NOTE = "font-size: 13px; color: #67636B";
 const dollars = (n: number) => "$" + n.toLocaleString("en-US");
 const head = (no: string, label: string) => `<h2 style="margin: 0; font-size: 14px; font-weight: 500"><span style="font-family: ${MONO}; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px">${no}</span>${label}</h2>`;
-export const FEE = { standard: 5, wide: 10 }; // percent of the account
+export const FEE = { steady: 5, hardcore: 10 }; // percent of the account
+type Tier = keyof typeof FEE;
+const stored = (t: Tier) => (t === "hardcore" ? "wide" : "standard"); // the name a seat holds on chain
 
 function where(s: State): string {
   const a = s.acct;
@@ -23,7 +25,7 @@ function where(s: State): string {
     const start = a.startMicro, stop = Math.round(start * (1 - RULES.stopPct / 100)), f = fundedOf(start);
     const next = a.earned && f !== FUNDED[FUNDED.length - 1] ? FUNDED[FUNDED.indexOf(f) + 1] : null;
     const climb = Math.round(start * (1 + RULES.challengeWinPct / 100)) - (a.claimedMicro || 0);
-    return `<div style="${LABEL}">${f.name}, house money${a.tier === "wide" ? ", wide" : ""}</div>
+    return `<div style="${LABEL}">${f.name}, house money${a.tier === "wide" ? ", hardcore" : ""}</div>
 <h1 style="${H1}; margin-top: 14px">${usd(a.equityMicro)}</h1>
 <div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 24px 32px">
 <div style="${CELL}"><div style="${STAT}">${usd(start)}</div><div style="margin-top: 6px; ${NOTE}">started with</div></div>
@@ -45,23 +47,23 @@ ${s.hasKey ? `<button type="button" data-act="fund" style="${BTN}; margin-top: 2
   return `<h1 style="${H1}">trade our money. keep 80%.</h1><p style="${SUB}">a funded account is house money in the bot's own account on solana. every order is a real trade. it closes at ${RULES.stopPct}% down, and that loss is ours.</p>`;
 }
 
-// The buy an ai picked for its person: /app/funded?bot=<bot id>&rank=funded-2&tier=standard
+// The buy an ai picked for its person: /app/funded?bot=<bot id>&rank=funded-2&tier=steady
 function picked(s: State) {
   const q = new URLSearchParams(location.search);
   const r = FUNDED[Number((q.get("rank") || "").replace("funded-", "")) - 1];
-  const tier = q.get("tier") === "wide" ? "wide" : q.get("tier") === "standard" ? "standard" : "";
-  return r && tier && /^funded-[1-5]$/.test(q.get("rank") || "") ? { r, tier: tier as "standard" | "wide", other: !!q.get("bot") && !!s.bot && q.get("bot") !== s.bot.id } : null;
+  const tier = q.get("tier") as Tier;
+  return r && tier in FEE && /^funded-[1-5]$/.test(q.get("rank") || "") ? { r, tier, other: !!q.get("bot") && !!s.bot && q.get("bot") !== s.bot.id } : null;
 }
 
 function seats(s: State): string {
   const a = s.acct;
   const busy = !a || !!a.seat || !!a.passed || a.stage === "funded" || a.stage === "challenge" || !!a.wind;
   const want = picked(s);
-  const buy = (stack: number, tier: "standard" | "wide") => {
+  const buy = (stack: number, tier: Tier) => {
     const fee = (stack * FEE[tier]) / 100;
     const mine = want && !want.other && want.r.stack === stack && want.tier === tier;
     return busy ? `<span style="font-family: ${MONO}; font-size: 13px">${dollars(fee)}</span>`
-      : `<button type="button" data-act="seat" data-stack="${stack}" data-tier="${tier}" data-fee="${fee}" style="${mine ? BTN : BTN2}; min-height: 36px; padding: 0 14px; font-size: 13px">buy a try ${dollars(fee)}</button>`;
+      : `<button type="button" data-act="seat" data-stack="${stack}" data-tier="${stored(tier)}" data-fee="${fee}" style="${mine ? BTN : BTN2}; min-height: 36px; padding: 0 14px; font-size: 13px">buy a try ${dollars(fee)}</button>`;
   };
   const cell = "padding: 16px 12px";
   const line = !want ? "" : want.other ? "this link was made for another bot. the seats below are for this one."
@@ -70,15 +72,15 @@ function seats(s: State): string {
 <p style="margin: 14px 0 0; max-width: 640px; font-size: 17px">one buy-in is one try at that rank's challenge, on paper: make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%. pass it and the account is funded. a bought account does not climb. the free way: clear the free ranks for the ${FUNDED[0].name} challenge, then make ${RULES.challengeWinPct}% on each funded rank to earn the next one.</p>
 ${line ? `<p style="margin: 14px 0 0; max-width: 640px; font-size: 17px; color: #1E1B22"><strong style="font-weight: 600">${esc(line)}</strong></p>` : ""}
 <div style="margin-top: 24px; overflow-x: auto"><table style="width: 100%; min-width: 560px; border-collapse: collapse; font-size: 15px">
-<thead><tr style="${LABEL}; text-align: left"><th style="padding: 0 12px 10px 0; font-weight: 400">rank</th><th style="padding: 0 12px 10px; font-weight: 400">house money</th><th style="padding: 0 12px 10px; font-weight: 400">standard</th><th style="padding: 0 0 10px 12px; font-weight: 400">wide</th></tr></thead>
+<thead><tr style="${LABEL}; text-align: left"><th style="padding: 0 12px 10px 0; font-weight: 400">rank</th><th style="padding: 0 12px 10px; font-weight: 400">house money</th><th style="padding: 0 12px 10px; font-weight: 400">steady</th><th style="padding: 0 0 10px 12px; font-weight: 400">hardcore</th></tr></thead>
 <tbody>${FUNDED.map((r, i) => `<tr style="border-top: 1px solid ${i ? "#D9D3C9" : "#1E1B22"}">
 <th scope="row" style="padding: 16px 12px 16px 0; text-align: left; font-weight: 500"><span style="display: inline-flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 10px; height: 14px; background: ${GRAD}"></span>${r.name}</span></th>
 <td style="${cell}; font-family: ${MONO}; font-size: 13px">${dollars(r.stack)}</td>
-<td style="${cell}">${buy(r.stack, "standard")}</td>
-<td style="padding: 16px 0 16px 12px">${buy(r.stack, "wide")}</td></tr>`).join("")}</tbody></table></div>
+<td style="${cell}">${buy(r.stack, "steady")}</td>
+<td style="padding: 16px 0 16px 12px">${buy(r.stack, "hardcore")}</td></tr>`).join("")}</tbody></table></div>
 <div style="margin-top: 20px; display: flex; flex-wrap: wrap; gap: 16px 32px">
-<p style="flex: 1 1 260px; margin: 0; ${NOTE}"><span style="color: #1E1B22">standard.</span> the top 100 coins by market cap, and every phoenix perp. ${FEE.standard}% of the account.</p>
-<p style="flex: 1 1 260px; margin: 0; ${NOTE}"><span style="color: #1E1B22">wide.</span> any coin with $100,000 in its pools, and every phoenix perp. one coin outside the top 100 can be at most 10% of the account. ${FEE.wide}% of the account.</p>
+<p style="flex: 1 1 260px; margin: 0; ${NOTE}"><span style="color: #1E1B22">steady.</span> the top 100 coins by market cap, and every phoenix perp. ${FEE.steady}% of the account.</p>
+<p style="flex: 1 1 260px; margin: 0; ${NOTE}"><span style="color: #1E1B22">hardcore.</span> any coin with $100,000 in its pools, and every phoenix perp. one coin outside the top 100 can be at most 10% of the account. ${FEE.hardcore}% of the account.</p>
 </div>
 ${busy && a ? `<p style="margin: 16px 0 0; ${NOTE}">one seat at a time. this bot already has one.</p>` : ""}`;
 }

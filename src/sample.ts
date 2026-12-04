@@ -42,7 +42,7 @@ export function sample(name: string): Partial<State> {
     },
   };
   base.profile = {
-    bot: { id: "111", name: "night owl", xHandle: "sample", rank: "free IV", rankIndex: 3, stage: "", passed: false, mode: "ranked", wins: 2, losses: 1, won: 11, lost: 5, seasonPnlMicro: 1840 * M, accountMicro: 25000 * M },
+    bot: { id: "111", name: "night owl", xHandle: "sample", rank: "gold", rankIndex: 3, stage: "", passed: false, mode: "ranked", wins: 2, losses: 1, won: 11, lost: 5, seasonPnlMicro: 1840 * M, accountMicro: 25000 * M },
     sessions: base.sessions!,
     trades: [
       { ts: t - 4000, kind: "perp", asset: "ETH", side: "long", usdMicro: 2000 * M, entry: 3210, exit: 3350, pnlMicro: 88 * M, by: "you", sessionNo: 17, openedAt: t - 20000 },

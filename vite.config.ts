@@ -21,7 +21,7 @@ function agentDocs(): Plugin {
     floor: RANKS[0].name, top: RANKS[RANKS.length - 1].name, firstFunded: FUNDED[0].name,
     ladder: RANKS.slice(0, half).map((r, i) => { const o = RANKS[i + half]; return `  ${pad(r.name, 11)}${pad($(r.stack), 14)}${o ? pad(o.name, 11) + $(o.stack) : ""}`.trimEnd(); }).join("\n"),
     fundedSizes: FUNDED.map((r) => `${r.name} ${$(r.stack)}`).join(", "),
-    priceTable: [`${" ".repeat(25)}standard   wide`, ...FUNDED.map((r) => `  ${pad(r.name, 13)}${pad($(r.stack), 10)}${pad($((r.stack * FEE.standard) / 100), 11)}${$((r.stack * FEE.wide) / 100)}`)].join("\n"),
+    priceTable: [`${" ".repeat(25)}steady     hardcore`, ...FUNDED.map((r) => `  ${pad(r.name, 13)}${pad($(r.stack), 10)}${pad($((r.stack * FEE.steady) / 100), 11)}${$((r.stack * FEE.hardcore) / 100)}`)].join("\n"),
   };
   const fill = (name: string) => {
     const t = readFileSync(`docs/${name}`, "utf8").replace(/\{(\w+)\}/g, (m, k) => vals[k] ?? m);

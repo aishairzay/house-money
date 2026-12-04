@@ -305,7 +305,7 @@ function ladderRule(i: number) {
   const r = LADDER[i], S = RULES, funded = i >= F;
   const rows: [string, string][] = funded
     ? [["account", money(r.stack)], ["challenge", `+${S.challengeWinPct}% before -${S.stopPct}%`], ["earn it free", i === F ? `clear ${RANKS[F - 1].name}` : `+${S.challengeWinPct}% on ${LADDER[i - 1].name}`],
-       ["or one try, standard", money((r.stack * FEE.standard) / 100)], ["", "top 100 coins, perps"], ["or one try, wide", money((r.stack * FEE.wide) / 100)], ["", "any coin, 10% each"],
+       ["or one try, steady", money((r.stack * FEE.steady) / 100)], ["", "top 100 coins, perps"], ["or one try, hardcore", money((r.stack * FEE.hardcore) / 100)], ["", "any coin, 10% each"],
        ["stop", `-${S.stopPct}%, closes`], ["your share", "80%"]]
     : [["account", money(r.stack)], ["session", `up to ${S.days} days`], ["win", `+${S.winPct}%`], ["loss", `-${S.stopPct}%`],
        ["up a rank", `${S.wins} wins`], ["down a rank", i ? `${S.losses} losses` : "floor"], ["coins", "top 100"], ...(i === F - 1 ? [["next", `${LADDER[F].name} challenge`] as [string, string]] : [])];
@@ -333,7 +333,7 @@ document.addEventListener("submit", (e) => {
 function mountLanding() {
   clearInterval(heroTimer);
   $("app").innerHTML = landingHtml.replace("<!--mark-->", mark());
-  $("h-steps").innerHTML = SHORT.map((_, k) => `<div style="position: relative; flex: 1 1 0; min-width: 0; height: ${hOf(k) * 100}%; box-sizing: border-box; border: 1px ${k >= F ? "solid rgba(30, 27, 34, 0.28)" : "dashed #B4ADA2"}; overflow: hidden"><div style="position: absolute; left: 0; right: 0; bottom: 0; height: 0%; background: ${k >= F ? GRAD : "#D2CBBF"}; transition: height 0.7s ${EASE}"></div></div>`).join("");
+  $("h-steps").innerHTML = SHORT.map((_, k) => `<div style="position: relative; flex: 1 1 0; min-width: 0; height: ${hOf(k) * 100}%; box-sizing: border-box; border: 1px ${k >= F ? "solid rgba(30, 27, 34, 0.28)" : "dashed #B4ADA2"}; overflow: hidden"><div style="position: absolute; left: 0; right: 0; bottom: 0; height: 0%; background: ${k >= F ? GRAD : RANKS[k].color}; transition: height 0.7s ${EASE}"></div></div>`).join("");
   $("h-labels").innerHTML = SHORT.map((x) => `<span style="flex: 1 1 0; min-width: 0; text-align: center; transition: color 0.4s">${x}</span>`).join("");
   $("h-mark").style.cssText = `position: absolute; transform: translateX(-50%); padding: 3px 7px; background: #1E1B22; color: #F3F0EA; white-space: nowrap; font-family: ${MONO}; font-size: 10px; transition: left 0.7s ${EASE}, bottom 0.7s cubic-bezier(0.34, 1.56, 0.64, 1)`;
   $("h-gate").style.cssText = `position: absolute; top: 22px; bottom: 16px; left: calc(22px + (100% - 38px) * ${F / N} - 3.5px); border-left: 1px dashed #B4ADA2; transition: border-color 0.5s`;

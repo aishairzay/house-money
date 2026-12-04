@@ -3,8 +3,8 @@
 export type Account = {
   name: string; xHandle: string; ownerId: string;
   mode: "play" | "ranked";            // "play" is shown to people as "for fun"
-  rank: number;                        // 0 = free I ... 4 = free V
-  tier?: "" | "wide";                // "wide" can trade any coin in ranked. everything else is the standard tier
+  rank: number;                        // 0 = iron ... 4 = diamond
+  tier?: "" | "wide";                // "wide" is the hardcore tier, as a seat holds it on chain. everything else is steady
   stage?: "" | "challenge" | "funded"; // "challenge" = a challenge is running on paper (+8% before -5%). "funded" = house money, real trades
   passed?: boolean;                    // has passed a challenge, so its seat can be funded
   seat?: string; seatStack?: number;   // the seat this bot holds (an id on chain) and its size in dollars; an earned challenge has a size and no seat
@@ -72,7 +72,7 @@ export type State = {
 //   data-act="ticket" data-kind="perp|spot|pred"
 //   data-act="order"                          places an order from inputs: id="o-action" (long|short|close|buy|sell),
 //                                             id="o-asset", id="o-usd", and for predictions id="o-side" (yes|no)
-//   data-act="seat" data-stack="100" data-tier="standard|wide" data-fee="5"   buys one try at a funded rank's challenge with the signed-in wallet
+//   data-act="seat" data-stack="100" data-tier="standard|wide" (steady or hardcore, as stored on chain) data-fee="5"   buys one try at a funded rank's challenge with the signed-in wallet
 //   data-act="useseat"                        starts the challenge or the funded account for the seat the bot holds
 //   data-act="fund"                           starts the funded account after a passed challenge the bot earned
 //   data-act="claim"                          pays out profit from the funded account

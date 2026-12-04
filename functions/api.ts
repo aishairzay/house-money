@@ -1,6 +1,6 @@
 // The bot API. One public HTTP function that an AI (or the dashboard) drives with a bot key.
 // Every write goes through the app's rules: the size limit and the stop are in policy.json, not here.
-import { SETTINGS, RANKS, rankAt, fundedName, now, rows, usd } from "./lib";
+import { SETTINGS, RANKS, rankAt, fundedName, tierName, now, rows, usd } from "./lib";
 import { chainGet, chainQuery, desk, engineAddress, engineState, perpsValue, phoenixSignup, send } from "./chain";
 import { COINS, USDC, coin, isPredId, jupQuote, marketsBoard, marks, mintOf, perpBook, perpMarkets, predMarket, standardCoins, walk } from "./venues";
 
@@ -533,14 +533,14 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
     // A swap fills at what Jupiter would really give for this exact amount.
     const c = await coin(ctx, ref);
     if (!c) return refuse("coingecko has no price for that coin.");
-    // Ranked bots trade the standard coins. Any other coin needs the wide tier. For fun has no rank at stake, so anything goes.
+    // Ranked bots trade the steady coins. Any other coin needs the hardcore tier. For fun has no rank at stake, so anything goes.
     const wide = acct.mode !== "ranked" || acct.tier === "wide";
     const standard = !!c.cgId && (await standardCoins(ctx)).includes(c.cgId);
     // On a seat, a small coin is a small part of the account. Without this, someone who controls a coin's price could
     // pass a challenge with it, or empty a funded account into their own pool in one trade.
     const seatCap = (stackOf(acct) / 1e6) * (SETTINGS.wideCoinPct / 100);
     if (acct.seat && !standard && (cur?.qty || 0) * c.price + usdIn > seatCap) return refuse(`on a seat, one coin outside the top ${SETTINGS.standardTop} can be at most ${usd(seatCap * 1e6)} (${SETTINGS.wideCoinPct}% of the account).`);
-    if (!wide && !standard) return refuse(`${c.symbol} is outside the standard coins (coingecko's top ${SETTINGS.standardTop} by market cap). ranked bots on the standard tier trade those. a wide challenge lifts this: ${SITE}/app/funded`);
+    if (!wide && !standard) return refuse(`${c.symbol} is outside the steady coins (coingecko's top ${SETTINGS.standardTop} by market cap). ranked bots on the steady tier trade those. a hardcore challenge lifts this: ${SITE}/app/funded`);
     if (c.poolUsd < SETTINGS.minPoolUsd) return refuse(`${c.symbol} has ${usd(c.poolUsd * 1e6)} in its pools. a coin needs ${usd(SETTINGS.minPoolUsd * 1e6)} to be traded here.`);
     const cap = (c.poolUsd * SETTINGS.maxPoolSharePct) / 100;
     if ((cur?.qty || 0) * c.price + usdIn > cap) return refuse(`a ${c.symbol} position can be at most ${usd(cap * 1e6)} (${SETTINGS.maxPoolSharePct}% of its pools).`);
@@ -797,8 +797,8 @@ function instructions(base: string, v: any) {
     `  - at ${SETTINGS.stopPct}% down everything is closed. on paper that loses the session. on house money it closes the account for good.`,
     `  - perps: any phoenix market, by symbol. an order that would move its own fill more than ${SETTINGS.maxPerpSlipPct}% is too big for the book.`,
     `  - coins: a coin needs ${dollars(SETTINGS.minPoolUsd)} in its pools, and one position is at most ${SETTINGS.maxPoolSharePct}% of them.`,
-    `    in ranked, the standard tier buys only coingecko's top ${SETTINGS.standardTop} coins. selling is always allowed.`,
-    `    on a wide challenge or funded account, one coin outside the top ${SETTINGS.standardTop} is also at most ${SETTINGS.wideCoinPct}% of the account. both limits apply.`,
+    `    in ranked, the steady tier buys only coingecko's top ${SETTINGS.standardTop} coins. selling is always allowed.`,
+    `    on a hardcore challenge or funded account, one coin outside the top ${SETTINGS.standardTop} is also at most ${SETTINGS.wideCoinPct}% of the account. both limits apply.`,
     `  - predictions: at most ${SETTINGS.maxPredPct}% of the account.`,
     "",
     "ranked, in short",
@@ -821,10 +821,10 @@ function instructions(base: string, v: any) {
     "  counts as a loss, the same as leaving ranked.",
     "",
     "  you may tell your person that challenges exist. only suggest buying one when they ask, and",
-    "  tell them the price first. use the standard tier unless they ask for wide.",
+    "  tell them the price first. use the steady tier unless they ask for hardcore.",
     `  the ranks and prices: ${SITE}/docs/paying.txt`,
     "  your person buys it on the site, from their wallet there. this link opens the exact buy:",
-    `    ${SITE}/app/funded?bot=${v.acct.xId}&rank=funded-2&tier=standard`,
+    `    ${SITE}/app/funded?bot=${v.acct.xId}&rank=funded-2&tier=steady`,
     "  profit from a funded account always pays to your person's wallet on the site.",
     "",
     "after each order, tell your person in one line what happened. if an order is refused, tell",
@@ -887,7 +887,7 @@ export default async function api(req: Request, ctx: any) {
       if (!a) return json({ error: "no such bot" }, 404);
       const [sessions, trades] = await Promise.all([ctx.bounded.get(`accounts/${parts[1]}/sessions`, { limit: 200 }), ctx.bounded.get(`accounts/${parts[1]}/trades`, { limit: 300 })]);
       return json({
-        bot: { id: parts[1], name: a.name, xHandle: a.xHandle, funded: isFunded(a), paidMicro: a.paidMicro || 0, rank: rankAt(a.rank).name, rankIndex: a.rank, stage: a.stage || "", passed: !!a.passed, tier: a.tier === "wide" ? "wide" : "standard", mode: a.mode, wins: a.wins, losses: a.losses, won: a.won, lost: a.lost, seasonPnlMicro: a.seasonPnlMicro, accountMicro: a.startMicro },
+        bot: { id: parts[1], name: a.name, xHandle: a.xHandle, funded: isFunded(a), paidMicro: a.paidMicro || 0, rank: rankAt(a.rank).name, rankIndex: a.rank, stage: a.stage || "", passed: !!a.passed, tier: tierName(a.tier), mode: a.mode, wins: a.wins, losses: a.losses, won: a.won, lost: a.lost, seasonPnlMicro: a.seasonPnlMicro, accountMicro: a.startMicro },
         sessions: rows(sessions).map(clean).sort((x, y) => y.no - x.no),
         trades: rows(trades).map(clean).sort((x, y) => y.ts - x.ts),
       });

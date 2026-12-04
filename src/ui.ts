@@ -13,12 +13,13 @@ export function mark() {
 
 export const GRAD = "linear-gradient(128deg, #F7B79A 0%, #A8CBEC 100%)";
 export const MONO = "'DM Mono', ui-monospace, monospace";
-// Free ranks are paper, funded ranks are house money at the same sizes.
+// Free ranks are paper, each with its own muted color. Funded ranks are house money at the same sizes.
 export const RANKS = [
-  { name: "free I", short: "I", stack: 100 }, { name: "free II", short: "II", stack: 1000 }, { name: "free III", short: "III", stack: 5000 },
-  { name: "free IV", short: "IV", stack: 25000 }, { name: "free V", short: "V", stack: 50000 },
+  { name: "iron", short: "iron", color: "#CCC7BE", stack: 100 }, { name: "bronze", short: "bronze", color: "#D8C8B7", stack: 1000 },
+  { name: "silver", short: "silver", color: "#D5D3CE", stack: 5000 }, { name: "gold", short: "gold", color: "#DCD0B5", stack: 25000 },
+  { name: "diamond", short: "diamond", color: "#CCD3D3", stack: 50000 },
 ];
-export const FUNDED = RANKS.map((r) => ({ ...r, name: r.name.replace("free", "funded") }));
+export const FUNDED = ["I", "II", "III", "IV", "V"].map((n, i) => ({ name: "funded " + n, short: n, stack: RANKS[i].stack }));
 // The funded rank of a challenge or funded account, by its size.
 export const fundedOf = (micro: number) => FUNDED.find((f) => f.stack * 1e6 === micro) || FUNDED[0];
 export const RULES = { winPct: 5, stopPct: 5, wins: 3, losses: 3, days: 3, maxAtWorkX: 3, challengeWinPct: 8, challengeStack: 100 };
@@ -41,10 +42,10 @@ export function span(seconds: number) {
   return [part(d, "day"), part(h, "hour"), part(m, "minute")].filter(Boolean).join(" ") || "under a minute";
 }
 
-// The rank chip from the design: a small box with the numeral, then the name.
-export function rankChip(rank: number, withName = true) {
+// A free rank: its color, then its name.
+export function rankChip(rank: number) {
   const r = rankAt(rank);
-  return `<span style="display: inline-flex; align-items: center; gap: 8px"><span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px dashed #B4ADA2; background: #DCD6CB; font-family: ${MONO}; font-size: 11px">${r.short}</span>${withName ? r.name : ""}</span>`;
+  return `<span style="display: inline-flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 10px; height: 14px; background: ${r.color}"></span>${r.name}</span>`;
 }
 
 // Three square marks for a count out of three. Wins are ink, losses are red.
@@ -67,7 +68,7 @@ export const BTN2 = "display: inline-flex; align-items: center; min-height: 44px
 export function header(s: State, here: string) {
   const link = (id: string, label: string, href: string) => `<a href="${href}" data-nav style="display: flex; align-items: center; min-height: 44px; font-size: 13px; text-decoration: none; color: ${here === id ? "#1E1B22" : "#67636B"}; ${here === id ? "box-shadow: inset 0 -1px 0 #1E1B22" : ""}">${label}</a>`;
   const nav = s.bot ? link("dashboard", "dashboard", "/app") + link("bots", "bots", "/app/bots") + link("markets", "markets", "/app/markets") + link("ranks", "ranks", "/app/ranks") + link("funded", "funded", "/app/funded") + link("board", "leaderboard", "/app/board") : "";
-  const right = s.x ? `<span style="display: inline-flex; align-items: center; gap: 10px; font-family: ${MONO}; font-size: 12px">${s.acct ? rankChip(s.acct.rank, false) : ""}@${esc(s.x.handle)}</span>` : "";
+  const right = s.x ? `<span style="display: inline-flex; align-items: center; gap: 10px; font-family: ${MONO}; font-size: 12px">${s.acct ? rankChip(s.acct.rank) : ""}@${esc(s.x.handle)}</span>` : "";
   const out = s.user ? `<a href="#" data-act="signout" style="font-size: 13px; color: #67636B; text-decoration: none">sign out</a>` : "";
   return `<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; min-height: 96px">
 <a href="/" data-nav style="margin-right: auto; min-height: 44px; display: flex; align-items: center; gap: 10px; color: #1E1B22; font-size: 16px; font-weight: 500; letter-spacing: -0.01em; text-decoration: none">${mark()}house money</a>
