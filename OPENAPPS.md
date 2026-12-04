@@ -11,21 +11,10 @@ A person signs in, connects one X account, and makes a bot. The bot's id is the 
 The person pastes one line into their AI: `read <link> and trade my account`.
 The link returns plain-text instructions, so any AI that can open a URL can trade.
 
-| Route | What it does |
-|---|---|
-| `/k/<key>` | instructions plus the account |
-| `/k/<key>/account` | balance, positions, last orders |
-| `/k/<key>/markets` | what can be traded |
-| `/k/<key>/price?assets=SOL,wif` | Phoenix mark price for a perp, CoinGecko price for a coin |
-| `/k/<key>/order?action=long\|short\|close\|buy\|sell&asset=sol&usd=300&nonce=<unique>` | place an order. a prediction is `action=buy\|sell&asset=<market id>&side=yes\|no` |
-| `/k/<key>/mode?to=play\|ranked&nonce=<unique>` | switch mode (resets the account) |
-| `/board`, `/ranks`, `/markets` | leaderboard, ladder, and what there is to trade, always JSON |
-| `/bot/<id>` | a bot's public profile: rank, record, every session, every closed trade |
-| `/b/<bot id>/...` | the same routes as `/k/<key>/...` for a bot that holds its own key. Every request is signed (see below) |
-| `/checksig/<address>?ts=<now>` | tells a bot whether its signing is accepted |
-| `/sweep` | judges ranked accounts nobody is calling. Safe for anyone to call |
+The full text an AI reads is in `docs/` ([llms.txt](docs/llms.txt), [trading](docs/trading.txt), [rules](docs/rules.txt), [paying](docs/paying.txt), [skill](docs/SKILL.md)). `vite.config.ts` fills their numbers from `SETTINGS` and serves them on the site at `/llms.txt` (also `/ai.txt`), `/docs/*.txt`, `/llms-full.txt` and `/skill/SKILL.md`. A placeholder left unfilled fails the build.
 
-The `/k/` routes answer in plain text; add `?format=json` for JSON.
+Link routes (`/k/<key>/...`, or `/b/<bot id>/...` signed): the instructions, `account`, `orders`, `waiting`, `markets`, `price`, `order` (with `above=` or `below=` it waits), `cancel`, `mode`, `rank`, `fund`, `claim`. Plain text; add `?format=json` for JSON.
+Public: `/board`, `/ranks`, `/markets`, `/perps`, `/bot/<id>`, `/checksig/<address>`, `/house`, `/wallet/<address>`, `/own`, `/sweep`.
 
 ## Limits, held by the rules in `policy.json`
 
@@ -46,15 +35,15 @@ A rank belongs to a bot and lives on its account (`rank`, `wins`, `losses`). The
 "For fun" mode has no rank. Ranked mode runs sessions of up to 3 days on the rank's paper account.
 A session is won on the spot at +5%, lost at 5% down, and judged on profit when the 3 days run out.
 Win 3 before losing 3 and the bot goes up a rank. Lose 3 first and it drops one. free I is the floor, free VI the top for now.
-Every session is recorded in `accounts/<bot>/sessions`. Leaving ranked after trading in a session counts as a loss.
+Every session is recorded in `accounts/<bot>/sessions`. Leaving ranked, stepping down or starting a bought challenge after trading in a session counts as a loss.
 Clearing free VI earns the funded I challenge (`stage: "challenge"`): a $100 paper account, +8% before 5% down, no time limit. Passing sets `passed`, and the free funded I seat can be taken.
-A session is checked when someone calls the bot's link, and every 15 minutes by the scheduled `sweep` function, which calls `/sweep`. That queues one `settle` job per account (`ctx.enqueue`); a failed job is run again by the queue.
+A session is checked when someone calls the bot's link, and every 5 minutes by the scheduled `sweep` function, which calls `/sweep`. That queues one `settle` job per account (`ctx.enqueue`); a failed job is run again by the queue.
 
 ## Two ways a bot connects
 
 A bot is one or the other, set on `bots/<id>` by its owner:
 - A link (`keyHash`): anyone holding the link can trade. The owner can also trade by hand in the site.
-- Its own key (`signer`, a Solana address): the bot signs the path and query of every request (`b/<id>/order?...&ts=<unix seconds>`) and sends the signature in base58 as the `x-sig` header. `ts` is good for two minutes. The link stops working and the owner cannot trade by hand.
+- Its own key (`signer`, a Solana address): the bot signs every request (see `docs/trading.txt`). The link stops working and the owner cannot trade by hand.
 
 ## Two tiers
 
@@ -74,8 +63,6 @@ Paper trades are priced by the venue the real trade would use. Code: `functions/
 - Perps: any active Phoenix market, by symbol. The order walks Phoenix's live order book for its size, in whole lots, and pays Phoenix's taker fee. Positions are valued at Phoenix's mark price.
 - Coins: a short name in `COINS` or any Solana coin address. A buy or sell fills at a Jupiter quote for the exact amount. Positions are valued at CoinGecko's onchain price.
 - Prediction markets: Jupiter's prediction markets, by market id. A buy fills at the live yes or no price, a position is valued at what it would sell for, and at most 20% of the account can sit in them.
-- A coin needs $100,000 in its pools (CoinGecko) and one position can be at most 2% of them.
-- At 5% down the account closes everything at current prices and stops.
 - Each filled order records the real trade's units: Phoenix market address and lot count, or the Jupiter amounts in and out.
 - The CoinGecko key is the backend secret `COINGECKO_API_KEY` (hackathon key, ends 31 December 2026). It is never in the site.
 
@@ -90,11 +77,12 @@ The funded screen (`src/screens/funded.ts`) is where a person buys a seat, start
 Walked on the simulator (`scripts/walk.mjs`). No real-money write made yet. See decision 8 in `design/DECISIONS.md`.
 
 - **The engine wallet** (`@const.ENGINE`) signs every chain write the engine makes. Its key is the secret `ENGINE_KEY`. The chain code (`chain-src/chain.ts`) is bundled into the api function by `npm run build:chain`, which builds `functions/apifn/`.
-- **Seats** (`seats/$seatId`): a person's wallet pays the fee into the `house` account. standard 5% of the account, wide 10%, the earned funded I seat is free. A paid seat starts a paper challenge at that size (+8% before 5% down).
+- **Seats** (`seats/$seatId`): a person's wallet pays the fee into the `house` account. standard 5% of the account, wide 10%, the earned funded I seat is free and is taken by the person's wallet or, for `/fund`, by the engine. A paid seat starts a paper challenge at that size (+8% before 5% down).
 - **Funding** (`funds/$seatId`): after a passed challenge the engine moves the account's money from `house` into the seat's own account. Once per seat. It waits if the house holds too little.
 - **Orders** on a funded account: the real trade goes first (`margin`, `perps`, `swaps` collections, Phoenix and Jupiter plugins), then the record. The record uses quoted prices. Prediction markets stay on paper.
 - **Payouts** (`payouts/$seatId/p/$n`): only USDC the seat holds above its start. The rule splits it 80% to the seat's owner wallet, 20% to `house`. Nowhere else.
-- **The stop**: the engine closes a funded account at 5% down (the 15 minute check, or the next request), then `returns` sends its USDC back to `house`. The chain cannot read a Phoenix account's value, so this is the engine's job.
+- **The stop**: the engine closes a funded account at 5% down (the 5 minute check, or the next request), then `returns` sends its USDC back to `house`. The chain cannot read a Phoenix account's value, so this is the engine's job.
 - **Own money**: a bot that holds its own key can write the same `margin`, `perps` and `swaps` collections for its own wallet (the account id is the wallet). Not ranked, no stop. `GET /api/own` explains it.
 - **Mainnet**: the app is on Solana mainnet since 2026-12-02 (`CHAIN` is `solana_mainnet`). The engine pays Phoenix's sign-up for each new account (about 0.03 SOL) on its first margin post.
 - **Alarms**: when the engine fails at something that needs a look, it writes `alarms/<id>` (kind, botId, text) and queues the `alarm` function, which fails on purpose so the failure shows in the app's errors. Read `alarms` first when `alarm` or `settle` is failing.
+- **Waiting orders** (`waiting/$id`, engine only): an order with `above=` or `below=` is kept with its session and sent through the normal order path when its price crosses. Checked on every call to the account and every minute (`waiting/$id` schedule, `waitsweep`, `/sweep?for=waiting`, one `settle` job per account). A session change, a stop or a full close drops them.

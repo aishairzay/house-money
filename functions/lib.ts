@@ -17,6 +17,7 @@ export const SETTINGS = {
   standardTop: 100,        // the standard coins are CoinGecko's top coins by market cap, all chains. ranked bots trade these. any other coin needs the wide tier
   maxPerpSlipPct: 1,       // a perp order that would move its own fill price more than this is refused as too big for the book
   signedWindowSeconds: 120, // a signed request from a key-holding bot is good for this long
+  waitingMax: 10,          // an account holds at most this many waiting orders (stop-loss, take-profit, limit)
   priceTtlSeconds: 10,     // how long a position's value is reused before it is fetched again
 };
 

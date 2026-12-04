@@ -68,7 +68,7 @@ async function boot() {
   sdk.onAuthStateChanged(async (u: any) => {
     s.user = u && !u.isAnonymous ? u : null;
     if (s.user) localStorage.setItem("hm:in", "1"); else if (!sdk.getAuthLoading()) localStorage.removeItem("hm:in");
-    if (s.user && wantApp) { wantApp = false; history.pushState(null, "", "/app"); window.scrollTo(0, 0); }
+    if (s.user && wantApp) { wantApp = false; if (!path().startsWith("/app")) { history.pushState(null, "", "/app"); window.scrollTo(0, 0); } }
     await loadUser();
     if (s.user || !sdk.getAuthLoading()) s.known = true;
     render();

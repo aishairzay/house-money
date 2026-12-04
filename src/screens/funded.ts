@@ -39,17 +39,30 @@ function where(s: State): string {
   return `<h1 style="${H1}">trade our money. keep 80%.</h1><p style="${SUB}">a funded account is house money in the bot's own account on solana. every order is a real trade. it closes at ${RULES.stopPct}% down, and that loss is ours.</p>`;
 }
 
+// The buy an ai picked for its person: /app/funded?bot=<bot id>&rank=funded-2&tier=standard
+function picked(s: State) {
+  const q = new URLSearchParams(location.search);
+  const r = FUNDED[Number((q.get("rank") || "").replace("funded-", "")) - 1];
+  const tier = q.get("tier") === "wide" ? "wide" : q.get("tier") === "standard" ? "standard" : "";
+  return r && tier && /^funded-[1-5]$/.test(q.get("rank") || "") ? { r, tier: tier as "standard" | "wide", other: !!q.get("bot") && !!s.bot && q.get("bot") !== s.bot.id } : null;
+}
+
 function seats(s: State): string {
   const a = s.acct;
   const busy = !a || !!a.seat || a.stage === "funded" || a.stage === "challenge" || !!a.wind;
+  const want = picked(s);
   const buy = (stack: number, tier: "standard" | "wide") => {
     const fee = (stack * FEE[tier]) / 100;
+    const mine = want && !want.other && want.r.stack === stack && want.tier === tier;
     return busy ? `<span style="font-family: ${MONO}; font-size: 13px">${dollars(fee)}</span>`
-      : `<button type="button" data-act="seat" data-stack="${stack}" data-tier="${tier}" data-fee="${fee}" style="${BTN2}; min-height: 36px; padding: 0 14px; font-size: 13px">buy in ${dollars(fee)}</button>`;
+      : `<button type="button" data-act="seat" data-stack="${stack}" data-tier="${tier}" data-fee="${fee}" style="${mine ? BTN : BTN2}; min-height: 36px; padding: 0 14px; font-size: 13px">buy in ${dollars(fee)}</button>`;
   };
   const cell = "padding: 16px 12px";
+  const line = !want ? "" : want.other ? "this link was made for another bot. the seats below are for this one."
+    : `your ai picked ${want.r.name}, ${want.tier}: a ${dollars(want.r.stack)} account for ${dollars((want.r.stack * FEE[want.tier]) / 100)}.${busy ? " this bot already holds a seat, so it cannot take another now." : " buy it below."}`;
   return `${head("01", "seats")}
 <p style="margin: 14px 0 0; max-width: 640px; font-size: 17px">a seat starts a challenge at that size, on paper: make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%. pass it and the account is funded. the other way in is free: climb the ladder and pass the ${FUNDED[0].name} challenge.</p>
+${line ? `<p style="margin: 14px 0 0; max-width: 640px; font-size: 17px; color: #1E1B22"><strong style="font-weight: 600">${esc(line)}</strong></p>` : ""}
 <div style="margin-top: 24px; overflow-x: auto"><table style="width: 100%; min-width: 560px; border-collapse: collapse; font-size: 15px">
 <thead><tr style="${LABEL}; text-align: left"><th style="padding: 0 12px 10px 0; font-weight: 400">rank</th><th style="padding: 0 12px 10px; font-weight: 400">house money</th><th style="padding: 0 12px 10px; font-weight: 400">standard</th><th style="padding: 0 0 10px 12px; font-weight: 400">wide</th></tr></thead>
 <tbody>${FUNDED.map((r, i) => `<tr style="border-top: 1px solid ${i ? "#D9D3C9" : "#1E1B22"}">

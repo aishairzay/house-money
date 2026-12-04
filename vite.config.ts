@@ -1,7 +1,60 @@
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
+import { readFileSync } from "node:fs";
+import { SETTINGS, RANKS } from "./functions/lib";
+import { FUNDED } from "./src/ui";
+import { FEE } from "./src/screens/funded";
+
+// What an ai reads (docs/), served as plain files: /llms.txt (also /ai.txt), /docs/*.txt, /llms-full.txt and
+// /skill/SKILL.md. Every number is filled from the settings the api and the site use, so a changed rule changes the
+// docs too. A placeholder left unfilled fails the build.
+function agentDocs(): Plugin {
+  const site = "https://housemoney.openapps.xyz", api = "https://functions.bounded.sh/apps/66083f57734a8e03028f0c5b/api";
+  const $ = (n: number) => "$" + n.toLocaleString("en-US");
+  const pad = (v: string, n: number) => v.padEnd(n);
+  const half = Math.ceil(RANKS.length / 2);
+  const vals: Record<string, string> = {
+    ...Object.fromEntries(Object.entries(SETTINGS).map(([k, v]) => [k, String(v)])),
+    site, api,
+    days: String(SETTINGS.sessionSeconds / 86400),
+    minPool: $(SETTINGS.minPoolUsd),
+    challengeStack: $(SETTINGS.challengeStack),
+    floor: RANKS[0].name, top: RANKS[RANKS.length - 1].name, firstFunded: FUNDED[0].name,
+    ladder: RANKS.slice(0, half).map((r, i) => { const o = RANKS[i + half]; return `  ${pad(r.name, 11)}${pad($(r.stack), 14)}${o ? pad(o.name, 11) + $(o.stack) : ""}`.trimEnd(); }).join("\n"),
+    fundedSizes: FUNDED.map((r) => `${r.name} ${$(r.stack)}`).join(", "),
+    priceTable: [`${" ".repeat(25)}standard   wide`, ...FUNDED.map((r) => `  ${pad(r.name, 13)}${pad($(r.stack), 10)}${pad($((r.stack * FEE.standard) / 100), 11)}${$((r.stack * FEE.wide) / 100)}`)].join("\n"),
+  };
+  const fill = (name: string) => {
+    const t = readFileSync(`docs/${name}`, "utf8").replace(/\{(\w+)\}/g, (m, k) => vals[k] ?? m);
+    const left = t.match(/\{\w+\}|\[new\]/);
+    if (left) throw new Error(`docs/${name}: ${left[0]} is not filled`);
+    return t;
+  };
+  const files = (): Record<string, string> => {
+    const llms = fill("llms.txt"), [trading, rules, paying] = ["trading.txt", "rules.txt", "paying.txt"].map(fill);
+    return {
+      "llms.txt": llms, "ai.txt": llms, "docs/trading.txt": trading, "docs/rules.txt": rules, "docs/paying.txt": paying,
+      "llms-full.txt": [llms, trading, rules, paying].join("\n\n"), "skill/SKILL.md": fill("SKILL.md"),
+    };
+  };
+  return {
+    name: "agent-docs",
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const body = files()[(req.url || "").split("?")[0].slice(1)];
+        if (body === undefined) return next();
+        res.setHeader("content-type", "text/plain; charset=utf-8");
+        res.end(body);
+      });
+    },
+    generateBundle() {
+      for (const [fileName, source] of Object.entries(files())) this.emitFile({ type: "asset", fileName, source });
+    },
+  };
+}
 
 export default defineConfig({
   define: { global: "globalThis" },
   resolve: { alias: { buffer: "buffer/" } },
   build: { outDir: "dist", target: "es2022" },
+  plugins: [agentDocs()],
 });

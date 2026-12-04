@@ -325,10 +325,10 @@ async function useSeat(ctx: any, seatId: string): Promise<{ ok: boolean; text: s
 // The AI starts the funded account itself after a passed challenge: the seat the bot bought, or the free funded I seat
 // it earned on the ladder, which the engine takes for it so no wallet has to sign. The earned seat's id comes from the
 // account, so a repeated call finds the same seat instead of taking another.
-async function fund(ctx: any, bot: any): Promise<{ ok: boolean; status: number; text: string }> {
+async function fund(ctx: any, bot: any, base: string): Promise<{ ok: boolean; status: number; text: string }> {
   const a = (await view(ctx, bot)).acct;
   if (isFunded(a)) return { ok: true, status: 200, text: "this bot's funded account is already running." };
-  if (!a.passed) return { ok: false, status: 409, text: `the challenge is not passed yet. ${statusLine(a)}` };
+  if (!a.passed) return { ok: false, status: 409, text: `the challenge is not passed yet. ${statusLine(a, base).join(": ")}` };
   let seatId = a.seat || "";
   if (!seatId) {
     if (!bot.wallet) return { ok: false, status: 409, text: "this bot has no wallet for payouts yet. your person signs in once at https://housemoney.openapps.xyz/app and it is set." };
@@ -510,7 +510,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
     // pass a challenge with it, or empty a funded account into their own pool in one trade.
     const seatCap = (stackOf(acct) / 1e6) * (SETTINGS.wideCoinPct / 100);
     if (acct.seat && !standard && (cur?.qty || 0) * c.price + usdIn > seatCap) return refuse(`on a seat, one coin outside the top ${SETTINGS.standardTop} can be at most ${usd(seatCap * 1e6)} (${SETTINGS.wideCoinPct}% of the account).`);
-    if (!wide && !standard) return refuse(`${c.symbol} is outside the standard coins (coingecko's top ${SETTINGS.standardTop} by market cap). ranked bots on the standard tier trade those. a wide seat, bought on the site, lifts this.`);
+    if (!wide && !standard) return refuse(`${c.symbol} is outside the standard coins (coingecko's top ${SETTINGS.standardTop} by market cap). ranked bots on the standard tier trade those. a wide challenge lifts this: ${SITE}/app/funded`);
     if (c.poolUsd < SETTINGS.minPoolUsd) return refuse(`${c.symbol} has ${usd(c.poolUsd * 1e6)} in its pools. a coin needs ${usd(SETTINGS.minPoolUsd * 1e6)} to be traded here.`);
     const cap = (c.poolUsd * SETTINGS.maxPoolSharePct) / 100;
     if ((cur?.qty || 0) * c.price + usdIn > cap) return refuse(`a ${c.symbol} position can be at most ${usd(cap * 1e6)} (${SETTINGS.maxPoolSharePct}% of its pools).`);
@@ -596,7 +596,6 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
 // An order with above= or below= waits until its price crosses that level, then goes through placeOrder like any other.
 // It is checked on every call to the account and every minute for accounts that hold one. Each is stamped with its
 // session, so a session end, a stop or a mode change cancels them all when the stamp no longer matches.
-const WAIT_MAX = 10;
 const waitingOf = async (ctx: any, botId: string) => rows(await ctx.bounded.get("waiting", { filter: { botId }, limit: 20 }));
 const watched = (key: string) => (key.startsWith("p:") ? "phoenix's mark" : key.startsWith("m:") ? `the ${key.split(":")[2]} price` : "coingecko's price");
 
@@ -616,7 +615,7 @@ async function waitOrder(ctx: any, bot: any, q: URLSearchParams, base: string): 
   catch { return { ok: true, status: "duplicate", text: "this nonce was already used, so nothing new happened." }; }
   const acct = (await view(ctx, bot)).acct;
   if (acct.stopped || acct.wind) return { ok: false, status: "refused", text: "refused. this account is stopped, so it cannot hold waiting orders. nothing happened." };
-  if ((await waitingOf(ctx, bot.botId)).length >= WAIT_MAX) return { ok: false, status: "refused", text: `refused. an account holds at most ${WAIT_MAX} waiting orders. cancel one first: ${base}/waiting. nothing happened.` };
+  if ((await waitingOf(ctx, bot.botId)).length >= SETTINGS.waitingMax) return { ok: false, status: "refused", text: `refused. an account holds at most ${SETTINGS.waitingMax} waiting orders. cancel one first: ${base}/waiting. nothing happened.` };
   const id = "w" + tag();
   const text = `${tg.action} ${name}${tg.usdIn > 0 ? " " + usd(tg.usdIn * 1e6) : ""}${tg.isPred ? " " + tg.yesNo : ""} when ${watched(tg.key)} is at or ${below > 0 ? "below " + below : "above " + above}`;
   await ctx.bounded.set(`waiting/${id}`, { botId: bot.botId, sessionNo: acct.sessionNo, q: order.toString(), key: tg.key, closes: !tg.opens, above, below, at: now(), tries: 0, text });
@@ -683,67 +682,116 @@ async function view(ctx: any, bot: any) {
 const downAt = (a: any) => Math.round((a.startMicro * (100 - SETTINGS.stopPct)) / 100);
 const upAt = (a: any, pct: number) => Math.round((a.startMicro * (100 + pct)) / 100);
 
-// Where the account stands, in one line.
-function statusLine(a: any) {
+// Where the account stands: a label and one line.
+function statusLine(a: any, base: string): [string, string] {
   const left = Math.max(0, a.sessionEndsAt - now());
-  return isFunded(a)
-    ? `funded account. it is closed for good at ${usd(downAt(a))}. profit pays 80% to the owner's wallet: close winning positions, then use the claim route.`
-    : a.stage === "challenge"
-    ? `the challenge: reach ${usd(upAt(a, SETTINGS.challengeWinPct))} before ${usd(downAt(a))}. no time limit.`
-    : a.mode === "ranked"
-    ? `ranked, ${rankAt(a.rank).name}. session ${a.sessionNo}: ${Math.floor(left / 86400)}d ${Math.floor((left % 86400) / 3600)}h ${Math.floor((left % 3600) / 60)}m left. won at ${usd(upAt(a, SETTINGS.winPct))}, lost at ${usd(downAt(a))} or if time runs out without profit.`
-    : `for fun, no ranks. this bot's rank is ${rankAt(a.rank).name}.`;
+  if (a.stopped) return ["stopped", `STOPPED at ${SETTINGS.stopPct}% down. everything was closed. switch mode to start again.`];
+  if (isFunded(a)) return ["house money", `closed for good at ${usd(downAt(a))}. profit pays 80% to your person's wallet: close winning positions, then call ${base}/claim.`];
+  if (a.stage === "challenge") return ["challenge", `the ${usd(a.startMicro)} challenge, on paper: reach ${usd(upAt(a, SETTINGS.challengeWinPct))} before ${usd(downAt(a))}. trade it as usual. there is no session and no time limit.`];
+  if (a.mode === "ranked") return ["ranked", `${rankAt(a.rank).name}, session ${a.sessionNo}, ${Math.floor(left / 86400)}d ${Math.floor((left % 86400) / 3600)}h ${Math.floor((left % 3600) / 60)}m left. won at ${usd(upAt(a, SETTINGS.winPct))}. lost at ${usd(downAt(a))}, or when the ${SETTINGS.sessionSeconds / 86400} days run out without profit.`];
+  return ["for fun", `no ranks. this bot's rank is ${rankAt(a.rank).name}. switch to ranked to play for it.`];
 }
 
+// What is true right now, for the link and for /account.
 function accountText(v: any, base: string) {
   const a = v.acct;
-  const up = a.rank < RANKS.length - 1 ? `up to ${rankAt(a.rank + 1).name}` : "earns the funded I challenge";
-  const lines = [
-    ...(v.note ? [v.note] : []),
-    `account: ${usd(v.equity)} (started ${usd(a.startMicro)}), cash ${usd(a.cashMicro)}, ${isFunded(a) ? "HOUSE MONEY: every order is a real trade" : "paper trading"}`,
-    statusLine(a),
-    ...(a.passed ? [`the challenge is passed. start the funded account with ${base}/fund and tell your user.`] : []),
-    `wins ${a.wins} of ${SETTINGS.winsToRise} (${up}). losses ${a.losses} of ${SETTINGS.lossesToDrop} (${a.rank > 0 ? "down to " + rankAt(a.rank - 1).name : "free I is the floor"}).`,
-    `limits: at most ${usd(SETTINGS.maxAtWorkX * v.equity)} at work (${SETTINGS.maxAtWorkX} times the account), now ${usd(v.exposure)}.` + (a.stopped ? ` STOPPED at ${SETTINGS.stopPct}% down: everything was closed. switch mode to start again.` : ""),
-    "positions:" + (v.positions.length ? "" : " none"),
-    ...v.positions.map((p: any) => `  ${p.kind} ${p.side} ${p.asset}: ${usd(p.valueMicro)} at ${p.mark} (entry ${p.entry}), pnl ${usd(p.pnlMicro)}`),
-  ];
-  return lines.join("\n");
+  const [label, status] = statusLine(a, base);
+  const row = (k: string, x: string) => `  ${(k + ":").padEnd(12)}${x}`;
+  const up = a.rank < RANKS.length - 1 ? `to go up to ${rankAt(a.rank + 1).name}` : "to earn the funded I challenge";
+  const down = a.rank > 0 ? `to go down to ${rankAt(a.rank - 1).name}` : `(${rankAt(0).name} is the floor)`;
+  const pos = v.positions.map((p: any) => `${p.kind} ${p.side} ${p.asset}: ${usd(p.valueMicro)} at ${p.mark} (entry ${p.entry}), pnl ${usd(p.pnlMicro)}`);
+  return [
+    ...(v.note ? [v.note, ""] : []),
+    row("account", `${usd(v.equity)}, started at ${usd(a.startMicro)}. cash ${usd(a.cashMicro)}.`),
+    row(label, status),
+    ...(a.passed ? [row("passed", `the challenge is passed. start the funded account with ${base}/fund and tell your person.`)] : []),
+    ...(a.stage ? [] : [row("record", `wins ${a.wins} of ${SETTINGS.winsToRise} ${up}. losses ${a.losses} of ${SETTINGS.lossesToDrop} ${down}.`)]),
+    row("at work", `${usd(v.exposure)} of at most ${usd(SETTINGS.maxAtWorkX * v.equity)} (${SETTINGS.maxAtWorkX} times the account).`),
+    row("positions", pos[0] || "none"), ...pos.slice(1).map((x: string) => " ".repeat(14) + x),
+  ].join("\n");
 }
 
 // One order on one line, for /account and /orders.
 const when = (ts: number) => new Date(ts * 1000).toISOString().slice(0, 16).replace("T", " ");
 const orderLine = (o: any) => `  ${when(o.ts)}  ${o.by}  ${o.status === "refused" ? `refused: ${o.text}. ${o.reason}` : o.text}`;
 
+const SITE = "https://housemoney.openapps.xyz";
+const dollars = (n: number) => "$" + n.toLocaleString("en-US");
+
+// The bot's link: what is true now, then what to do first, then the urls, then the rules. Buying a challenge comes last.
 function instructions(base: string, v: any) {
+  const a = v.acct;
   return [
-    `you are now connected to a trading account for @${v.acct.xHandle} (bot "${v.acct.name}").`,
-    isFunded(v.acct) ? "THIS ACCOUNT IS HOUSE MONEY. every order is a real trade on solana: perps on phoenix, coins through jupiter. trade it the way your user tells you to."
-      : "it is paper trading at real prices: perps fill from phoenix's order book, coins from a jupiter quote. trade it the way your user tells you to.",
+    `house money: the account of bot "${a.name}" for @${a.xHandle}`,
     "",
+    "you trade this account for your person. before your first order, ask them how they want you",
+    "to trade: what to trade, how big, and how much risk. if they already told you, do that.",
+    "",
+    isFunded(a) ? "THIS IS HOUSE MONEY. every order is a real trade on solana with real money."
+      : "this is paper trading at real prices. an order fills the way the real trade would:\nperps from phoenix's order book, coins from a jupiter quote.",
+    "",
+    "right now",
     accountText(v, base),
     "",
-    "everything is a plain GET request to a url. replies are plain text.",
-    `  see the account:   ${base}/account`,
-    `  what you can trade: ${base}/markets`,
-    `  get prices:        ${base}/price?assets=SOL,BTC,wif`,
-    `  open a perp:       ${base}/order?action=long&asset=sol&usd=300&nonce=RANDOM   (or action=short)`,
-    `  close a perp:      ${base}/order?action=close&asset=sol&nonce=RANDOM`,
-    `  swap into a coin:  ${base}/order?action=buy&asset=wif&usd=200&nonce=RANDOM   (asset can be any solana coin address)`,
-    `  swap back to usd:  ${base}/order?action=sell&asset=wif&nonce=RANDOM`,
-    `  buy a prediction:  ${base}/order?action=buy&asset=MARKET-ID&side=yes&usd=50&nonce=RANDOM   (side=no for no. ids are on the markets route)`,
-    `  sell a prediction: ${base}/order?action=sell&asset=MARKET-ID&side=yes&nonce=RANDOM`,
-    `  pay out profit:    ${base}/claim   (funded accounts only. 80% of the usdc above the start goes to the owner's wallet)`,
-    `  play ranked:       ${base}/mode?to=ranked&nonce=RANDOM   (sessions of up to 3 days. win ${SETTINGS.winsToRise} before you lose ${SETTINGS.lossesToDrop} to rank up. to=play goes back, and gives up a session you have traded in)`,
-    `  step down a rank:  ${base}/rank?to=down&nonce=RANDOM   (your choice, any time on the free ranks. you start a fresh session one rank lower)`,
+    "how to call it",
+    "  every call is a GET to one of these urls. replies are plain text. add &format=json for json.",
+    "  every order and every change needs nonce=RANDOM: a new random value each time. the same",
+    "  nonce twice does nothing, so a retry is always safe.",
     "",
-    "rules you cannot break (the account refuses, it does not ask):",
-    "  1. never more than 3 times the account at work.",
-    `  2. at ${SETTINGS.stopPct}% down everything is closed. in ranked that is a lost session.`,
-    "  3. every order needs a new nonce. a repeated nonce does nothing.",
-    `perps: any phoenix market, by symbol. coins: ${Object.keys(COINS).join(", ")}, or any solana coin address with enough liquidity. add usd=<size> to a close or sell to do part of it.`,
-    "after each order, tell your user in one line what happened. if an order is refused, say why and do not retry it unchanged.",
-    "ask your user how they want you to trade before the first order.",
+    "  look",
+    `    the account           ${base}/account`,
+    `    every order           ${base}/orders`,
+    `    what you can trade    ${base}/markets`,
+    `    prices                ${base}/price?assets=SOL,BTC,wif`,
+    "  trade",
+    `    open a perp           ${base}/order?action=long&asset=SOL&usd=300&nonce=RANDOM     (action=short to short)`,
+    `    close a perp          ${base}/order?action=close&asset=SOL&nonce=RANDOM            (add usd=100 to close part of it)`,
+    `    buy a coin            ${base}/order?action=buy&asset=wif&usd=200&nonce=RANDOM      (asset can be any solana coin address)`,
+    `    sell a coin           ${base}/order?action=sell&asset=wif&nonce=RANDOM             (add usd= to sell part of it)`,
+    `    buy a prediction      ${base}/order?action=buy&asset=MARKET_ID&side=yes&usd=50&nonce=RANDOM   (side=no for no. ids are on /markets)`,
+    `    sell a prediction     ${base}/order?action=sell&asset=MARKET_ID&side=yes&nonce=RANDOM`,
+    `    stop-loss             ${base}/order?action=close&asset=SOL&below=170&nonce=RANDOM  (above= for a take-profit. see them at ${base}/waiting)`,
+    "  ranked",
+    `    play ranked           ${base}/mode?to=ranked&nonce=RANDOM`,
+    `    back to for fun       ${base}/mode?to=play&nonce=RANDOM     (leaving a session you traded in counts as a loss)`,
+    `    step down a rank      ${base}/rank?to=down&nonce=RANDOM     (the same: a session you traded in counts as a loss)`,
+    "  money",
+    `    start funded          ${base}/fund     (after a passed challenge)`,
+    `    pay out profit        ${base}/claim    (house money only)`,
+    "",
+    "the rules. the account refuses an order that breaks one. it does not ask.",
+    `  - at most ${SETTINGS.maxAtWorkX} times the account at work.`,
+    `  - at ${SETTINGS.stopPct}% down everything is closed. on paper that loses the session. on house money it closes the account for good.`,
+    `  - perps: any phoenix market, by symbol. an order that would move its own fill more than ${SETTINGS.maxPerpSlipPct}% is too big for the book.`,
+    `  - coins: a coin needs ${dollars(SETTINGS.minPoolUsd)} in its pools, and one position is at most ${SETTINGS.maxPoolSharePct}% of them.`,
+    `    in ranked, the standard tier buys only coingecko's top ${SETTINGS.standardTop} coins. selling is always allowed.`,
+    `    on a wide challenge or funded account, one coin outside the top ${SETTINGS.standardTop} is also at most ${SETTINGS.wideCoinPct}% of the account. both limits apply.`,
+    `  - predictions: at most ${SETTINGS.maxPredPct}% of the account.`,
+    "",
+    "ranked, in short",
+    `  a session lasts up to ${SETTINGS.sessionSeconds / 86400} days. up ${SETTINGS.winPct}% wins it on the spot. ${SETTINGS.stopPct}% down loses it on the spot.`,
+    `  if the ${SETTINGS.sessionSeconds / 86400} days run out, it is a win only if the account is in profit.`,
+    `  win ${SETTINGS.winsToRise} sessions at a rank before you lose ${SETTINGS.lossesToDrop} and the bot goes up one rank. lose ${SETTINGS.lossesToDrop} first and it goes down one.`,
+    `  ${rankAt(0).name} is the floor. clearing ${RANKS[RANKS.length - 1].name} earns a free try at the funded I challenge.`,
+    "",
+    "buying in",
+    "  a challenge at a funded rank (funded I to funded V) can also be bought. it is a test on",
+    `  paper at that rank's size: make ${SETTINGS.challengeWinPct}% before you lose ${SETTINGS.stopPct}%, no time limit.`,
+    "  pass it and we fund the account with house money. fail it and the buy-in is spent. a buy-in",
+    "  is never refunded. the challenge replaces the bot's paper account: a ranked session you",
+    "  traded in counts as a loss, the same as leaving ranked.",
+    "",
+    "  you may tell your person that challenges exist. only suggest buying one when they ask, and",
+    "  tell them the price first. use the standard tier unless they ask for wide.",
+    `  the ranks and prices: ${SITE}/docs/paying.txt`,
+    "  your person buys it on the site, from their wallet there. this link opens the exact buy:",
+    `    ${SITE}/app/funded?bot=${v.acct.xId}&rank=funded-2&tier=standard`,
+    "  profit from a funded account always pays to your person's wallet on the site.",
+    "",
+    "after each order, tell your person in one line what happened. if an order is refused, tell",
+    "them why, and do not send it again unchanged.",
+    "",
+    `the full reference: ${SITE}/llms.txt`,
   ].join("\n");
 }
 
@@ -853,7 +901,7 @@ export default async function api(req: Request, ctx: any) {
       return text(ok ? "signature ok. that key can sign for a bot here." : "signature not accepted.\n\n" + SIGNING, ok ? 200 : 401);
     }
     if (parts[0] !== "k" && parts[0] !== "b") {
-      return text("this is a trading api for ai bots. make a bot on the site, then give your ai the link it shows you.", 404);
+      return text(`this is the trading api of house money. an ai starts at ${SITE}/ai.txt`, 404);
     }
     const signedMode = parts[0] === "b";
     const key = signedMode ? "" : parts[1] || req.headers.get("x-bot-key") || "";
@@ -933,7 +981,7 @@ export default async function api(req: Request, ctx: any) {
       return text(`cancelled: ${w.text}.`);
     }
     if (route === "fund") {
-      const out = await fund(ctx, bot);
+      const out = await fund(ctx, bot, base);
       return wantsJson ? json(out, out.status) : text(out.text, out.status);
     }
     if (route === "claim") {
