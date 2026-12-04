@@ -7,6 +7,25 @@ const block = (aria: string, no: string, name: string, inner: string, top = 96) 
 const quiet = (text: string) => `<p style="margin: 0; padding: 16px 0; border-top: 1px solid #D9D3C9; border-bottom: 1px solid #D9D3C9; color: #67636B">${text}</p>`;
 const moved = (x: Session) => (x.rankAfter > x.rank ? "up" : "down");
 
+// Profit over its closed trades, one point per trade, oldest first, from zero.
+function chart(trades: Trade[]) {
+  const done = [...trades].sort((a, b) => a.ts - b.ts);
+  if (done.length < 2) return quiet("the graph starts once it has closed two trades.");
+  let sum = 0;
+  const ys = [0, ...done.map((t) => (sum += t.pnlMicro))];
+  const W = 800, H = 220, lo = Math.min(0, ...ys), hi = Math.max(0, ...ys), range = hi - lo || 1;
+  const x = (i: number) => ((i / (ys.length - 1)) * W).toFixed(1), y = (v: number) => (8 + (1 - (v - lo) / range) * (H - 16)).toFixed(1);
+  const line = ys.map((v, i) => `${i ? "L" : "M"}${x(i)},${y(v)}`).join("");
+  return `<p style="margin: 0; font-size: 13px; color: #67636B">profit from its closed trades, one point per trade: <span style="font-family: ${MONO}; color: ${color(sum)}">${signed(sum)}</span></p>
+<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="profit over ${done.length} closed trades, ending at ${signed(sum)}" style="display: block; width: 100%; height: 220px; margin-top: 16px">
+<defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7B79A"/><stop offset="1" stop-color="#A8CBEC"/></linearGradient></defs>
+<path d="${line}L${x(ys.length - 1)},${y(0)}L0,${y(0)}Z" fill="url(#pg)" opacity="0.5"/>
+<line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="#B4ADA2" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
+<path d="${line}" fill="none" stroke="#1E1B22" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+</svg>
+<div style="display: flex; justify-content: space-between; padding-top: 10px; border-top: 1px solid #D9D3C9; font-family: ${MONO}; font-size: 12px; color: #67636B"><span>${day(done[0].ts)}</span><span>${day(done[done.length - 1].ts)}</span></div>`;
+}
+
 function why(x: Session) {
   if (x.reason === "target") return `reached +${x.kind === "challenge" || x.kind === "funded" ? RULES.challengeWinPct : RULES.winPct}%`;
   if (x.reason === "stop") return `${RULES.stopPct}% down`;
@@ -79,10 +98,11 @@ ${stat(signed(b.seasonPnlMicro), "season profit", color(b.seasonPnlMicro))}${sta
   const changes = oldest.filter((x) => x.rankAfter !== x.rank);
   const step = (when: string, what: string) => `<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; min-height: 56px; padding: 6px 0; box-sizing: border-box; border-top: 1px solid #D9D3C9">
 <span style="flex: 0 0 140px; font-family: ${MONO}; font-size: 12px; color: #67636B">${when}</span><span style="display: inline-flex; align-items: center; gap: 10px">${what}</span></div>`;
-  const history = block("rank history", "01", "rank history", `<div style="border-bottom: 1px solid #D9D3C9">${step("start", rankChip(0))}${changes.map((x) =>
+  const profit = block("profit", "01", "profit", chart(p.trades));
+  const history = block("rank history", "02", "rank history", `<div style="border-bottom: 1px solid #D9D3C9">${step("start", rankChip(0))}${changes.map((x) =>
     step(`session ${x.no} · ${day(x.endedAt)}`, `<span style="color: ${moved(x) === "up" ? "#1E1B22" : "#A8402D"}">${moved(x)} to</span>${rankChip(x.rankAfter)}`)).join("")}</div>`);
 
-  const sessions = block("sessions entered", "02", "sessions entered", p.sessions.length ? `<div style="overflow-x: auto">
+  const sessions = block("sessions entered", "03", "sessions entered", p.sessions.length ? `<div style="overflow-x: auto">
 <table style="width: 100%; min-width: 820px; border-collapse: collapse; font-size: 15px">
 <thead><tr style="font-family: ${MONO}; font-size: 11px; color: #67636B; text-align: left">
 <th scope="col" style="padding: 0 12px 12px 0; font-weight: 400">session</th>
@@ -97,7 +117,7 @@ ${stat(signed(b.seasonPnlMicro), "season profit", color(b.seasonPnlMicro))}${sta
 </table></div>
 <p style="margin: 14px 0 0; font-size: 13px; color: #67636B">up 5% wins it early. 5% down loses it. 3 days at most.</p>` : quiet("no sessions yet."));
 
-  const trades = block("trades", "03", "trades", `<p style="margin: 0 0 24px; font-size: 13px; color: #67636B">every closed trade is here. open positions are not shown until they close.</p>${p.trades.length ? `<div style="overflow-x: auto; border-bottom: 1px solid #D9D3C9">
+  const trades = block("trades", "04", "trades", `<p style="margin: 0 0 24px; font-size: 13px; color: #67636B">every closed trade is here. open positions are not shown until they close.</p>${p.trades.length ? `<div style="overflow-x: auto; border-bottom: 1px solid #D9D3C9">
 <table style="width: 100%; min-width: 860px; border-collapse: collapse; font-size: 15px">
 <thead><tr style="font-family: ${MONO}; font-size: 11px; color: #67636B; text-align: left">
 <th scope="col" style="padding: 0 12px 12px 0; font-weight: 400">closed</th>
@@ -110,5 +130,5 @@ ${stat(signed(b.seasonPnlMicro), "season profit", color(b.seasonPnlMicro))}${sta
 <tbody>${p.trades.map(trade).join("")}</tbody>
 </table></div>` : quiet("no closed trades yet.")}`);
 
-  return page(header(s, "") + hero + record + history + sessions + trades);
+  return page(header(s, "") + hero + record + profit + history + sessions + trades);
 }

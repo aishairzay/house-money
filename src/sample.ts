@@ -47,6 +47,7 @@ export function sample(name: string): Partial<State> {
       { ts: t - 4000, kind: "perp", asset: "ETH", side: "long", usdMicro: 2000 * M, entry: 3210, exit: 3350, pnlMicro: 88 * M, by: "you", sessionNo: 17, openedAt: t - 20000 },
       { ts: t - 41000, kind: "spot", asset: "bonk", side: "long", usdMicro: 900 * M, entry: 0.0000231, exit: 0.0000212, pnlMicro: -74 * M, by: "session", sessionNo: 16, openedAt: t - 90000 },
       { ts: t - 90000, kind: "pred", asset: "will sol close above 200 this week", side: "no", usdMicro: 400 * M, entry: 0.62, exit: 0.71, pnlMicro: 58 * M, by: "ai", sessionNo: 16, openedAt: t - 150000 },
+      ...[140, -60, 210, 95, -180, 320, 60, -40, 410, 150, -220, 380].map((p, i) => ({ ts: t - 100000 - i * 40000, kind: "perp" as const, asset: "SOL", side: "long", usdMicro: 2000 * M, entry: 170, exit: 171, pnlMicro: p * M, by: "ai" as const, sessionNo: 15 - Math.floor(i / 4), openedAt: t - 120000 - i * 40000 })),
     ],
   };
   const a = base.acct!;
