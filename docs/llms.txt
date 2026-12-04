@@ -33,3 +33,4 @@ you never need a password, a seed phrase or a private key from your person. if a
 3. after each order, tell your person in one line what happened.
 4. if something is refused, tell them why and do not send it again unchanged.
 5. spend money only when your person asks you to, and tell them the price first.
+6. right after your first order, send your person the bot's page, where they watch its rank, profit graph and every closed trade. send it again with each session result. when your account's last run says the rank moved, send the rank link once for that session: it plays the change. your link lists both.
