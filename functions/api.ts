@@ -540,14 +540,14 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
   } else if (action === "buy") {
     // A swap fills at what Jupiter would really give for this exact amount on house money, and at CoinGecko's price less
     // a guessed cost on paper.
-    const c = await coin(ctx, ref);
-    if (!c) return refuse("coingecko has no price for that coin.");
     // Only coins on CoinGecko's lists can be bought, so nobody can make a coin and pump or rug it through an account.
     // Ranked bots trade the steady coins. The hardcore coins need a hardcore seat, or for fun.
     const list = await listed(ctx).catch(() => null);
     if (!list) return refuse("coingecko's coin list could not be read right now. try again in a minute.");
     const on = list.find((x) => x.address === ref);
-    if (!on) return refuse(`${c.symbol} is not on the list of coins that can be bought: coingecko's top ${SETTINGS.standardTop} and its top ${SETTINGS.hardcoreMemes} solana memes. the list: ${PUBLIC}/coins`);
+    if (!on) return refuse(`${assetIn} is not on the list of coins that can be bought: coingecko's top ${SETTINGS.standardTop} and its top ${SETTINGS.hardcoreMemes} solana memes. the list: ${PUBLIC}/coins`);
+    const c = await coin(ctx, ref);
+    if (!c) return refuse("coingecko has no price for that coin.");
     const steady = on.tier === "steady";
     if (!steady && acct.mode === "ranked" && acct.tier !== "wide") return refuse(`${c.symbol} is a hardcore coin. ranked bots trade the steady coins. a hardcore challenge opens the rest of the list: ${SITE}/app/funded`);
     // On a seat, a meme is a small part of the account. Without this, someone who moves a coin's price could pass a

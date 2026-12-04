@@ -128,13 +128,15 @@ export async function predMarket(id: string): Promise<Pred | null> {
 export const isPredId = (asset: string) => /^[A-Z]{2,12}-[A-Za-z0-9-]{1,40}$/.test(asset);
 
 // The CoinGecko coin each Phoenix perp follows on paper: [id, how many coins one unit of the perp is] (kBONK is 1,000
-// BONK). Crypto only, matched by symbol among CoinGecko's top 500, and kept only if CoinGecko's price is within
-// paperPerpGapPct of Phoenix's when the list is made, which also keeps out a coin that merely shares a symbol. Stocks,
-// metals and currencies have no match (tokenized stocks drift too far from the share), so they trade on house money
-// only. Kept for a day.
+// BONK). Crypto only, matched by symbol among CoinGecko's top 500, and added only if CoinGecko's price is within
+// paperPerpGapPct of Phoenix's when the list is made, which also keeps out a coin that merely shares a symbol. A match
+// already made stays while Phoenix lists the perp, unless its coin is now over paperPerpKeepPct off. Stocks, metals and
+// currencies have no match (tokenized stocks drift too far from the share), so they trade on house money only. Made
+// once a day.
 export async function perpCoins(ctx: any): Promise<Record<string, [string, number]>> {
   const doc = await ctx.bounded.get("prices/perpcoins");
-  if (doc?.json && now() - doc.ts < 86400) return JSON.parse(doc.json);
+  const kept: Record<string, [string, number]> = doc?.json ? JSON.parse(doc.json) : {};
+  if (doc?.json && now() - doc.ts < 86400) return kept;
   const cg = { "x-cg-pro-api-key": ctx.env.COINGECKO_API_KEY };
   const [stats, p1, p2] = await Promise.all([
     getJson(`${PHX}/markets/stats/latest`),
@@ -147,8 +149,12 @@ export async function perpCoins(ctx: any): Promise<Record<string, [string, numbe
   for (const m of stats?.markets || []) {
     const per = /^k[A-Z]/.test(m.symbol) ? 1000 : 1;
     const c = bySymbol[(per > 1 ? m.symbol.slice(1) : m.symbol).toUpperCase()];
-    if (c?.current_price > 0 && m.mark_price > 0 && Math.abs((c.current_price * per) / m.mark_price - 1) * 100 <= SETTINGS.paperPerpGapPct) map[m.symbol] = [c.id, per];
+    const gap = c?.current_price > 0 && m.mark_price > 0 ? Math.abs((c.current_price * per) / m.mark_price - 1) * 100 : null;
+    const was = kept[m.symbol];
+    if (gap !== null && gap <= SETTINGS.paperPerpGapPct) map[m.symbol] = [c.id, per];
+    else if (was && (gap === null || (c.id === was[0] && gap <= SETTINGS.paperPerpKeepPct))) map[m.symbol] = was;
   }
+  if (!Object.keys(map).length) return kept; // a thin answer is not saved over a good list
   await ctx.bounded.set("prices/perpcoins", { json: JSON.stringify(map), ts: now(), source: "phoenix + coingecko" });
   return map;
 }
@@ -187,16 +193,17 @@ export async function marks(ctx: any, keys: string[]): Promise<Record<string, nu
   const t = now();
   const mints = want.filter((k) => k.startsWith("s:")).map((k) => k.slice(2));
   const predIds = [...new Set(want.filter((k) => k.startsWith("m:")).map((k) => k.split(":")[1]))];
-  const followed = want.filter((k) => k.startsWith("g:")).map((k) => k.slice(2));
-  const follows = followed.length ? await perpCoins(ctx) : {};
-  const ids = [...new Set(followed.map((s) => follows[s]?.[0]).filter(Boolean))];
+  // One call prices every perp on paper, so the next order on any of them reads the cache.
+  const follows = want.some((k) => k.startsWith("g:")) ? await perpCoins(ctx) : {};
+  const followed = Object.keys(follows);
+  const ids = [...new Set(followed.map((s) => follows[s][0]))];
   const [perps, coins, preds, simple] = await Promise.all([
     want.some((k) => k.startsWith("p:")) ? getJson(`${PHX}/markets/stats/latest`) : null,
     mints.length ? getJson(`${CG}/simple/networks/solana/token_price/${mints.join(",")}`, { "x-cg-pro-api-key": ctx.env.COINGECKO_API_KEY }) : null,
     Promise.all(predIds.map(predMarket)),
     ids.length ? getJson(`${CGAPI}/simple/price?ids=${ids.join(",")}&vs_currencies=usd`, { "x-cg-pro-api-key": ctx.env.COINGECKO_API_KEY }) : null,
   ]);
-  for (const s of followed) { const [id, per] = follows[s] || ["", 0]; if (Number(simple?.[id]?.usd) > 0) map["g:" + s] = [Number(simple[id].usd) * per, t]; }
+  for (const s of followed) { const [id, per] = follows[s]; if (Number(simple?.[id]?.usd) > 0) map["g:" + s] = [Number(simple[id].usd) * per, t]; }
   // A prediction position is worth what it would sell for right now.
   for (const m of preds) if (m) { map[`m:${m.id}:yes`] = [m.sell.yes, t]; map[`m:${m.id}:no`] = [m.sell.no, t]; }
   for (const m of perps?.markets || []) if (m.mark_price > 0) map["p:" + m.symbol] = [m.mark_price, t];

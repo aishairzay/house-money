@@ -19,6 +19,7 @@ export const SETTINGS = {
   hardcoreMemes: 50,       // the hardcore coins add CoinGecko's top solana memes by market cap. no other coin can be bought
   maxPerpSlipPct: 1,       // on house money, a perp order that would move its own fill price more than this is refused as too big for the book
   paperPerpGapPct: 2,      // on paper, a perp follows the coingecko coin of its symbol, if that coin is within this of phoenix's price
+  paperPerpKeepPct: 5,     // a match made before stays while it is within this, so a noisy day does not drop a perp with open positions
   paperPerpSlipPct: 0.05,  // on paper, a perp fills this much worse than coingecko's price, plus paperPerpSlipPer100kPct for each $100,000 of size
   paperPerpSlipPer100kPct: 0.4,
   paperSwapCostPct: 0.3,   // on paper, a swap pays this on top of the price (a pool fee and spread), plus paperPoolMovePct for each 1% of the coin's pools it takes
