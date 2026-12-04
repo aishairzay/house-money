@@ -316,9 +316,10 @@ function ladderRule(i: number) {
   const part = (t: string) => `<div style="margin-top: 16px; padding-bottom: 4px; border-bottom: 1px solid #D9D3C9; font-family: ${MONO}; font-size: 10px; color: #67636B">${t}</div>`;
   const tier = (name: string, fee: number, what: string) => `<div style="margin-top: 8px"><div style="display: flex; justify-content: space-between; gap: 12px"><span style="font-weight: 500">${name}</span><span>${money((r.stack * fee) / 100)}</span></div><div style="color: #67636B">${what}</div></div>`;
   const body = funded
-    ? `<div style="margin-top: 4px">the challenge: make ${S.challengeWinPct}% before ${S.stopPct}% down, on paper, no time limit.</div>`
+    ? `<div style="margin-top: 4px">first comes the challenge, on paper: make ${S.challengeWinPct}% before ${S.stopPct}% down. pass it to trade house money.</div>`
       + part("free") + `<div style="margin-top: 8px">${i === F ? `clear ${RANKS[F - 1].name}` : `make ${S.challengeWinPct}% on ${LADDER[i - 1].name}`}, and the challenge is yours.</div>`
-      + part("or buy one try") + tier("steady", FEE.steady, "the top 100 coins and every perp. no memes.")
+      + part("or buy the challenge") + `<div style="margin-top: 8px">one try, on paper. it is not house money until you pass.</div>`
+      + tier("steady", FEE.steady, "the top 100 coins and the perps. no memes.")
       + tier("hardcore", FEE.hardcore, `steady, plus the top 50 solana memes on coingecko, each up to 10% of the account.`)
       + part("once funded") + row("stop", `closes at ${S.stopPct}% down`) + row("your share", "80% of the profit")
     : row("session", `up to ${S.days} days`) + row("won at", `+${S.winPct}%`) + row("lost at", `-${S.stopPct}%`) + row("up a rank", `${S.wins} wins first`)

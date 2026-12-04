@@ -67,13 +67,14 @@ function seats(s: State): string {
     const fee = (stack * FEE[tier]) / 100;
     const mine = want && !want.other && want.r.stack === stack && want.tier === tier;
     return busy ? `<span style="font-family: ${MONO}; font-size: 13px">${dollars(fee)}</span>`
-      : `<button type="button" data-act="seat" data-stack="${stack}" data-tier="${stored(tier)}" data-fee="${fee}" style="${mine ? BTN : BTN2}; min-height: 36px; padding: 0 14px; font-size: 13px">buy a try ${dollars(fee)}</button>`;
+      : `<button type="button" data-act="seat" data-stack="${stack}" data-tier="${stored(tier)}" data-fee="${fee}" style="${mine ? BTN : BTN2}; min-height: 36px; padding: 0 14px; font-size: 13px">buy the challenge ${dollars(fee)}</button>`;
   };
   const cell = "padding: 16px 12px";
   const line = !want ? "" : want.other ? "this link was made for another bot. the seats below are for this one."
     : `your ai picked ${want.r.name}, ${want.tier}: a ${dollars(want.r.stack)} account for ${dollars((want.r.stack * FEE[want.tier]) / 100)}.${busy ? " this bot already holds a seat, so it cannot take another now." : " buy it below."}`;
   return `${head("01", "seats")}
-<p style="margin: 14px 0 0; max-width: 640px; font-size: 17px">one buy-in is one try at that rank's challenge, on paper: make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%. pass it and the account is funded. a bought account does not climb. the free way: clear the free ranks for the ${FUNDED[0].name} challenge, then make ${RULES.challengeWinPct}% on each funded rank to earn the next one.</p>
+<p style="margin: 14px 0 0; max-width: 640px; font-size: 20px; letter-spacing: -0.01em"><strong style="font-weight: 500">a buy-in is not house money yet.</strong> it starts the challenge: paper trading at that size, make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%. pass it and the house money goes in. fail it and the buy-in is spent.</p>
+<p style="margin: 10px 0 0; max-width: 640px; ${NOTE}">a bought account does not climb. the free way: clear the free ranks for the ${FUNDED[0].name} challenge, then make ${RULES.challengeWinPct}% on each funded rank to earn the next one.</p>
 ${line ? `<p style="margin: 14px 0 0; max-width: 640px; font-size: 17px; color: #1E1B22"><strong style="font-weight: 600">${esc(line)}</strong></p>` : ""}
 ${s.house ? `<p style="margin: 14px 0 0; max-width: 640px; font-size: 17px; color: ${shortOf(s, FUNDED[FUNDED.length - 1].stack * 1e6) ? SHORT : "#1E1B22"}">${houseLine(s.house.usdcMicro)}</p>` : ""}
 <div style="margin-top: 24px; overflow-x: auto"><table style="width: 100%; min-width: 560px; border-collapse: collapse; font-size: 15px">
@@ -84,7 +85,7 @@ ${s.house ? `<p style="margin: 14px 0 0; max-width: 640px; font-size: 17px; colo
 <td style="${cell}">${buy(r.stack, "steady")}</td>
 <td style="padding: 16px 0 16px 12px">${buy(r.stack, "hardcore")}</td></tr>`).join("")}</tbody></table></div>
 <div style="margin-top: 20px; display: flex; flex-wrap: wrap; gap: 16px 32px">
-<p style="flex: 1 1 260px; margin: 0; ${NOTE}"><span style="color: #1E1B22">steady.</span> the top 100 coins by market cap, and every phoenix perp. ${FEE.steady}% of the account.</p>
+<p style="flex: 1 1 260px; margin: 0; ${NOTE}"><span style="color: #1E1B22">steady.</span> the top 100 coins by market cap, and the perps. ${FEE.steady}% of the account.</p>
 <p style="flex: 1 1 260px; margin: 0; ${NOTE}"><span style="color: #1E1B22">hardcore.</span> steady, plus the top 50 solana memes on coingecko. one meme can be at most 10% of the account. ${FEE.hardcore}% of the account.</p>
 </div>
 ${busy && a ? `<p style="margin: 16px 0 0; ${NOTE}">one seat at a time. this bot already has one.</p>` : ""}`;
