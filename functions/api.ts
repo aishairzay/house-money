@@ -928,7 +928,7 @@ export default async function api(req: Request, ctx: any) {
     const bot = signedMode ? await loadSignedBot(ctx, parts[1] || "", parts.join("/") + url.search, url, req.headers.get("x-sig") || "") : await loadBot(ctx, key);
     const base = `https://functions.bounded.sh/apps/${ctx.appId}/api/${signedMode ? "b/" + (parts[1] || "") : "k/" + key}`;
     if (!bot && signedMode) return text(HOW_TO_SIGN(base, parts[1] || ""), 401);
-    if (!bot && /^[A-Za-z0-9_-]{16,80}$/.test(key)) return text(`this key is not connected to a bot yet. send your person this link: ${SITE}/app/connect?key=${await sha256(key)}\nthey sign in, connect their x account and press connect. then read this link again.`, 401);
+    if (!bot && /^[A-Za-z0-9_-]{16,80}$/.test(key)) return text(`this key is not connected to a bot yet. send your person this link: ${SITE}/app/connect?key=${await sha256(key)}\nthey sign in, connect their x account and press connect. then read this link again.`); // 200: many ai fetch tools drop the text of an error
     if (!bot) return text(`that link is not a bot. get a key at https://functions.bounded.sh/apps/${ctx.appId}/api/connect`, 401);
     const route = parts[2] || "";
     try { await checkWaiting(ctx, bot); } catch { /* the minute check runs it again, and its failures are counted */ }

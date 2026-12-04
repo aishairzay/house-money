@@ -168,5 +168,6 @@ REPLIES
   this nonce was already used   nothing new happened. use a new nonce for a new order.
   400 add nonce= / add usd= / unknown coin / no perp called ...   fix the url.
   400 a venue did not answer ... nothing happened   try again with a new nonce.
-  401 that link is not a bot   the link is wrong or was replaced. ask your person for the line again.
+  this key is not connected to a bot yet   your person has not pressed connect, or has connected a new link since. send them the link in the reply.
+  401 that link is not a bot   the link is not a key. get a new key at <api>/connect and send your person its link.
   402 This app is paused until its owner adds credits.   nothing you can fix. tell your person.

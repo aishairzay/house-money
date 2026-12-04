@@ -32,11 +32,12 @@ const draft: Record<string, string> = {}; // what is typed in the form inputs, k
 const INPUTS = ["botname", "signer", "o-action", "o-asset", "o-usd", "o-side"];
 
 const path = () => location.pathname.replace(/\/+$/, "") || "/";
-// An ai that set itself up sends its person to /app/connect?key=<hash of its key>. It is kept until the person
-// connects it or says not now, so signing in and connecting x on the way do not lose it.
+// An ai that set itself up sends its person to /app/connect?key=<hash of its key>. It is kept for 30 minutes, so
+// signing in and connecting x on the way do not lose it, and an old link opened once does not come back days later.
 const asked = new URLSearchParams(location.search).get("key") || "";
-if (path() === "/app/connect" && /^[0-9a-f]{64}$/.test(asked)) localStorage.setItem("hm:approve", asked);
-s.approve = localStorage.getItem("hm:approve") || "";
+if (path() === "/app/connect" && /^[0-9a-f]{64}$/.test(asked)) localStorage.setItem("hm:approve", `${asked}:${Date.now()}`);
+const [pending, since] = (localStorage.getItem("hm:approve") || "").split(":");
+if (Date.now() - Number(since || 0) < 30 * 60000) s.approve = pending; else localStorage.removeItem("hm:approve");
 function go(to: string) {
   if (s.bot && (s.setup === "connect" || s.setup === "connected")) s.setup = "";
   history.pushState(null, "", to); window.scrollTo(0, 0); render();
