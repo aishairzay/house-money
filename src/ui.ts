@@ -1,5 +1,15 @@
 // Small pieces every screen shares. The look is fixed by design/DESIGN.md.
 import type { State } from "./types";
+import { house } from "./house";
+
+// The house mark in the nav. It builds itself once, from the first draw after the page loads (.hb in style.css).
+// A redraw while it builds carries on from where it is, so re-rendering never restarts it.
+let born = 0;
+export function mark() {
+  born ||= performance.now();
+  const t = Math.round(performance.now() - born);
+  return `<span class="nav-mark" style="--t: -${t}ms">${house({ look: "light", stroke: 16, build: t < 1800, id: "nav" })}</span>`;
+}
 
 export const GRAD = "linear-gradient(128deg, #F7B79A 0%, #A8CBEC 100%)";
 export const MONO = "'DM Mono', ui-monospace, monospace";
@@ -60,7 +70,7 @@ export function header(s: State, here: string) {
   const right = s.x ? `<span style="display: inline-flex; align-items: center; gap: 10px; font-family: ${MONO}; font-size: 12px">${s.acct ? rankChip(s.acct.rank, false) : ""}@${esc(s.x.handle)}</span>` : "";
   const out = s.user ? `<a href="#" data-act="signout" style="font-size: 13px; color: #67636B; text-decoration: none">sign out</a>` : "";
   return `<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; min-height: 96px">
-<a href="/" data-nav style="margin-right: auto; min-height: 44px; display: flex; align-items: center; gap: 10px; color: #1E1B22; font-size: 16px; font-weight: 500; letter-spacing: -0.01em; text-decoration: none"><img src="/logo.svg" alt="" width="20" height="20">house money</a>
+<a href="/" data-nav style="margin-right: auto; min-height: 44px; display: flex; align-items: center; gap: 10px; color: #1E1B22; font-size: 16px; font-weight: 500; letter-spacing: -0.01em; text-decoration: none">${mark()}house money</a>
 ${nav}${right}${out}</header>`;
 }
 

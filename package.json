@@ -15,6 +15,7 @@
   "type": "module",
   "devDependencies": {
     "openapps": "^0.0.180",
+    "playwright": "^1.65.2",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "esbuild": "^0.28.0",

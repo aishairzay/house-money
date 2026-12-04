@@ -4,7 +4,7 @@ import "./style.css";
 import landingHtml from "./landing.html?raw";
 
 import type { State, Position } from "./types";
-import { RANKS, FUNDED, RULES, GRAD, MONO, esc, rankAt, page, header } from "./ui";
+import { RANKS, FUNDED, RULES, GRAD, MONO, esc, rankAt, page, header, mark } from "./ui";
 import { signedOut, connectX, chooseAI, connectAI } from "./screens/setup";
 import { dashboard } from "./screens/dashboard";
 import { bots } from "./screens/bots";
@@ -312,7 +312,7 @@ document.addEventListener("submit", (e) => {
 
 function mountLanding() {
   clearInterval(heroTimer);
-  $("app").innerHTML = landingHtml;
+  $("app").innerHTML = landingHtml.replace("<!--mark-->", mark());
   $("h-steps").innerHTML = SHORT.map((_, k) => `<div style="position: relative; flex: 1 1 0; min-width: 0; height: ${hOf(k) * 100}%; box-sizing: border-box; border: 1px ${k >= 6 ? "solid rgba(30, 27, 34, 0.28)" : "dashed #B4ADA2"}; overflow: hidden"><div style="position: absolute; left: 0; right: 0; bottom: 0; height: 0%; background: ${k >= 6 ? GRAD : "#D2CBBF"}; transition: height 0.7s ${EASE}"></div></div>`).join("");
   $("h-labels").innerHTML = SHORT.map((x) => `<span style="flex: 1 1 0; min-width: 0; text-align: center; transition: color 0.4s">${x}</span>`).join("");
   $("h-mark").style.cssText = `position: absolute; transform: translateX(-50%); padding: 3px 7px; background: #1E1B22; color: #F3F0EA; white-space: nowrap; font-family: ${MONO}; font-size: 10px; transition: left 0.7s ${EASE}, bottom 0.7s cubic-bezier(0.34, 1.56, 0.64, 1)`;

@@ -46,5 +46,18 @@ td { padding: 14px 12px 14px 0; border-top: 1px solid var(--line); vertical-alig
 .bots button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 footer { margin: 96px 0 40px; padding-top: 18px; border-top: 1px solid var(--line); }
 
+/* The house mark builds itself: the paper dashes one by one, the solid side drawn up to the roof, then house money
+   rising inside it. --t is how far in it already is (negative), so a redraw carries on instead of starting over. */
+.nav-mark svg { display: block; width: 22px; height: 22px; overflow: visible; }
+.hb .d { transform-box: fill-box; transform-origin: center; animation: hb-pop 0.18s cubic-bezier(0.3, 1.6, 0.5, 1) both; animation-delay: calc(0.1s + var(--i) * 32ms + var(--t, 0ms)); }
+.hb .p { animation: hb-in 0.35s ease both; animation-delay: calc(0.6s + var(--t, 0ms)); }
+.hb .o { stroke-dasharray: 1; animation: hb-draw 0.55s cubic-bezier(0.65, 0, 0.35, 1) both; animation-delay: calc(0.7s + var(--t, 0ms)); }
+.hb .m { transform-box: fill-box; transform-origin: 50% 100%; animation: hb-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(1.05s + var(--t, 0ms)); }
+@keyframes hb-pop { from { opacity: 0; transform: scale(0.3); } }
+@keyframes hb-in { from { opacity: 0; } }
+@keyframes hb-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes hb-rise { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) { .hb * { animation: none !important; } }
+
 /* The landing ladder card on a phone: the note under the amount would sit on the bars. */
 @media (max-width: 560px) { #h-note { display: none; } }
