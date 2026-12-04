@@ -2,7 +2,7 @@
 // Every write goes through the app's rules: the size limit and the stop are in policy.json, not here.
 import { SETTINGS, RANKS, rankAt, fundedName, tierName, now, rows, usd } from "./lib";
 import { chainGet, chainQuery, desk, engineAddress, engineState, perpsValue, phoenixSignup, send } from "./chain";
-import { COINS, USDC, coin, isPredId, jupQuote, listed, marketsBoard, marks, mintOf, perpBook, perpMarkets, predMarket, walk } from "./venues";
+import { COINS, USDC, coin, isPredId, jupQuote, listed, marketsBoard, marks, mintOf, perpBook, perpMarkets, perpCoins, predMarket, walk } from "./venues";
 
 const CORS = {
   "access-control-allow-origin": "*",
@@ -78,7 +78,9 @@ async function ensureAccount(ctx: any, bot: any) {
 const openPositions = async (ctx: any, botId: string) => rows(await ctx.bounded.get(`accounts/${botId}/positions`)).filter((p) => p.open);
 const posId = (p: any) => String(p._id || p.pathId || "").split("/").pop() as string;
 
-const keyOf = (p: any) => (p.kind === "perp" ? "p:" + p.asset : p.kind === "pred" ? `m:${p.ref}:${p.side}` : "s:" + p.ref);
+// The price a position is valued at. A perp keeps the price it opened with: CoinGecko's on paper, Phoenix's mark on house
+// money (and on paper perps opened before paper moved to CoinGecko).
+const keyOf = (p: any) => (p.kind === "perp" ? p.priceKey || "p:" + p.asset : p.kind === "pred" ? `m:${p.ref}:${p.side}` : "s:" + p.ref);
 
 // The public record of a closed trade. Open positions are private, so this is what a bot's profile shows.
 const tradeWrite = (botId: string, id: string, p: any, usdMicro: number, exit: number, pnlMicro: number, by: string, sessionNo: number, t: number) => ({
@@ -416,8 +418,9 @@ function stopWrites(botId: string, acct: any, marked: any[], equity: number, t: 
 const isDown = (equity: number, acct: any) => equity * 100 <= acct.startMicro * (100 - SETTINGS.stopPct);
 
 // What an order asks for, checked before anything happens: the action, its size, and what is traded (a Phoenix market
-// for a perp, a prediction market by its id, or a coin address for a swap). `key` names its price, as keyOf does.
-async function target(ctx: any, q: URLSearchParams) {
+// for a perp, a prediction market by its id, or a coin address for a swap). `key` names its price, as keyOf does: a
+// paper perp follows CoinGecko, so one without a CoinGecko price can only be closed on paper.
+async function target(ctx: any, q: URLSearchParams, funded: boolean) {
   const action = (q.get("action") || "").toLowerCase();
   const assetIn = (q.get("asset") || "").trim();
   const nonce = q.get("nonce") || "";
@@ -433,9 +436,11 @@ async function target(ctx: any, q: URLSearchParams) {
   const yesNo: "yes" | "no" = (q.get("side") || "yes").toLowerCase() === "no" ? "no" : "yes";
   const mint = isPerp || isPred ? null : mintOf(assetIn);
   if (isPerp && !market) return fail(`phoenix has no perp called "${assetIn}". see the markets route for the list.`);
+  const follows = market && !funded ? (await perpCoins(ctx))[market.symbol] : null;
+  if (market && !funded && opens && !follows) return fail(`${market.symbol} has no coingecko price, so it trades on house money only. the perps paper can trade are on the markets route.`);
   if (!isPerp && !isPred && !mint) return fail(`unknown coin "${assetIn}". use ${Object.keys(COINS).join(", ")}, or a coin's solana address from ${PUBLIC}/coins.`);
   const ref = (market?.market || (isPred ? assetIn : mint)) as string;
-  const key = market ? "p:" + market.symbol : isPred ? `m:${ref}:${yesNo}` : "s:" + ref;
+  const key = market ? (follows ? "g:" : "p:") + market.symbol : isPred ? `m:${ref}:${yesNo}` : "s:" + ref;
   return { action, assetIn, nonce, usdIn, isPerp, opens, market, isPred, yesNo, mint, ref, key };
 }
 
@@ -447,7 +452,7 @@ const at = (p: number) => Number(p.toPrecision(6));
 const swapCostPct = (usd: number, poolUsd: number) => SETTINGS.paperSwapCostPct + (SETTINGS.paperPoolMovePct * 100 * usd) / Math.max(poolUsd, 1);
 
 async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): Promise<Out> {
-  const tg = await target(ctx, q);
+  const tg = await target(ctx, q, isFunded(await ctx.bounded.get(`accounts/${bot.botId}`)));
   if ("error" in tg) return { ok: false, status: "error", text: tg.error };
   const { action, assetIn, nonce, usdIn, isPerp, opens, market, isPred, yesNo, ref } = tg;
   const by = q.get("by") === "you" ? "you" : "ai";
@@ -473,7 +478,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
 
   if (market) {
     // A perp fills in whole lots and pays Phoenix's fee. On house money it walks Phoenix's live order book. On paper it fills
-    // at Phoenix's mark, made worse by a guessed slip.
+    // at CoinGecko's price, made worse by a guessed slip.
     const lots = (x: number) => Math.round(x / market.lot);
     let qty = 0, side: "buy" | "sell";
     if (action === "close") {
@@ -486,7 +491,8 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
       side = action === "long" ? "buy" : "sell";
     }
     const levels = isFunded(acct) ? (await perpBook(market.symbol))[side === "buy" ? "asks" : "bids"] : null;
-    const top = levels ? levels[0]?.[0] || 0 : (await marks(ctx, ["p:" + market.symbol]))["p:" + market.symbol] || 0;
+    const priceKey = cur ? keyOf(cur) : tg.key;
+    const top = levels ? levels[0]?.[0] || 0 : (await marks(ctx, [priceKey]))[priceKey] || 0;
     if (action !== "close") qty = top > 0 ? Math.floor(usdIn / top / market.lot) * market.lot : 0;
     if (!(qty > 0)) return refuse(`that is under the smallest ${name} order on phoenix (${Number(market.lot.toPrecision(6))} ${name}).`);
     const filled = levels ? walk(levels, qty) : top * (1 + ((side === "buy" ? 1 : -1) * perpSlipPct(qty * top)) / 100);
@@ -504,7 +510,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
       say = `closed ${name} perp ${usd(sizeMicro)} at ${at(price)}`;
     } else {
       const total = (cur?.qty || 0) + qty;
-      next = { asset: name, kind: "perp", side: action, ref, mark: price, qty: total, lots: lots(total), entry: ((cur?.qty || 0) * (cur?.entry || 0) + qty * price) / total, open: true };
+      next = { asset: name, kind: "perp", side: action, ref, priceKey, mark: price, qty: total, lots: lots(total), entry: ((cur?.qty || 0) * (cur?.entry || 0) + qty * price) / total, open: true };
       say = `${action} ${name} perp ${usd(sizeMicro)} at ${at(price)}`;
     }
   } else if (isPred && action === "buy") {
@@ -636,7 +642,7 @@ const watched = (key: string) => (key.startsWith("p:") ? "phoenix's mark" : key.
 async function waitOrder(ctx: any, bot: any, q: URLSearchParams, base: string): Promise<Out> {
   const above = Number(q.get("above") || 0), below = Number(q.get("below") || 0);
   if ((above > 0) === (below > 0)) return { ok: false, status: "error", text: "use one of above=<price> or below=<price>." };
-  const tg = await target(ctx, q);
+  const tg = await target(ctx, q, isFunded(await ctx.bounded.get(`accounts/${bot.botId}`)));
   if ("error" in tg) return { ok: false, status: "error", text: tg.error };
   const name = tg.market ? tg.market.symbol : tg.assetIn;
   const now_ = (await marks(ctx, [tg.key]))[tg.key];
@@ -785,7 +791,7 @@ function instructions(base: string, v: any) {
     "to trade: what to trade, how big, and how much risk. if they already told you, do that.",
     "",
     isFunded(a) ? "THIS IS HOUSE MONEY. every order is a real trade on solana with real money."
-      : "this is paper trading at real prices: perps at phoenix's mark, coins at coingecko's price. each fill pays\nwhat the real trade would, estimated: fees, and a price move that grows with the order's size.",
+      : "this is paper trading at real prices: coingecko's, for perps and coins. each fill pays what the real\ntrade would, estimated: fees, and a price move that grows with the order's size.",
     "",
     "right now",
     accountText(v, base),
@@ -818,7 +824,7 @@ function instructions(base: string, v: any) {
     "the rules. the account refuses an order that breaks one. it does not ask.",
     `  - at most ${SETTINGS.maxAtWorkX} times the account at work.`,
     `  - at ${SETTINGS.stopPct}% down everything is closed. on paper that loses the session. on house money it closes the account for good.`,
-    `  - perps: any phoenix market, by symbol. an order that would move its own fill more than ${SETTINGS.maxPerpSlipPct}% is too big for the book.`,
+    `  - perps: on paper, the phoenix markets coingecko prices (crypto). house money trades every phoenix market. an order that would move its own fill more than ${SETTINGS.maxPerpSlipPct}% is too big for the book.`,
     `  - coins: only coins on the list can be bought: ${PUBLIC}/coins. steady is coingecko's top ${SETTINGS.standardTop}`,
     `    that live on solana. hardcore adds its top ${SETTINGS.hardcoreMemes} solana memes. ranked bots buy steady coins only, unless`,
     `    they hold a hardcore seat. there, one hardcore coin is at most ${SETTINGS.wideCoinPct}% of the account. a coin also needs`,
@@ -1032,23 +1038,26 @@ export default async function api(req: Request, ctx: any) {
       const b = await marketsBoard(ctx);
       if (wantsJson) return json({ ...b, names: COINS });
       return text([
-        "perps on phoenix (action=long, short, close):", b.perps.map((m: any) => `${m.symbol} ${m.price}`).join(", "), "",
+        "perps on phoenix (action=long, short, close):", b.perps.filter((m: any) => m.paper).map((m: any) => `${m.symbol} ${m.price}`).join(", "), "",
+        "perps on house money only (no coingecko price, so not on paper):", b.perps.filter((m: any) => !m.paper).map((m: any) => m.symbol).join(", "), "",
         "coins on solana (action=buy, sell), by address. only these can be bought (data by coingecko):",
         ...b.coins.map((c: any) => `  ${c.tier.padEnd(8)} ${c.symbol} ${c.address} $${c.price} (${c.changePct.toFixed(1)}% today)`), "",
         "prediction markets: coming soon, on world.xyz.",
       ].join("\n"));
     }
     if (route === "price") {
-      // A perp symbol gives Phoenix's mark price. A coin name or address gives CoinGecko's price.
+      // A perp symbol gives the price its orders fill from: CoinGecko's on paper, Phoenix's mark on house money. A coin
+      // name or address gives CoinGecko's price.
       const assets = (url.searchParams.get("assets") || "SOL,BTC,ETH").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 25);
-      const perps = await perpMarkets(ctx);
+      const funded = isFunded(await ctx.bounded.get(`accounts/${bot.botId}`));
+      const [perps, follows] = await Promise.all([perpMarkets(ctx), funded ? {} : perpCoins(ctx)]);
       const keys = assets.map((a) => {
         const m = perps.find((x) => x.symbol.toLowerCase() === a.toLowerCase());
-        return m ? "p:" + m.symbol : mintOf(a) ? "s:" + mintOf(a) : "";
+        return m ? (funded ? "p:" + m.symbol : m.symbol in follows ? "g:" + m.symbol : "") : mintOf(a) ? "s:" + mintOf(a) : "";
       });
       const px = await marks(ctx, keys.filter(Boolean));
       const out = Object.fromEntries(assets.map((a, i) => [a, px[keys[i]] ?? null]));
-      return wantsJson ? json({ prices: out, source: "phoenix, coingecko" }) : text(assets.map((a) => `${a}: ${out[a] ?? "unknown"}`).join("\n") + "\n(perps: phoenix mark price. coins: data by coingecko)");
+      return wantsJson ? json({ prices: out, source: funded ? "phoenix, coingecko" : "coingecko" }) : text(assets.map((a) => `${a}: ${out[a] ?? "unknown"}`).join("\n") + `\n(${funded ? "perps: phoenix mark price. " : ""}data by coingecko)`);
     }
     if (route === "order") {
       const q = new URLSearchParams(url.searchParams);

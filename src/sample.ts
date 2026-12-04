@@ -35,7 +35,7 @@ export function sample(name: string): Partial<State> {
       { id: "333", name: "slow hand", xHandle: "third", rank: 0, startMicro: 1000 * M, won: 1, lost: 6, seasonPnlMicro: -140 * M },
     ],
     markets: {
-      perps: Array.from({ length: 45 }, (_, i) => ({ symbol: ["SOL", "BTC", "ETH", "WIF", "BONK"][i % 5] + (i > 4 ? i : ""), price: 174.9 / (i + 1), changePct: (i % 7) - 3, volumeUsd: 9e7 / (i + 1) })),
+      perps: Array.from({ length: 45 }, (_, i) => ({ symbol: ["SOL", "BTC", "ETH", "WIF", "BONK"][i % 5] + (i > 4 ? i : ""), price: 174.9 / (i + 1), changePct: (i % 7) - 3, volumeUsd: 9e7 / (i + 1), paper: i % 9 !== 8 })),
       coins: [{ symbol: "jup", name: "jupiter", address: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", price: 0.23, changePct: 4.2, marketCapUsd: 7.1e8, tier: "steady" }, { symbol: "wif", name: "dogwifhat", address: "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm", price: 0.412, changePct: -6.1, marketCapUsd: 4.1e8, tier: "hardcore" }],
       names: { sol: "So11111111111111111111111111111111111111112" },
     },

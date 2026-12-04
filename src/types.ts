@@ -26,7 +26,7 @@ export type Trade = { ts: number; kind: "perp" | "spot" | "pred"; asset: string;
 export type Bot = { id: string; name: string; xId: string; createdAt?: number; signer?: string };  // signer: the bot holds its own key (its solana address). it signs its requests, so there is no link
 export type BoardRow = { id: string; name: string; xHandle: string; rank: number; startMicro: number; won: number; lost: number; seasonPnlMicro: number };
 export type Markets = {
-  perps: { symbol: string; price: number; changePct: number; volumeUsd: number }[];
+  perps: { symbol: string; price: number; changePct: number; volumeUsd: number; paper: boolean }[];
   coins: { symbol: string; name: string; address: string; price: number; changePct: number; marketCapUsd: number; tier: "steady" | "hardcore" }[];
   names: Record<string, string>;      // short coin names the order ticket accepts, name -> address
 };

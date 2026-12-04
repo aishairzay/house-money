@@ -163,9 +163,11 @@ The backend may only call CoinGecko today. Steps 1 and 4 add `perp-api.phoenix.t
   are mine, checked against live books and quotes on 2026-12-04, and lean costlier than the real fill so paper is never
   easier than house money.
 - House money still fills for real: Phoenix's book and Jupiter's quote.
-- Amit asked for CoinGecko only. Coins are. Perps keep Phoenix's mark price: it is one free call shared by every
-  account (cached ten seconds), CoinGecko is the paid one, and CoinGecko has no price for Phoenix's stock, gold and
-  currency perps. Moving perps to CoinGecko too is a small change if he still wants it.
+- Amit then confirmed CoinGecko for paper perps too. A perp follows the CoinGecko coin of its symbol (top 500 by market
+  cap, kBONK = 1,000 BONK), kept only if CoinGecko's price is within 2% of Phoenix's when the daily list is made: about
+  60 crypto perps today. Stocks, metals and currencies have no match (tokenized stocks run 1 to 4% off the share), so
+  paper cannot open them; house money still trades every Phoenix market. A position keeps the price it opened with.
+  Phoenix is still read for lot sizes and fees (every ten minutes) and once a day for the match.
 
 ## Decision 14: predictions on world.xyz, coming soon (Amit, 2026-12-04)
 

@@ -1,6 +1,7 @@
-// The real venues a paper trade is priced from. Plain HTTPS reads, nothing is signed or sent to a chain.
-//   perps: Phoenix order book and mark price
-//   coins: a Jupiter quote for the exact size, CoinGecko for what the coin is, its pool size and its value between trades
+// The venues trades are priced from. Plain HTTPS reads, nothing is signed or sent to a chain.
+//   house money: Phoenix's order book and mark price for perps, a Jupiter quote for coins
+//   paper: CoinGecko's prices, for perps and coins
+//   CoinGecko also says what a coin is, its pool size, and which coins can be bought
 import { SETTINGS, now } from "./lib";
 
 const PHX = "https://perp-api.phoenix.trade/v1";
@@ -126,17 +127,44 @@ export async function predMarket(id: string): Promise<Pred | null> {
 }
 export const isPredId = (asset: string) => /^[A-Z]{2,12}-[A-Za-z0-9-]{1,40}$/.test(asset);
 
+// The CoinGecko coin each Phoenix perp follows on paper: [id, how many coins one unit of the perp is] (kBONK is 1,000
+// BONK). Crypto only, matched by symbol among CoinGecko's top 500, and kept only if CoinGecko's price is within
+// paperPerpGapPct of Phoenix's when the list is made, which also keeps out a coin that merely shares a symbol. Stocks,
+// metals and currencies have no match (tokenized stocks drift too far from the share), so they trade on house money
+// only. Kept for a day.
+export async function perpCoins(ctx: any): Promise<Record<string, [string, number]>> {
+  const doc = await ctx.bounded.get("prices/perpcoins");
+  if (doc?.json && now() - doc.ts < 86400) return JSON.parse(doc.json);
+  const cg = { "x-cg-pro-api-key": ctx.env.COINGECKO_API_KEY };
+  const [stats, p1, p2] = await Promise.all([
+    getJson(`${PHX}/markets/stats/latest`),
+    getJson(`${CGAPI}/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=1`, cg),
+    getJson(`${CGAPI}/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=250&page=2`, cg),
+  ]);
+  const bySymbol: Record<string, any> = {};
+  for (const c of [...p1, ...p2]) bySymbol[String(c.symbol).toUpperCase()] ??= c; // the biggest coin with a symbol wins
+  const map: Record<string, [string, number]> = {};
+  for (const m of stats?.markets || []) {
+    const per = /^k[A-Z]/.test(m.symbol) ? 1000 : 1;
+    const c = bySymbol[(per > 1 ? m.symbol.slice(1) : m.symbol).toUpperCase()];
+    if (c?.current_price > 0 && m.mark_price > 0 && Math.abs((c.current_price * per) / m.mark_price - 1) * 100 <= SETTINGS.paperPerpGapPct) map[m.symbol] = [c.id, per];
+  }
+  await ctx.bounded.set("prices/perpcoins", { json: JSON.stringify(map), ts: now(), source: "phoenix + coingecko" });
+  return map;
+}
+
 // ---------- the markets screen: what there is to trade, refreshed every five minutes ----------
 export async function marketsBoard(ctx: any) {
   const doc = await ctx.bounded.get("prices/markets");
   if (doc?.json && now() - doc.ts < 300) return JSON.parse(doc.json);
-  const [stats, coins] = await Promise.all([
+  const [stats, coins, paper] = await Promise.all([
     getJson(`${PHX}/markets/stats/latest`).catch(() => null),
     listed(ctx).catch(() => [] as Listed[]),
+    perpCoins(ctx).catch(() => ({} as Record<string, [string, number]>)),
   ]);
   const board = {
     perps: (stats?.markets || [])
-      .map((m: any) => ({ symbol: m.symbol, price: m.mark_price, changePct: m.prev_day_mark_price > 0 ? (m.mark_price / m.prev_day_mark_price - 1) * 100 : 0, volumeUsd: m.day_volume_usd || 0 }))
+      .map((m: any) => ({ symbol: m.symbol, price: m.mark_price, changePct: m.prev_day_mark_price > 0 ? (m.mark_price / m.prev_day_mark_price - 1) * 100 : 0, volumeUsd: m.day_volume_usd || 0, paper: m.symbol in paper }))
       .sort((a: any, b: any) => b.volumeUsd - a.volumeUsd),
     coins,
   };
@@ -145,7 +173,8 @@ export async function marketsBoard(ctx: any) {
 }
 
 // ---------- marks: what open positions are worth right now ----------
-// Keys are "p:<SYMBOL>" for a perp, "s:<mint>" for a coin and "m:<market>:<yes|no>" for a prediction. Cached for a few seconds in one document.
+// Keys are "p:<SYMBOL>" for a perp at Phoenix's mark, "g:<SYMBOL>" for a perp at CoinGecko's price (paper), "s:<mint>"
+// for a coin and "m:<market>:<yes|no>" for a prediction. Cached for a few seconds in one document.
 export async function marks(ctx: any, keys: string[]): Promise<Record<string, number>> {
   const want = [...new Set(keys)];
   if (!want.length) return {};
@@ -158,11 +187,16 @@ export async function marks(ctx: any, keys: string[]): Promise<Record<string, nu
   const t = now();
   const mints = want.filter((k) => k.startsWith("s:")).map((k) => k.slice(2));
   const predIds = [...new Set(want.filter((k) => k.startsWith("m:")).map((k) => k.split(":")[1]))];
-  const [perps, coins, preds] = await Promise.all([
+  const followed = want.filter((k) => k.startsWith("g:")).map((k) => k.slice(2));
+  const follows = followed.length ? await perpCoins(ctx) : {};
+  const ids = [...new Set(followed.map((s) => follows[s]?.[0]).filter(Boolean))];
+  const [perps, coins, preds, simple] = await Promise.all([
     want.some((k) => k.startsWith("p:")) ? getJson(`${PHX}/markets/stats/latest`) : null,
     mints.length ? getJson(`${CG}/simple/networks/solana/token_price/${mints.join(",")}`, { "x-cg-pro-api-key": ctx.env.COINGECKO_API_KEY }) : null,
     Promise.all(predIds.map(predMarket)),
+    ids.length ? getJson(`${CGAPI}/simple/price?ids=${ids.join(",")}&vs_currencies=usd`, { "x-cg-pro-api-key": ctx.env.COINGECKO_API_KEY }) : null,
   ]);
+  for (const s of followed) { const [id, per] = follows[s] || ["", 0]; if (Number(simple?.[id]?.usd) > 0) map["g:" + s] = [Number(simple[id].usd) * per, t]; }
   // A prediction position is worth what it would sell for right now.
   for (const m of preds) if (m) { map[`m:${m.id}:yes`] = [m.sell.yes, t]; map[`m:${m.id}:no`] = [m.sell.no, t]; }
   for (const m of perps?.markets || []) if (m.mark_price > 0) map["p:" + m.symbol] = [m.mark_price, t];
