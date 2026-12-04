@@ -439,6 +439,11 @@ async function target(ctx: any, q: URLSearchParams) {
   return { action, assetIn, nonce, usdIn, isPerp, opens, market, isPred, yesNo, mint, ref, key };
 }
 
+// What a paper fill pays, a guess at the real trade. No order book or quote is read on paper: a perp fills at Phoenix's
+// mark, a swap at CoinGecko's price, each made worse by these. Both grow with size.
+const perpSlipPct = (usd: number) => SETTINGS.paperPerpSlipPct + (SETTINGS.paperPerpSlipPer100kPct * usd) / 100000;
+const swapCostPct = (usd: number, poolUsd: number) => SETTINGS.paperSwapCostPct + (SETTINGS.paperPoolMovePct * 100 * usd) / Math.max(poolUsd, 1);
+
 async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): Promise<Out> {
   const tg = await target(ctx, q);
   if ("error" in tg) return { ok: false, status: "error", text: tg.error };
@@ -465,7 +470,8 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
   };
 
   if (market) {
-    // A perp fills against Phoenix's live order book, in whole lots, and pays Phoenix's fee.
+    // A perp fills in whole lots and pays Phoenix's fee. On house money it walks Phoenix's live order book. On paper it fills
+    // at Phoenix's mark, made worse by a guessed slip.
     const lots = (x: number) => Math.round(x / market.lot);
     let qty = 0, side: "buy" | "sell";
     if (action === "close") {
@@ -477,13 +483,13 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
       if (cur && cur.side !== action) return refuse(`you have a ${cur.side} on ${name}. close it first.`);
       side = action === "long" ? "buy" : "sell";
     }
-    const book = await perpBook(market.symbol);
-    const levels = side === "buy" ? book.asks : book.bids;
-    if (action !== "close") qty = levels?.[0]?.[0] > 0 ? Math.floor(usdIn / levels[0][0] / market.lot) * market.lot : 0;
+    const levels = isFunded(acct) ? (await perpBook(market.symbol))[side === "buy" ? "asks" : "bids"] : null;
+    const top = levels ? levels[0]?.[0] || 0 : (await marks(ctx, ["p:" + market.symbol]))["p:" + market.symbol] || 0;
+    if (action !== "close") qty = top > 0 ? Math.floor(usdIn / top / market.lot) * market.lot : 0;
     if (!(qty > 0)) return refuse(`that is under the smallest ${name} order on phoenix (${Number(market.lot.toPrecision(6))} ${name}).`);
-    const filled = walk(levels, qty);
+    const filled = levels ? walk(levels, qty) : top * (1 + ((side === "buy" ? 1 : -1) * perpSlipPct(qty * top)) / 100);
     if (!filled) return refuse(`phoenix's ${name} book cannot fill that size right now.`);
-    if (action !== "close" && Math.abs(filled / levels[0][0] - 1) * 100 > SETTINGS.maxPerpSlipPct) return refuse(`that is too big for phoenix's ${name} book right now: it would move its own price more than ${SETTINGS.maxPerpSlipPct}%.`);
+    if (levels && action !== "close" && Math.abs(filled / top - 1) * 100 > SETTINGS.maxPerpSlipPct) return refuse(`that is too big for phoenix's ${name} book right now: it would move its own price more than ${SETTINGS.maxPerpSlipPct}%.`);
     price = filled;
     sizeMicro = Math.round(qty * price * 1e6);
     const fee = Math.round(sizeMicro * market.takerFee);
@@ -530,7 +536,8 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
       say = `sold ${yesNo} on "${pm.title}" for ${usd(sizeMicro)} at ${Math.round(price * 100)}c`;
     }
   } else if (action === "buy") {
-    // A swap fills at what Jupiter would really give for this exact amount.
+    // A swap fills at what Jupiter would really give for this exact amount on house money, and at CoinGecko's price less
+    // a guessed cost on paper.
     const c = await coin(ctx, ref);
     if (!c) return refuse("coingecko has no price for that coin.");
     // Only coins on CoinGecko's lists can be bought, so nobody can make a coin and pump or rug it through an account.
@@ -548,7 +555,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
     if (c.poolUsd < SETTINGS.minPoolUsd) return refuse(`${c.symbol} has ${usd(c.poolUsd * 1e6)} in its pools. a coin needs ${usd(SETTINGS.minPoolUsd * 1e6)} to be traded here.`);
     const cap = (c.poolUsd * SETTINGS.maxPoolSharePct) / 100;
     if ((cur?.qty || 0) * c.price + usdIn > cap) return refuse(`a ${c.symbol} position can be at most ${usd(cap * 1e6)} (${SETTINGS.maxPoolSharePct}% of its pools).`);
-    const out = await jupQuote(USDC, ref, sizeMicro);
+    const out = isFunded(acct) ? await jupQuote(USDC, ref, sizeMicro) : Math.floor((usdIn / (c.price * (1 + swapCostPct(usdIn, c.poolUsd) / 100))) * 10 ** c.decimals);
     if (!(out > 0)) return refuse("jupiter has no route for that swap right now.");
     const qty = out / 10 ** c.decimals;
     price = usdIn / qty;
@@ -562,7 +569,12 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
     const frac = usdIn > 0 ? Math.min(1, usdIn / cur.mark / cur.qty) : 1;
     const qty = cur.qty * frac;
     const raw = Math.floor(qty * 10 ** cur.dec);
-    sizeMicro = await jupQuote(ref, USDC, raw);
+    if (isFunded(acct)) sizeMicro = await jupQuote(ref, USDC, raw);
+    else {
+      const c = await coin(ctx, ref);
+      if (!c) return refuse("coingecko has no price for that coin.");
+      sizeMicro = Math.floor(qty * c.price * (1 - swapCostPct(qty * c.price, c.poolUsd) / 100) * 1e6);
+    }
     if (!(sizeMicro > 0)) return refuse("jupiter has no route for that swap right now.");
     price = sizeMicro / 1e6 / qty;
     pnlMicro = Math.round(sizeMicro - qty * cur.entry * 1e6);
@@ -766,7 +778,7 @@ function instructions(base: string, v: any) {
     "to trade: what to trade, how big, and how much risk. if they already told you, do that.",
     "",
     isFunded(a) ? "THIS IS HOUSE MONEY. every order is a real trade on solana with real money."
-      : "this is paper trading at real prices. an order fills the way the real trade would:\nperps from phoenix's order book, coins from a jupiter quote.",
+      : "this is paper trading at real prices: perps at phoenix's mark, coins at coingecko's price. each fill pays\nwhat the real trade would, estimated: fees, and a price move that grows with the order's size.",
     "",
     "right now",
     accountText(v, base),

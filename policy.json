@@ -12,7 +12,7 @@
       {
         "id": "venues",
         "title": "Venues, prices and the chain",
-        "description": "Paper trades fill from Phoenix's order book and Jupiter quotes. CoinGecko supplies coin data and values. The check calls this app's own public API. The engine wallet reaches the platform to sign chain writes, and Solana and Phoenix for a new account's Phoenix sign-up.",
+        "description": "House money trades fill from Phoenix's order book and Jupiter quotes. Paper trades fill at Phoenix's mark and CoinGecko's prices with estimated costs. CoinGecko supplies coin data, lists and values. The check calls this app's own public API. The engine wallet reaches the platform to sign chain writes, and Solana and Phoenix for a new account's Phoenix sign-up.",
         "allow": [
           "pro-api.coingecko.com",
           "perp-api.phoenix.trade",

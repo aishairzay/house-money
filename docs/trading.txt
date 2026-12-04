@@ -67,14 +67,20 @@ a waiting order (below) is held by us until its price, then sent the same way.
 
 HOW ORDERS FILL
 
+  on house money every order is the real trade on solana:
   perps         walk phoenix's live order book for the exact size, in whole lots, and pay
                 phoenix's taker fee. an order smaller than one lot, or one that would move its
                 own price more than {maxPerpSlipPct}%, is refused.
-  coins         a jupiter quote for the exact amount. positions are valued at coingecko's price.
+  coins         a jupiter quote for the exact amount.
+
+  on paper, a fill is an estimate of what the real order would get, from prices alone:
+  perps         phoenix's mark price, in whole lots, worse by {paperPerpSlipPct}% plus {paperPerpSlipPer100kPct}% for each
+                $100,000 of size, and phoenix's taker fee.
+  coins         coingecko's price, worse by {paperSwapCostPct}% plus {paperPoolMovePct}% for each 1% of the coin's pools
+                the order takes.
   predictions   the live yes or no price. one share pays $1 if it comes true.
 
-  on paper, a fill is a record of what the real order would get. on house money it is the
-  real order on solana.
+  positions are valued at phoenix's mark for perps and coingecko's price for coins.
 
 
 WAITING ORDERS: STOP-LOSS, TAKE-PROFIT, LIMIT

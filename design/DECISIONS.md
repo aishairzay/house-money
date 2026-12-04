@@ -155,6 +155,18 @@ The backend may only call CoinGecko today. Steps 1 and 4 add `perp-api.phoenix.t
   50th has about $3M of market cap today). For fun buys from both lists. Selling is always allowed.
 - The other limits stay: $100,000 in pools, at most 2% of them, and one hardcore coin at most 10% of a seat.
 
+## Decision 13: paper fills from prices, with estimated costs (Amit, 2026-12-04)
+
+- Paper orders (every free rank, for fun, and every challenge) no longer read an order book or a quote. A perp fills at
+  Phoenix's mark price, worse by 0.05% plus 0.4% for each $100,000 of size, and pays Phoenix's fee. A coin fills at
+  CoinGecko's price, worse by 0.3% plus 0.5% for each 1% of its pools the order takes. Amit asked for a guess; these
+  are mine, checked against live books and quotes on 2026-12-04, and lean costlier than the real fill so paper is never
+  easier than house money.
+- House money still fills for real: Phoenix's book and Jupiter's quote.
+- Amit asked for CoinGecko only. Coins are. Perps keep Phoenix's mark price: it is one free call shared by every
+  account (cached ten seconds), CoinGecko is the paid one, and CoinGecko has no price for Phoenix's stock, gold and
+  currency perps. Moving perps to CoinGecko too is a small change if he still wants it.
+
 ## Not in these steps
 
 The AI funding review, payouts, bots we run, your own account.
