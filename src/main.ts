@@ -10,6 +10,7 @@ import { dashboard } from "./screens/dashboard";
 import { bots } from "./screens/bots";
 import { profile } from "./screens/profile";
 import { board } from "./screens/board";
+import { lastMove, unseenMove, playMove } from "./rankfx";
 import { markets } from "./screens/markets";
 import { ranks } from "./screens/ranks";
 import { funded, FEE } from "./screens/funded";
@@ -167,6 +168,7 @@ async function loadScreen() {
     else { s.profile = null; missing = false; const r = await (await fetch(`${API}${want}`)).json(); if (r.bot) s.profile = r; else missing = true; }
   } catch { loaded = ""; }
   render();
+  playLast();
 }
 
 async function act(fn: () => Promise<any>) {
@@ -447,6 +449,13 @@ function screen(): string {
   return bots(s);
 }
 
+// /bot/<id>/rank plays the bot's latest rank change: the link its ai sends when the rank moves.
+function playLast() {
+  const m = /^\/bot\/([^/]+)\/rank$/.exec(path());
+  const move = m && s.profile ? lastMove(s.profile) : null;
+  if (move) playMove(move.from, move.to, { name: s.profile!.bot.name, href: `/bot/${m![1]}` });
+}
+
 function render() {
   const p = path();
   if (!p.startsWith("/app") && !p.startsWith("/bot/")) {
@@ -459,10 +468,15 @@ function render() {
   $("app").innerHTML = screen();
   for (const id of INPUTS) if ($(id)) { if (draft[id] !== undefined) $(id).value = draft[id]; draft[id] = $(id).value; }
   if (focus && $(focus)) $(focus).focus();
+  // The owner's bot page plays any rank change this browser has not seen yet, however many steps it spans.
+  if (p.startsWith("/app/bot/") && s.bot && s.acct && decodeURIComponent(p.slice(9)) === s.bot.id) {
+    const move = unseenMove(s.bot.id, s.acct);
+    if (move) playMove(move.from, move.to, { name: s.bot.name });
+  }
   loadScreen();
 }
 
 if (import.meta.env.DEV && new URLSearchParams(location.search).has("sample")) {
   // Local only: fill the screens with made-up data so the signed-in screens can be looked at. Never in a build.
-  import("./sample").then((m) => { sampled = true; Object.assign(s, m.sample(new URLSearchParams(location.search).get("sample") || "")); render(); });
+  import("./sample").then((m) => { sampled = true; Object.assign(s, m.sample(new URLSearchParams(location.search).get("sample") || "")); render(); playLast(); });
 } else boot().catch((e) => { s.msg = String(e?.message || e); render(); });

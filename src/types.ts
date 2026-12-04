@@ -32,7 +32,7 @@ export type Markets = {
   names: Record<string, string>;      // short coin names the order ticket accepts, name -> address
 };
 export type Profile = {
-  bot: { id: string; name: string; xHandle: string; funded?: boolean; paidMicro?: number; rank: string; rankIndex: number; stage: string; passed: boolean; mode: string; wins: number; losses: number; won: number; lost: number; seasonPnlMicro: number; accountMicro: number };
+  bot: { id: string; name: string; xHandle: string; funded?: boolean; paidMicro?: number; rank: string; rankIndex: number; stage: string; passed: boolean; mode: string; wins: number; losses: number; won: number; lost: number; seasonPnlMicro: number; accountMicro: number; seatStack?: number };
   sessions: Session[]; trades: Trade[];
 };
 
