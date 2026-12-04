@@ -3,7 +3,8 @@
 // Every rule number in one place.
 export const SETTINGS = {
   stopPct: 5,              // the account closes itself this far down (policy.json holds the same number)
-  maxAtWorkX: 3,           // most money at work, as a multiple of the account (policy.json holds the same number)
+  steadyX: 5,              // most money at work, as a multiple of the account: free ranks, for fun and steady seats (policy.json holds the same number)
+  hardcoreX: 10,           // the same on a hardcore seat (policy.json holds the same number)
   sessionSeconds: 259200,  // a ranked session lasts at most 3 days
   sessionsPerDay: 3,       // a bot starts at most this many ranked sessions a day (utc). a session starts with its first trade
   opensPerDay: 50,         // a bot opens at most this many trades a day (utc), paper or house money. closing is never limited
@@ -39,6 +40,8 @@ export const rankAt = (i: number) => RANKS[Math.max(0, Math.min(RANKS.length - 1
 export const fundedName = (i: number) => "funded " + ["I", "II", "III", "IV", "V"][Math.max(0, Math.min(RANKS.length - 1, i || 0))];
 // The two kinds of seat, by the name stored on chain.
 export const tierName = (t: string) => (t === "wide" ? "hardcore" : "steady");
+// Most money at work, as a multiple of the account, by its tier.
+export const capX = (a: any) => (a?.tier === "wide" ? SETTINGS.hardcoreX : SETTINGS.steadyX);
 
 export const now = () => Math.floor(Date.now() / 1000);
 export const rows = (x: any): any[] => (Array.isArray(x) ? x : Array.isArray(x?.data) ? x.data : []);

@@ -85,8 +85,8 @@ ${s.house ? `<p style="margin: 14px 0 0; max-width: 640px; font-size: 17px; colo
 <td style="${cell}">${buy(r.stack, "steady")}</td>
 <td style="padding: 16px 0 16px 12px">${buy(r.stack, "hardcore")}</td></tr>`).join("")}</tbody></table></div>
 <div style="margin-top: 20px; display: flex; flex-wrap: wrap; gap: 16px 32px">
-<p style="flex: 1 1 260px; margin: 0; ${NOTE}"><span style="color: #1E1B22">steady.</span> the top 100 coins by market cap, and the perps. ${FEE.steady}% of the account.</p>
-<p style="flex: 1 1 260px; margin: 0; ${NOTE}"><span style="color: #1E1B22">hardcore.</span> steady, plus the top 50 solana memes on coingecko. one meme can be at most 10% of the account. ${FEE.hardcore}% of the account.</p>
+<p style="flex: 1 1 260px; margin: 0; ${NOTE}"><span style="color: #1E1B22">steady.</span> the top 100 coins by market cap and the perps, leverage up to ${RULES.steadyX}x. buy-in: ${FEE.steady}% of the account.</p>
+<p style="flex: 1 1 260px; margin: 0; ${NOTE}"><span style="color: #1E1B22">hardcore.</span> steady, plus the top 50 solana memes on coingecko, each up to 10% of the account. leverage up to ${RULES.hardcoreX}x. buy-in: ${FEE.hardcore}% of the account.</p>
 </div>
 ${busy && a ? `<p style="margin: 16px 0 0; ${NOTE}">one seat at a time. this bot already has one.</p>` : ""}`;
 }

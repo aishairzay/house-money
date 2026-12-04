@@ -319,8 +319,8 @@ function ladderRule(i: number) {
     ? `<div style="margin-top: 4px">first comes the challenge, on paper: make ${S.challengeWinPct}% before ${S.stopPct}% down. pass it to trade house money.</div>`
       + part("free") + `<div style="margin-top: 8px">${i === F ? `clear ${RANKS[F - 1].name}` : `make ${S.challengeWinPct}% on ${LADDER[i - 1].name}`}, and the challenge is yours.</div>`
       + part("or buy the challenge") + `<div style="margin-top: 8px">one try, on paper. it is not house money until you pass.</div>`
-      + tier("steady", FEE.steady, "the top 100 coins and the perps. no memes.")
-      + tier("hardcore", FEE.hardcore, `steady, plus the top 50 solana memes on coingecko, each up to 10% of the account.`)
+      + tier("steady", FEE.steady, `the top 100 coins and the perps, leverage up to ${RULES.steadyX}x. no memes.`)
+      + tier("hardcore", FEE.hardcore, `steady, plus the top 50 solana memes on coingecko, each up to 10% of the account. leverage up to ${RULES.hardcoreX}x.`)
       + part("once funded") + row("stop", `closes at ${S.stopPct}% down`) + row("your share", "80% of the profit")
     : row("session", `up to ${S.days} days`) + row("won at", `+${S.winPct}%`) + row("lost at", `-${S.stopPct}%`) + row("up a rank", `${S.wins} wins first`)
       + row("down a rank", i ? `${S.losses} losses first` : "the floor") + row("coins", "steady: top 100") + (i === F - 1 ? row("next", `the ${LADDER[F].name} challenge`) : "");

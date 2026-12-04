@@ -1,5 +1,5 @@
 import type { State } from "../types";
-import { page, header, price, pct, esc, upDown, MONO } from "../ui";
+import { page, header, price, pct, esc, upDown, RULES, MONO } from "../ui";
 
 // $1.2m, $84.2k, $930
 const compact = (v: number) => {
@@ -69,7 +69,7 @@ ${table(["coin", "price", "today", "market cap"], coins)}
 </section>
 
 <section aria-label="Perps on phoenix" style="margin-top: 96px">
-${head("02", "/phoenix.png", "perps on phoenix", "long or short, up to 3x the account.")}
+${head("02", "/phoenix.png", "perps on phoenix", `long or short, up to ${RULES.steadyX}x leverage, ${RULES.hardcoreX}x on hardcore.`)}
 ${table(["market", "price", "today", "volume, today"], perps)}
 ${rest > 0 ? `<p style="margin: 16px 0 0; font-family: ${MONO}; font-size: 12px; color: #67636B">and ${rest} more on phoenix.</p>` : ""}
 </section>

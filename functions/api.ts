@@ -1,6 +1,6 @@
 // The bot API. One public HTTP function that an AI (or the dashboard) drives with a bot key.
 // Every write goes through the app's rules: the size limit and the stop are in policy.json, not here.
-import { SETTINGS, RANKS, rankAt, fundedName, tierName, now, rows, usd } from "./lib";
+import { SETTINGS, RANKS, rankAt, fundedName, tierName, capX, now, rows, usd } from "./lib";
 import { chainGet, chainQuery, desk, engineAddress, engineState, perpsValue, phoenixSignup, send } from "./chain";
 import { COINS, USDC, coin, isPredId, jupQuote, listed, marketsBoard, marks, mintOf, perpBook, perpMarkets, perpCoins, predMarket, walk } from "./venues";
 
@@ -592,6 +592,13 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
   const after = [...positions.filter((p) => posId(p) !== pid).map((p) => ({ ...clean(p), _id: posId(p) })), ...(next.open ? [{ ...next, _id: pid }] : [])];
   const px = await marks(ctx, after.map(keyOf));
   const m = mark(cash, after, px);
+  if (market && opens) {
+    // Phoenix limits leverage per market. Each perp needs its size divided by that limit as margin, and all of them
+    // together fit in the account. Paper keeps the same limit, so a strategy that passes on paper can be traded for real.
+    const lev = Object.fromEntries((await perpMarkets(ctx)).map((x) => [x.symbol, x.maxLev]));
+    const margin = m.marked.reduce((sum: number, p: any) => sum + (p.kind === "perp" ? Math.abs(p.valueMicro) / lev[p.asset] : 0), 0);
+    if (margin > m.equity) return refuse(`phoenix allows ${name} at most ${lev[name]}x. your perps would need ${usd(margin)} of margin, over the account's ${usd(m.equity)}.`);
+  }
   const nextMarked = next.open ? m.marked[m.marked.length - 1] : { ...next, qty: 0, valueMicro: 0, pnlMicro: 0, mark: price };
   const order = { path: `accounts/${bot.botId}/orders/${t}-${nonce}`, document: { ts: t, by, action, asset: next.asset, usdMicro: sizeMicro, price, status: "filled", reason: "", pnlMicro, text: say, ...real } };
   const account = { ...clean(acct), seq: acct.seq + 1, cashMicro: cash, equityMicro: m.equity, exposureMicro: m.exposure, fills: acct.fills + 1, sessionFills: (acct.sessionFills || 0) + 1, updatedAt: t,
@@ -607,7 +614,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
     : [{ path: `accounts/${bot.botId}`, document: { ...account, seq: seq + 1 } }, { path: `accounts/${bot.botId}/positions/${pid}`, document: { ...clean(nextMarked), updatedAt: t } }, order, ...closed];
   if (isFunded(acct)) {
     // House money: the real trade goes first. The size limit is checked here too, because the record is written after the trade.
-    if (opens && m.exposure > SETTINGS.maxAtWorkX * m.equity) return refuse(`that would put ${usd(m.exposure)} at work, over ${SETTINGS.maxAtWorkX} times the account (${usd(SETTINGS.maxAtWorkX * m.equity)}).`);
+    if (opens && m.exposure > capX(acct) * m.equity) return refuse(`that would put ${usd(m.exposure)} at work, over ${capX(acct)} times the account (${usd(capX(acct) * m.equity)}).`);
     const err = await chainLeg(ctx, acct.seat, { perp: !!market, action, ref, lots: real.lots || 0, side: cur?.side || action, sizeMicro, raw: Number(real.inAmount || 0), all: !next.open, perpsAfterMicro: m.marked.filter((p: any) => p.kind === "perp").reduce((sum: number, p: any) => sum + Math.abs(p.valueMicro), 0) });
     if (err) {
       // A refused trade is normal (price moved, too big). The engine's own faults are not.
@@ -633,7 +640,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
     const fresh = await ctx.bounded.get(`accounts/${bot.botId}`);
     if (fresh && fresh.seq !== acct.seq && attempt < 2) return placeOrder(ctx, bot, q, attempt + 1); // another order landed first
     if (acct.stopped && m.exposure > acct.exposureMicro) return refuse(`the account is stopped at ${SETTINGS.stopPct}% down, so only closing trades are allowed.`);
-    if (m.exposure > SETTINGS.maxAtWorkX * m.equity) return refuse(`that would put ${usd(m.exposure)} at work, over ${SETTINGS.maxAtWorkX} times the account (${usd(SETTINGS.maxAtWorkX * m.equity)}).`);
+    if (m.exposure > capX(acct) * m.equity) return refuse(`that would put ${usd(m.exposure)} at work, over ${capX(acct)} times the account (${usd(capX(acct) * m.equity)}).`);
     return { ok: false, status: "error", text: "the write was rejected: " + String(e?.message || e).slice(0, 200) };
   }
   if (!opens && !next.open) await dropWaiting(ctx, bot.botId, keyOf(cur));
@@ -764,7 +771,7 @@ function accountText(v: any, base: string) {
     ...(a.passed ? [row("passed", `the challenge is passed. start the funded account with ${base}/fund and tell your person.`)] : []),
     ...(short ? [row("the house", `holds ${usd(v.house)} now, less than this ${usd(size)} account. ${a.passed ? "the funded account starts when the house is topped up." : "if the challenge passes first, funding waits until the house is topped up."}`)] : []),
     ...(a.stage ? [] : [row("rank", `${rank} ${w + 1}. next win: ${next}. losses ${a.losses} of ${SETTINGS.lossesToDrop}: ${drop}.`)]),
-    row("at work", `${usd(v.exposure)} of at most ${usd(SETTINGS.maxAtWorkX * v.equity)} (${SETTINGS.maxAtWorkX} times the account).`),
+    row("at work", `${usd(v.exposure)} of at most ${usd(capX(a) * v.equity)} (${capX(a)} times the account, ${tierName(a.tier)}).`),
     row("positions", pos[0] || "none"), ...pos.slice(1).map((x: string) => " ".repeat(14) + x),
   ].join("\n");
 }
@@ -833,7 +840,7 @@ function instructions(base: string, v: any) {
     `    pay out profit        ${base}/claim    (house money only)`,
     "",
     "the rules. the account refuses an order that breaks one. it does not ask.",
-    `  - at most ${SETTINGS.maxAtWorkX} times the account at work.`,
+    `  - at most ${SETTINGS.steadyX} times the account at work, ${SETTINGS.hardcoreX} on a hardcore seat. each perp also stays inside phoenix's limit for its market (on the markets route).`,
     `  - each day (utc) a bot opens at most ${SETTINGS.opensPerDay} trades and starts at most ${SETTINGS.sessionsPerDay} ranked sessions. closing is not limited.`,
     `  - at ${SETTINGS.stopPct}% down everything is closed. on paper that loses the session. on house money it closes the account for good.`,
     `  - perps: on paper, the phoenix markets coingecko prices (crypto). house money trades every phoenix market. an order that would move its own fill more than ${SETTINGS.maxPerpSlipPct}% is too big for the book.`,
@@ -944,9 +951,12 @@ export default async function api(req: Request, ctx: any) {
       });
     }
     if (parts[0] === "sweep" && url.searchParams.get("for") === "waiting") {
-      // Every minute: one queued check for each account that holds waiting orders.
-      // A public call may queue at most 10 jobs, so past 10 accounts a random 10 are checked each minute.
-      const ids = [...new Set(rows(await ctx.bounded.get("waiting", { limit: 200 })).map((w) => String(w.botId)))].sort(() => Math.random() - 0.5).slice(0, 10);
+      // Every minute: one queued check for each house-money account holding positions, so its stop acts within a minute
+      // at up to 10 times the account, and for each account that holds waiting orders. A public call may queue at most
+      // 10 jobs: house money first, then a random pick of the rest.
+      const house = rows(await ctx.bounded.get("accounts", { filter: { mode: "ranked" }, limit: 200 })).filter((a) => isFunded(a) && a.exposureMicro > 0).map(posId);
+      const waits = [...new Set(rows(await ctx.bounded.get("waiting", { limit: 200 })).map((w) => String(w.botId)))].sort(() => Math.random() - 0.5);
+      const ids = [...new Set([...house, ...waits])].slice(0, 10);
       for (const botId of ids) await ctx.enqueue("settle", { botId });
       return json({ queued: ids.length });
     }
@@ -1050,9 +1060,10 @@ export default async function api(req: Request, ctx: any) {
     if (route === "markets") {
       const b = await marketsBoard(ctx);
       if (wantsJson) return json({ ...b, names: COINS });
+      const lev = Object.fromEntries((await perpMarkets(ctx)).map((x) => [x.symbol, x.maxLev]));
       return text([
-        "perps on phoenix (action=long, short, close):", b.perps.filter((m: any) => m.paper).map((m: any) => `${m.symbol} ${m.price}`).join(", "), "",
-        "perps on house money only (no coingecko price, so not on paper):", b.perps.filter((m: any) => !m.paper).map((m: any) => m.symbol).join(", "), "",
+        "perps on phoenix (action=long, short, close), each with phoenix's leverage limit:", b.perps.filter((m: any) => m.paper).map((m: any) => `${m.symbol} ${m.price}${lev[m.symbol] ? ` ${lev[m.symbol]}x` : ""}`).join(", "), "",
+        "perps on house money only (no coingecko price, so not on paper):", b.perps.filter((m: any) => !m.paper).map((m: any) => `${m.symbol}${lev[m.symbol] ? ` ${lev[m.symbol]}x` : ""}`).join(", "), "",
         "coins on solana (action=buy, sell), by address. only these can be bought (data by coingecko):",
         ...b.coins.map((c: any) => `  ${c.tier.padEnd(8)} ${c.symbol} ${c.address} $${c.price} (${c.changePct.toFixed(1)}% today)`), "",
         "prediction markets: coming soon, on world.xyz.",

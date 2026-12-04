@@ -12,7 +12,7 @@ Each decision has: the question, my pick, the other option, and what was actuall
 | Sign in, connect one X for good, one outside bot per X, secret link | Built. The signed-in flow has never been run with a real X account. |
 | An AI trades through the link (plain web requests) | Built. |
 | Paper perps (Phoenix order book), paper swaps (Jupiter quotes), paper prediction markets (Jupiter prices) | Built. Proven in local runs against live venue data. No order has filled on the deployed app yet. |
-| Limits: 3 times the account, stop at 5% down, 20% in predictions | Built. |
+| Limits: 5 times the account (10 on hardcore) and Phoenix's limit per market, stop at 5% down, 20% in predictions | Built. |
 | Rank per bot, 3 day sessions, win 3 before lose 3, up and down | Built. |
 | Challenges on paper (+8% before 5% down): funded I earned on the ladder, or any funded rank by buying a seat | Built. A pass lets the seat be funded. |
 | Check of quiet ranked bots | Built. Every 15 minutes while it is just us (one line to change). |
@@ -114,7 +114,9 @@ Today anyone can read any bot's open positions and orders.
 - Buy-in prices are my numbers, not Amit's: standard 5% of the account, wide 10%. They equal one and two stops.
 - Each seat has its own account, which is its own Phoenix trader. On mainnet each one needs Phoenix's sign-up (about 0.03 SOL, paid by the engine wallet).
 - The record of a funded account is kept at quoted prices. Real fills differ a little. Payouts and returns go by the real USDC on chain, so the money is right even when the record is a little off.
-- Both tiers stay at 3 times the account. Higher leverage for wide waits for a price-triggered check.
+- Leverage (Amit, 2026-12-04): steady 5 times the account, hardcore 10, and every perp inside Phoenix's own limit for its market
+  (3x for some small coins, more for big ones), on paper too. The stop is the engine, not a rule: house money holding positions is checked every minute.
+  The loss past the stop is about the cap times the price move between checks, so a gap costs more at 10x than at 3x.
 
 **Open.**
 - Hosting: Amit wants the app on mainnet at this address. Two routes: bring it in as an OpenApp, or his own wallet as permanent owner. Not chosen.

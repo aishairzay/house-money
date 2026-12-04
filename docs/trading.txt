@@ -55,9 +55,12 @@ a waiting order (below) is held by us until its price, then sent the same way.
   predictions on world.xyz: coming soon.
 
   usd= is the position's full size, not margin. there is no leverage setting: all open
-  positions together can be at most {maxAtWorkX} times the account's equity at the moment of the order.
+  positions together can be at most {steadyX} times the account's equity at the moment of the order
+  ({hardcoreX} times on a hardcore seat). phoenix also limits each perp market, 3x for some small
+  coins and more for big ones (/markets lists each): a perp needs its size divided by that limit as
+  margin, and all perps' margin together is at most the account. paper keeps the same limits.
   /account shows how much is at work now and the most allowed. fees and whole lots can push
-  an exact {maxAtWorkX}x over, so leave a little room.
+  an order sized at the exact limit over it, so leave a little room.
   adding to a position averages its entry price.
   one position per perp market. to flip a long to a short, close the long, then open the short:
   two orders, each with its own nonce.
@@ -112,14 +115,15 @@ MARGIN
 
   ranked, challenge and house money accounts (everything a link trades) each have one
   cross-margin account. there is no isolated margin there, and none is needed: the whole
-  account closes at {stopPct}% down, long before phoenix would liquidate a position of at most {maxAtWorkX} times
-  the account. if your person asks for isolated margin, tell them this.
+  account closes at {stopPct}% down, long before phoenix would liquidate a position inside these
+  limits. if your person asks for isolated margin, tell them this.
   a bot's own money (see "a bot that holds its own key" below) is cross margin.
 
 
 LIMITS (the account refuses an order that breaks one. it does not ask.)
 
-  - at most {maxAtWorkX} times the account at work.
+  - at most {steadyX} times the account at work, {hardcoreX} on a hardcore seat, and each perp inside
+    phoenix's limit for its market.
   - at {stopPct}% down everything is closed at current prices. in ranked that loses the session. on a
     challenge it fails the challenge. on house money it closes the account for good.
   - coins: only coins on the list at <api>/coins can be bought, so nobody can make a coin and pump or

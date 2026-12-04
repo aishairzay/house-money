@@ -27,16 +27,16 @@ async function getJson(url: string, headers: Record<string, string> = {}) {
 }
 
 // ---------- phoenix ----------
-export type PerpMarket = { symbol: string; market: string; lot: number; takerFee: number };
+export type PerpMarket = { symbol: string; market: string; lot: number; takerFee: number; maxLev: number };
 
 // Every market Phoenix lists, kept for ten minutes.
 export async function perpMarkets(ctx: any): Promise<PerpMarket[]> {
-  const doc = await ctx.bounded.get("prices/phoenix");
+  const doc = await ctx.bounded.get("prices/perpmarkets");
   if (doc?.json && now() - doc.ts < 600) return JSON.parse(doc.json);
   const list = (await getJson(`${PHX}/view/exchange/markets`))
     .filter((m: any) => m.marketStatus === "active")
-    .map((m: any) => ({ symbol: m.symbol, market: m.marketPubkey, lot: 10 ** -m.baseLotsDecimals, takerFee: m.takerFee }));
-  await ctx.bounded.set("prices/phoenix", { json: JSON.stringify(list), ts: now(), source: "phoenix" });
+    .map((m: any) => ({ symbol: m.symbol, market: m.marketPubkey, lot: 10 ** -m.baseLotsDecimals, takerFee: m.takerFee, maxLev: m.leverageTiers[0].maxLeverage }));
+  await ctx.bounded.set("prices/perpmarkets", { json: JSON.stringify(list), ts: now(), source: "phoenix" });
   return list;
 }
 

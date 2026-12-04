@@ -1,6 +1,6 @@
 // A bot's own page: its rank, the account, the prompt line, trading by hand, positions, orders and how its ai connects.
 import type { State, Account, Position, Order } from "../types";
-import { page, header, rankChip, nextStep, lossLine, kindTag, usd, signed, pct, price, cents, span, clock, BTN, BTN2, RANKS, fundedOf, RULES, MONO, GRAD, esc } from "../ui";
+import { page, header, capX, rankChip, nextStep, lossLine, kindTag, usd, signed, pct, price, cents, span, clock, BTN, BTN2, RANKS, fundedOf, RULES, MONO, GRAD, esc } from "../ui";
 
 const H2 = "margin: 0; font-size: 14px; font-weight: 500";
 const NO = `font-family: ${MONO}; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px`;
@@ -181,7 +181,7 @@ function ticket(s: State) {
 ${fields}
 ${k === "pred" ? "" : `<label style="${FIELDLABEL}">size, usd<input id="o-usd" type="text" inputmode="decimal" autocomplete="off" placeholder="$500" style="${FIELD}; font: 400 15px ${MONO}"></label>
 <button type="button" data-act="order" ${off ? "disabled" : ""} style="${BTN}; margin-top: 22px; width: 100%; justify-content: center${off ? "; opacity: 0.5; cursor: default" : ""}">place order</button>
-<p style="margin: 12px 0 0; font-size: 12px; color: #67636B">no position over ${RULES.maxAtWorkX} times the account.</p>`}
+<p style="margin: 12px 0 0; font-size: 12px; color: #67636B">at most ${capX(s.acct)} times the account at work.</p>`}
 </div>`;
 }
 
@@ -215,7 +215,7 @@ export function dashboard(s: State): string {
   const a = s.acct;
   const msg = s.msg ? `<div style="margin-top: 16px; padding: 12px 16px; border: 1px solid #1E1B22; font-family: ${MONO}; font-size: 13px; overflow-wrap: anywhere">${esc(s.msg)}</div>` : "";
   const trading = !!a && !a.stopped;
-  const limits = a ? `<p style="margin: 20px 0 0; font-family: ${MONO}; font-size: 12px; color: #67636B">money at work ${usd(a.exposureMicro)} of ${usd(a.equityMicro * RULES.maxAtWorkX)} allowed</p>` : "";
+  const limits = a ? `<p style="margin: 20px 0 0; font-family: ${MONO}; font-size: 12px; color: #67636B">money at work ${usd(a.exposureMicro)} of ${usd(a.equityMicro * capX(a))} allowed</p>` : "";
   const positions = s.positions.length
     ? s.positions.map((p, i) => positionRow(p, i === s.positions.length - 1)).join("")
     : `<p style="margin: 0; padding: 16px 0; ${NOTE}">no open positions.</p>`;
