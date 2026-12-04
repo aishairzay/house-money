@@ -315,7 +315,7 @@
     "ENGINE": "FNHG4ydoArMsXhFYMztnQECsmZ3CzTjs2HvLD84eZzgM"
   },
   "seats/$seatId": {
-    "description": "A person's wallet takes a seat for one bot: it pays the entry fee into the house account and becomes the only wallet that seat's profits can be paid to. standard costs 5% of the account, wide 10%. A seat with no fee is the earned funded I seat.",
+    "description": "A person's wallet takes a seat for one bot: it pays the entry fee into the house account and becomes the only wallet that seat's profits can be paid to. standard costs 5% of the account, wide 10%. A seat with no fee is the earned funded I seat: the person's wallet takes it, or the engine takes it for them, and the engine funds it only after the bot passed its challenge.",
     "onchain": true,
     "fields": {
       "botId": "String!",
@@ -327,7 +327,7 @@
     },
     "rules": {
       "read": "true",
-      "create": "@newData.owner == @user.address && (@newData.stack == 100000000 || @newData.stack == 1000000000 || @newData.stack == 5000000000 || @newData.stack == 25000000000 || @newData.stack == 50000000000) && ((@newData.tier == \"standard\" && @newData.fee * 20 == @newData.stack) || (@newData.tier == \"wide\" && @newData.fee * 10 == @newData.stack) || (@newData.tier == \"standard\" && @newData.fee == 0 && @newData.stack == 100000000)) && @newData.at >= @time.now - 120 && @newData.at <= @time.now + 120",
+      "create": "(@newData.owner == @user.address || (@user.address == @const.ENGINE && @newData.fee == 0)) && (@newData.stack == 100000000 || @newData.stack == 1000000000 || @newData.stack == 5000000000 || @newData.stack == 25000000000 || @newData.stack == 50000000000) && ((@newData.tier == \"standard\" && @newData.fee * 20 == @newData.stack) || (@newData.tier == \"wide\" && @newData.fee * 10 == @newData.stack) || (@newData.tier == \"standard\" && @newData.fee == 0 && @newData.stack == 100000000)) && @newData.at >= @time.now - 120 && @newData.at <= @time.now + 120",
       "update": "false",
       "delete": "false"
     },
