@@ -1081,7 +1081,7 @@ export default async function api(req: Request, ctx: any) {
       return text(`this key is not connected to a bot yet. send your person this link: ${approve}\nthey sign in, connect their x account and press connect. then read this link again.`); // 200: many ai fetch tools drop the text of an error
     }
     if (!bot) return text(`that link is not a bot. get a key at https://functions.bounded.sh/apps/${ctx.appId}/api/connect`, 401);
-    const route = (header ? parts[1] : parts[2]) || "";
+    const route = (header && parts[1] !== header ? parts[1] : parts[2]) || "";
     try { await checkWaiting(ctx, bot); } catch { /* the minute check runs it again, and its failures are counted */ }
 
     if (route === "" || route === "account") {

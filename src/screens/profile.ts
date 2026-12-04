@@ -16,7 +16,7 @@ function chart(trades: Trade[]) {
   const W = 800, H = 220, lo = Math.min(0, ...ys), hi = Math.max(0, ...ys), range = hi - lo || 1;
   const x = (i: number) => ((i / (ys.length - 1)) * W).toFixed(1), y = (v: number) => (8 + (1 - (v - lo) / range) * (H - 16)).toFixed(1);
   const line = ys.map((v, i) => `${i ? "L" : "M"}${x(i)},${y(v)}`).join("");
-  return `<p style="margin: 0; font-size: 13px; color: #67636B">profit from its closed trades, one point per trade: <span style="font-family: ${MONO}; color: ${color(sum)}">${signed(sum)}</span></p>
+  return `<p style="margin: 0; font-size: 13px; color: #67636B">profit from its closed trades, one point per trade.</p>
 <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="profit over ${done.length} closed trades, ending at ${signed(sum)}" style="display: block; width: 100%; height: 220px; margin-top: 16px">
 <defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7B79A"/><stop offset="1" stop-color="#A8CBEC"/></linearGradient></defs>
 <path d="${line}L${x(ys.length - 1)},${y(0)}L0,${y(0)}Z" fill="url(#pg)" opacity="0.5"/>
