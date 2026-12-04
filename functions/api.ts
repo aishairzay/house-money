@@ -210,6 +210,8 @@ export async function settleOne(ctx: any, botId: string) {
     if (note) throw new Error(`closing ${botId} is not finished: ${note}`);
     return { ok: true, text: "closed" };
   }
+  const bot = await ctx.bounded.get(`bots/${botId}`);
+  if (bot) await checkWaiting(ctx, { ...bot, botId });
   const v = await view(ctx, { botId });
   if (v.acct?.wind) { const note = await runWind(ctx, botId); if (note) throw new Error(`closing ${botId} is not finished: ${note}`); }
   return { ok: true, text: v.note || "nothing to do" };
@@ -370,7 +372,7 @@ async function claim(ctx: any, bot: any): Promise<{ ok: boolean; text: string }>
 }
 
 // ---------- orders ----------
-type Out = { ok: boolean; status: "filled" | "refused" | "duplicate" | "error"; text: string; account?: any };
+type Out = { ok: boolean; status: "filled" | "refused" | "duplicate" | "error" | "waiting"; text: string; account?: any };
 
 // At the stop the account closes everything itself, at current prices.
 function stopWrites(botId: string, acct: any, marked: any[], equity: number, t: number) {
@@ -383,26 +385,35 @@ function stopWrites(botId: string, acct: any, marked: any[], equity: number, t: 
 }
 const isDown = (equity: number, acct: any) => equity * 100 <= acct.startMicro * (100 - SETTINGS.stopPct);
 
-async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): Promise<Out> {
+// What an order asks for, checked before anything happens: the action, its size, and what is traded (a Phoenix market
+// for a perp, a prediction market by its id, or a coin address for a swap). `key` names its price, as keyOf does.
+async function target(ctx: any, q: URLSearchParams) {
   const action = (q.get("action") || "").toLowerCase();
   const assetIn = (q.get("asset") || "").trim();
-  const by = q.get("by") === "you" ? "you" : "ai";
   const nonce = q.get("nonce") || "";
   const usdIn = Number(q.get("usd") || 0);
-  if (!["long", "short", "close", "buy", "sell"].includes(action)) return { ok: false, status: "error", text: "action must be long, short, close, buy or sell." };
+  const fail = (text: string) => ({ error: text });
+  if (!["long", "short", "close", "buy", "sell"].includes(action)) return fail("action must be long, short, close, buy or sell.");
   const isPerp = action === "long" || action === "short" || action === "close";
   const opens = action === "long" || action === "short" || action === "buy";
-  if (!/^[A-Za-z0-9_-]{1,40}$/.test(nonce)) return { ok: false, status: "error", text: "add nonce=<a new random value> to every order. it stops a repeated request from trading twice." };
-  if (opens && !(usdIn > 0)) return { ok: false, status: "error", text: "add usd=<dollar size>." };
-
-  // What is being traded: a Phoenix market for a perp, a prediction market by its id, or a coin address for a swap.
+  if (!/^[A-Za-z0-9_-]{1,40}$/.test(nonce)) return fail("add nonce=<a new random value> to every order. it stops a repeated request from trading twice.");
+  if (opens && !(usdIn > 0)) return fail("add usd=<dollar size>.");
   const market = isPerp ? (await perpMarkets(ctx)).find((m) => m.symbol.toLowerCase() === assetIn.toLowerCase()) : null;
   const isPred = !isPerp && isPredId(assetIn);
-  const yesNo = (q.get("side") || "yes").toLowerCase() === "no" ? "no" : "yes";
+  const yesNo: "yes" | "no" = (q.get("side") || "yes").toLowerCase() === "no" ? "no" : "yes";
   const mint = isPerp || isPred ? null : mintOf(assetIn);
-  if (isPerp && !market) return { ok: false, status: "error", text: `phoenix has no perp called "${assetIn}". see the markets route for the list.` };
-  if (!isPerp && !isPred && !mint) return { ok: false, status: "error", text: `unknown coin "${assetIn}". use ${Object.keys(COINS).join(", ")}, paste the coin's solana address, or use a prediction market id from the markets route.` };
+  if (isPerp && !market) return fail(`phoenix has no perp called "${assetIn}". see the markets route for the list.`);
+  if (!isPerp && !isPred && !mint) return fail(`unknown coin "${assetIn}". use ${Object.keys(COINS).join(", ")}, paste the coin's solana address, or use a prediction market id from the markets route.`);
   const ref = (market?.market || (isPred ? assetIn : mint)) as string;
+  const key = market ? "p:" + market.symbol : isPred ? `m:${ref}:${yesNo}` : "s:" + ref;
+  return { action, assetIn, nonce, usdIn, isPerp, opens, market, isPred, yesNo, mint, ref, key };
+}
+
+async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): Promise<Out> {
+  const tg = await target(ctx, q);
+  if ("error" in tg) return { ok: false, status: "error", text: tg.error };
+  const { action, assetIn, nonce, usdIn, isPerp, opens, market, isPred, yesNo, ref } = tg;
+  const by = q.get("by") === "you" ? "you" : "ai";
 
   if (attempt === 0) {
     try { await ctx.bounded.set(`accounts/${bot.botId}/nonces/${nonce}`, { ts: now() }); }
@@ -528,6 +539,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
   }
   if (cash < 0) return refuse(`not enough cash. you have ${usd(acct.cashMicro)}.`);
   if (opens) next.openedAt = cur?.openedAt || t;
+  if (q.get("via") === "waiting") say = "waiting order: " + say;
 
   const after = [...positions.filter((p) => posId(p) !== pid).map((p) => ({ ...clean(p), _id: posId(p) })), ...(next.open ? [{ ...next, _id: pid }] : [])];
   const px = await marks(ctx, after.map(keyOf));
@@ -559,6 +571,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
       try { await ctx.bounded.setMany(writes(fresh.seq)); }
       catch (e: any) { await flag(ctx, "record", bot.botId, `a real trade on seat ${acct.seat} went through but its record did not save. ${say}. ${String(e?.message || e).slice(0, 200)}`); return { ok: false, status: "error", text: "the trade went through on chain but its record did not save: " + String(e?.message || e).slice(0, 160) }; }
     }
+    if (!opens && !next.open) await dropWaiting(ctx, bot.botId, keyOf(cur));
     if (over) await runWind(ctx, bot.botId);
     return { ok: true, status: "filled", text: `filled on chain. ${say}. account ${usd(m.equity)}.${over ? " " + sessionLine(acct, over) : ""}`, account };
   }
@@ -574,8 +587,75 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
     if (m.exposure > SETTINGS.maxAtWorkX * m.equity) return refuse(`that would put ${usd(m.exposure)} at work, over ${SETTINGS.maxAtWorkX} times the account (${usd(SETTINGS.maxAtWorkX * m.equity)}).`);
     return { ok: false, status: "error", text: "the write was rejected: " + String(e?.message || e).slice(0, 200) };
   }
+  if (!opens && !next.open) await dropWaiting(ctx, bot.botId, keyOf(cur));
   const tail = pnlMicro ? ` profit ${usd(pnlMicro)}.` : "";
   return { ok: true, status: "filled", text: `filled. ${say}.${tail} account ${usd(m.equity)}.${over ? " " + sessionLine(acct, over) : ""}${down ? ` the account is now ${SETTINGS.stopPct}% down. everything was closed and it is stopped.` : ""}`, account };
+}
+
+// ---------- waiting orders ----------
+// An order with above= or below= waits until its price crosses that level, then goes through placeOrder like any other.
+// It is checked on every call to the account and every minute for accounts that hold one. Each is stamped with its
+// session, so a session end, a stop or a mode change cancels them all when the stamp no longer matches.
+const WAIT_MAX = 10;
+const waitingOf = async (ctx: any, botId: string) => rows(await ctx.bounded.get("waiting", { filter: { botId }, limit: 20 }));
+const watched = (key: string) => (key.startsWith("p:") ? "phoenix's mark" : key.startsWith("m:") ? `the ${key.split(":")[2]} price` : "coingecko's price");
+
+async function waitOrder(ctx: any, bot: any, q: URLSearchParams, base: string): Promise<Out> {
+  const above = Number(q.get("above") || 0), below = Number(q.get("below") || 0);
+  if ((above > 0) === (below > 0)) return { ok: false, status: "error", text: "use one of above=<price> or below=<price>." };
+  const tg = await target(ctx, q);
+  if ("error" in tg) return { ok: false, status: "error", text: tg.error };
+  const name = tg.market ? tg.market.symbol : tg.assetIn;
+  const now_ = (await marks(ctx, [tg.key]))[tg.key];
+  if (!(now_ > 0)) return { ok: false, status: "error", text: `there is no price for ${name} right now. nothing happened.` };
+  const order = new URLSearchParams(q);
+  for (const k of ["above", "below", "nonce", "format"]) order.delete(k);
+  // Already past the level: it is sent at once.
+  if (below > 0 ? now_ <= below : now_ >= above) return placeOrder(ctx, bot, new URLSearchParams(`${order}&nonce=${tg.nonce}`));
+  try { await ctx.bounded.set(`accounts/${bot.botId}/nonces/${tg.nonce}`, { ts: now() }); }
+  catch { return { ok: true, status: "duplicate", text: "this nonce was already used, so nothing new happened." }; }
+  const acct = (await view(ctx, bot)).acct;
+  if (acct.stopped || acct.wind) return { ok: false, status: "refused", text: "refused. this account is stopped, so it cannot hold waiting orders. nothing happened." };
+  if ((await waitingOf(ctx, bot.botId)).length >= WAIT_MAX) return { ok: false, status: "refused", text: `refused. an account holds at most ${WAIT_MAX} waiting orders. cancel one first: ${base}/waiting. nothing happened.` };
+  const id = "w" + tag();
+  const text = `${tg.action} ${name}${tg.usdIn > 0 ? " " + usd(tg.usdIn * 1e6) : ""}${tg.isPred ? " " + tg.yesNo : ""} when ${watched(tg.key)} is at or ${below > 0 ? "below " + below : "above " + above}`;
+  await ctx.bounded.set(`waiting/${id}`, { botId: bot.botId, sessionNo: acct.sessionNo, q: order.toString(), key: tg.key, closes: !tg.opens, above, below, at: now(), tries: 0, text });
+  return { ok: true, status: "waiting", text: `waiting: ${text}. it is ${now_} now. id ${id}. see ${base}/waiting. cancel with ${base}/cancel?id=${id}&nonce=RANDOM` };
+}
+
+// Send every waiting order whose price has crossed. A venue that does not answer leaves the order waiting, up to three
+// tries, then it is dropped and flagged. Each try has its own nonce, made from the order's id, so the minute check and
+// a call that race each other send it once.
+async function checkWaiting(ctx: any, bot: any) {
+  const list = await waitingOf(ctx, bot.botId);
+  if (!list.length) return;
+  await view(ctx, bot); // ends a session that is already over, so nothing is sent into the next one
+  const gone = (a: any, w: any) => !a || w.sessionNo !== a.sessionNo || a.stopped || a.wind;
+  const acct = await ctx.bounded.get(`accounts/${bot.botId}`);
+  const live: any[] = [];
+  for (const w of list) {
+    if (gone(acct, w)) await ctx.bounded.delete(`waiting/${posId(w)}`);
+    else live.push(w);
+  }
+  if (!live.length) return;
+  const px = await marks(ctx, live.map((w) => w.key));
+  for (const w of live) {
+    const p = px[w.key], id = posId(w);
+    if (!(p > 0) || !(w.below > 0 ? p <= w.below : p >= w.above)) continue;
+    // An order sent just before may have closed this position or ended the session.
+    if (!(await ctx.bounded.get(`waiting/${id}`))) continue;
+    if (gone(await ctx.bounded.get(`accounts/${bot.botId}`), w)) { await ctx.bounded.delete(`waiting/${id}`); continue; }
+    let out: Out;
+    try { out = await placeOrder(ctx, bot, new URLSearchParams(`${w.q}&via=waiting&nonce=${id}r${w.tries || 0}`)); }
+    catch (e: any) { out = { ok: false, status: "error", text: String(e?.message || e).slice(0, 160) }; }
+    if (out.status === "error" && (w.tries || 0) < 2) { await ctx.bounded.set(`waiting/${id}`, { ...clean(w), tries: (w.tries || 0) + 1 }); continue; }
+    if (out.status === "error") await flag(ctx, "waiting", bot.botId, `a waiting order (${w.text}) was dropped after 3 tries: ${out.text}`);
+    await ctx.bounded.delete(`waiting/${id}`);
+  }
+}
+// A position that closes in full takes its waiting closes with it.
+async function dropWaiting(ctx: any, botId: string, key: string) {
+  for (const w of await waitingOf(ctx, botId)) if (w.closes && w.key === key) await ctx.bounded.delete(`waiting/${posId(w)}`);
 }
 
 // ---------- views ----------
@@ -630,6 +710,10 @@ function accountText(v: any, base: string) {
   ];
   return lines.join("\n");
 }
+
+// One order on one line, for /account and /orders.
+const when = (ts: number) => new Date(ts * 1000).toISOString().slice(0, 16).replace("T", " ");
+const orderLine = (o: any) => `  ${when(o.ts)}  ${o.by}  ${o.status === "refused" ? `refused: ${o.text}. ${o.reason}` : o.text}`;
 
 function instructions(base: string, v: any) {
   return [
@@ -721,6 +805,12 @@ export default async function api(req: Request, ctx: any) {
         trades: rows(trades).map(clean).sort((x, y) => y.ts - x.ts),
       });
     }
+    if (parts[0] === "sweep" && url.searchParams.get("for") === "waiting") {
+      // Every minute: one queued check for each account that holds waiting orders.
+      const ids = [...new Set(rows(await ctx.bounded.get("waiting", { limit: 200 })).map((w) => String(w.botId)))].slice(0, 25);
+      for (const botId of ids) await ctx.enqueue("settle", { botId });
+      return json({ queued: ids.length });
+    }
     if (parts[0] === "sweep") {
       // Judge ranked accounts nobody is calling, so a quiet bot cannot sit on a loss. Safe for anyone to trigger.
       const all = rows(await ctx.bounded.get("accounts", { filter: { mode: "ranked" }, limit: 200 }));
@@ -772,11 +862,30 @@ export default async function api(req: Request, ctx: any) {
     if (!bot && signedMode) return text(HOW_TO_SIGN(base, parts[1] || ""), 401);
     if (!bot) return text("that link is not a bot. make one on the site and paste the line it gives you.", 401);
     const route = parts[2] || "";
+    await checkWaiting(ctx, bot);
 
     if (route === "" || route === "account") {
       const v = await view(ctx, bot);
-      if (wantsJson) return json({ account: { ...clean(v.acct), equityMicro: v.equity, exposureMicro: v.exposure }, positions: v.positions.map(clean), orders: v.orders.map(clean), note: v.note });
-      return text(route === "" ? instructions(base, v) + (signedMode ? "\n\n" + SIGNING + "\n\n" + OWN(ctx.appId, base.split("/b/")[0]) : "") : accountText(v, base));
+      // House money: what the account really holds right now, read from the chain.
+      const held = route === "account" && isFunded(v.acct) ? await desk(ctx, v.acct.seat) : null;
+      if (wantsJson) return json({ account: { ...clean(v.acct), equityMicro: v.equity, exposureMicro: v.exposure }, positions: v.positions.map(clean), orders: v.orders.map(clean), note: v.note, ...(held ? { onChain: { usdcMicro: held.usdcMicro, phoenixMicro: held.perpsMicro, address: held.address } } : {}) });
+      if (route === "") return text(instructions(base, v) + (signedMode ? "\n\n" + SIGNING + "\n\n" + OWN(ctx.appId, base.split("/b/")[0]) : ""));
+      return text([
+        accountText(v, base),
+        ...(held ? [`on chain now: ${usd(held.usdcMicro)} usdc in the account and ${usd(held.perpsMicro)} on phoenix (${held.address}).`] : []),
+        "last orders:" + (v.orders.length ? "" : " none"), ...v.orders.map(orderLine),
+        ...(v.orders.length ? [`every order: ${base}/orders`] : []),
+      ].join("\n"));
+    }
+    if (route === "orders") {
+      // Every order, newest first, a page at a time. A page never splits orders made in the same second.
+      const before = Number(url.searchParams.get("before") || 0);
+      const page = rows(await ctx.bounded.get(`accounts/${bot.botId}/orders`, { ...(before > 0 ? { filter: { ts: { $lt: before } } } : {}), sort: { ts: -1 }, limit: 50 }));
+      const full = page.length === 50, last = page[page.length - 1]?.ts;
+      const shown = full && page.some((o) => o.ts !== last) ? page.filter((o) => o.ts !== last) : page;
+      const more = full ? `${base}/orders?before=${shown.length < page.length ? last + 1 : last}` : "";
+      if (wantsJson) return json({ orders: shown.map(clean), more });
+      return text([shown.length ? `orders, newest first:` : "no orders" + (before ? " before that." : " yet."), ...shown.map(orderLine), ...(more ? [`older: ${more}`] : [])].join("\n"));
     }
     if (route === "markets") {
       const b = await marketsBoard(ctx);
@@ -805,9 +914,23 @@ export default async function api(req: Request, ctx: any) {
       const q = new URLSearchParams(url.searchParams);
       if (req.method === "POST") { try { const b = JSON.parse(await req.text()); for (const k of Object.keys(b || {})) q.set(k, String(b[k])); } catch { /* query only */ } }
       let out: Out;
-      try { out = await placeOrder(ctx, bot, q); }
+      try { out = q.get("above") || q.get("below") ? await waitOrder(ctx, bot, q, base) : await placeOrder(ctx, bot, q); }
       catch (e: any) { out = { ok: false, status: "error", text: `a venue did not answer (${String(e?.message || e).slice(0, 120)}). nothing happened. try again with a new nonce.` }; }
       return wantsJson ? json(out, out.status === "error" ? 400 : 200) : text(out.text, out.status === "error" ? 400 : 200);
+    }
+    if (route === "waiting") {
+      const list = (await waitingOf(ctx, bot.botId)).sort((x, y) => x.at - y.at);
+      if (wantsJson) return json({ waiting: list.map((w) => ({ id: posId(w), text: w.text, at: w.at })) });
+      return text(list.length ? ["waiting orders:", ...list.map((w) => `  ${posId(w)}  ${w.text}  (set ${when(w.at)})`), `cancel one: ${base}/cancel?id=ID&nonce=RANDOM`].join("\n") : "no waiting orders.");
+    }
+    if (route === "cancel") {
+      const id = url.searchParams.get("id") || "", nonce = url.searchParams.get("nonce") || "";
+      if (!/^[A-Za-z0-9_-]{1,40}$/.test(nonce)) return text("add nonce=<a new random value>.", 400);
+      try { await ctx.bounded.set(`accounts/${bot.botId}/nonces/${nonce}`, { ts: now() }); } catch { return text("this nonce was already used, so nothing new happened."); }
+      const w = /^w[0-9]{1,30}$/.test(id) ? await ctx.bounded.get(`waiting/${id}`) : null;
+      if (!w || w.botId !== bot.botId) return text(`no waiting order ${id}. see ${base}/waiting`, 404);
+      await ctx.bounded.delete(`waiting/${id}`);
+      return text(`cancelled: ${w.text}.`);
     }
     if (route === "fund") {
       const out = await fund(ctx, bot);

@@ -255,6 +255,34 @@
       "delete": "false"
     }
   },
+  "waiting/$id": {
+    "description": "An order waiting for a price: a stop-loss, a take-profit or a limit entry. It is sent through the api's normal order path when its price crosses. Only the engine reads and writes it; a bot sees its own through its link.",
+    "fields": {
+      "botId": "String!",
+      "sessionNo": "UInt",
+      "q": "String",
+      "key": "String",
+      "closes": "Bool",
+      "above": "Float",
+      "below": "Float",
+      "at": "UInt",
+      "tries": "UInt",
+      "text": "String"
+    },
+    "indexes": [
+      "botId"
+    ],
+    "rules": {
+      "read": "@def.engine",
+      "create": "@def.engine",
+      "update": "@def.engine",
+      "delete": "@def.engine"
+    },
+    "schedule": {
+      "every": "1m",
+      "run": "waitsweep"
+    }
+  },
   "functions": {
     "api": {
       "auth": "true",
@@ -309,6 +337,11 @@
       "entry": "functions/alarm.ts",
       "publicQueueCallable": true,
       "timeout": 10
+    },
+    "waitsweep": {
+      "auth": "@user.id == @const.BOUNDED_PUBLIC_PRINCIPAL_API",
+      "entry": "functions/waitsweep.ts",
+      "timeout": 30
     }
   },
   "constants": {
