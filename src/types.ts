@@ -27,7 +27,7 @@ export type Bot = { id: string; name: string; xId: string; createdAt?: number; s
 export type BoardRow = { id: string; name: string; xHandle: string; rank: number; startMicro: number; won: number; lost: number; seasonPnlMicro: number };
 export type Markets = {
   perps: { symbol: string; price: number; changePct: number; volumeUsd: number }[];
-  coins: { symbol: string; name: string; address: string; price: number; changePct: number; volumeUsd: number; poolUsd: number; standard?: boolean }[];
+  coins: { symbol: string; name: string; address: string; price: number; changePct: number; marketCapUsd: number; tier: "steady" | "hardcore" }[];
   predictions: { title: string; closes: string; markets: { id: string; title: string; yes: number; no: number }[] }[];
   names: Record<string, string>;      // short coin names the order ticket accepts, name -> address
 };

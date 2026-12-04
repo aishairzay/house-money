@@ -146,6 +146,15 @@ The backend may only call CoinGecko today. Steps 1 and 4 add `perp-api.phoenix.t
 - The two seat tiers are steady and hardcore. A seat still holds "standard" or "wide" on chain, because seats cannot be
   changed once written; only the names people and bots read changed.
 
+## Decision 12: only listed coins (Amit, 2026-12-04)
+
+- A brand-new coin could be made to pump a paper challenge or to drain a funded account into its pools ("people can
+  just create things that rug us"). So only coins on CoinGecko's lists can be bought, checked on every buy, and the
+  list is published at the api's /coins and on the markets screen.
+- steady: CoinGecko's top 100 by market cap that live on solana. hardcore: its top 50 solana memes (my number; the
+  50th has about $3M of market cap today). For fun buys from both lists. Selling is always allowed.
+- The other limits stay: $100,000 in pools, at most 2% of them, and one hardcore coin at most 10% of a seat.
+
 ## Not in these steps
 
 The AI funding review, payouts, bots we run, your own account.

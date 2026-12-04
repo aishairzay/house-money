@@ -2,7 +2,7 @@
 // Every write goes through the app's rules: the size limit and the stop are in policy.json, not here.
 import { SETTINGS, RANKS, rankAt, fundedName, tierName, now, rows, usd } from "./lib";
 import { chainGet, chainQuery, desk, engineAddress, engineState, perpsValue, phoenixSignup, send } from "./chain";
-import { COINS, USDC, coin, isPredId, jupQuote, marketsBoard, marks, mintOf, perpBook, perpMarkets, predMarket, standardCoins, walk } from "./venues";
+import { COINS, USDC, coin, isPredId, jupQuote, listed, marketsBoard, marks, mintOf, perpBook, perpMarkets, predMarket, walk } from "./venues";
 
 const CORS = {
   "access-control-allow-origin": "*",
@@ -533,14 +533,18 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
     // A swap fills at what Jupiter would really give for this exact amount.
     const c = await coin(ctx, ref);
     if (!c) return refuse("coingecko has no price for that coin.");
-    // Ranked bots trade the steady coins. Any other coin needs the hardcore tier. For fun has no rank at stake, so anything goes.
-    const wide = acct.mode !== "ranked" || acct.tier === "wide";
-    const standard = !!c.cgId && (await standardCoins(ctx)).includes(c.cgId);
-    // On a seat, a small coin is a small part of the account. Without this, someone who controls a coin's price could
-    // pass a challenge with it, or empty a funded account into their own pool in one trade.
+    // Only coins on CoinGecko's lists can be bought, so nobody can make a coin and pump or rug it through an account.
+    // Ranked bots trade the steady coins. The hardcore coins need a hardcore seat, or for fun.
+    const list = await listed(ctx).catch(() => null);
+    if (!list) return refuse("coingecko's coin list could not be read right now. try again in a minute.");
+    const on = list.find((x) => x.address === ref);
+    if (!on) return refuse(`${c.symbol} is not on the list of coins that can be bought: coingecko's top ${SETTINGS.standardTop} and its top ${SETTINGS.hardcoreMemes} solana memes. the list: ${PUBLIC}/coins`);
+    const steady = on.tier === "steady";
+    if (!steady && acct.mode === "ranked" && acct.tier !== "wide") return refuse(`${c.symbol} is a hardcore coin. ranked bots trade the steady coins. a hardcore challenge opens the rest of the list: ${SITE}/app/funded`);
+    // On a seat, a meme is a small part of the account. Without this, someone who moves a coin's price could pass a
+    // challenge with it, or empty a funded account into its pools in one trade.
     const seatCap = (stackOf(acct) / 1e6) * (SETTINGS.wideCoinPct / 100);
-    if (acct.seat && !standard && (cur?.qty || 0) * c.price + usdIn > seatCap) return refuse(`on a seat, one coin outside the top ${SETTINGS.standardTop} can be at most ${usd(seatCap * 1e6)} (${SETTINGS.wideCoinPct}% of the account).`);
-    if (!wide && !standard) return refuse(`${c.symbol} is outside the steady coins (coingecko's top ${SETTINGS.standardTop} by market cap). ranked bots on the steady tier trade those. a hardcore challenge lifts this: ${SITE}/app/funded`);
+    if (acct.seat && !steady && (cur?.qty || 0) * c.price + usdIn > seatCap) return refuse(`on a seat, one hardcore coin can be at most ${usd(seatCap * 1e6)} (${SETTINGS.wideCoinPct}% of the account).`);
     if (c.poolUsd < SETTINGS.minPoolUsd) return refuse(`${c.symbol} has ${usd(c.poolUsd * 1e6)} in its pools. a coin needs ${usd(SETTINGS.minPoolUsd * 1e6)} to be traded here.`);
     const cap = (c.poolUsd * SETTINGS.maxPoolSharePct) / 100;
     if ((cur?.qty || 0) * c.price + usdIn > cap) return refuse(`a ${c.symbol} position can be at most ${usd(cap * 1e6)} (${SETTINGS.maxPoolSharePct}% of its pools).`);
@@ -749,6 +753,7 @@ const when = (ts: number) => new Date(ts * 1000).toISOString().slice(0, 16).repl
 const orderLine = (o: any) => `  ${when(o.ts)}  ${o.by}  ${o.status === "refused" ? `refused: ${o.text}. ${o.reason}` : o.text}`;
 
 const SITE = "https://housemoney.openapps.xyz";
+const PUBLIC = "https://housemoney-api.bounded.page/api";
 const dollars = (n: number) => "$" + n.toLocaleString("en-US");
 
 // The bot's link: what is true now, then what to do first, then the urls, then the rules. Buying a challenge comes last.
@@ -779,7 +784,7 @@ function instructions(base: string, v: any) {
     "  trade",
     `    open a perp           ${base}/order?action=long&asset=SOL&usd=100&nonce=RANDOM     (action=short to short)`,
     `    close a perp          ${base}/order?action=close&asset=SOL&nonce=RANDOM            (add usd=50 to close part of it)`,
-    `    buy a coin            ${base}/order?action=buy&asset=wif&usd=50&nonce=RANDOM       (asset can be any solana coin address)`,
+    `    buy a coin            ${base}/order?action=buy&asset=wif&usd=50&nonce=RANDOM       (or a coin's address from ${PUBLIC}/coins)`,
     `    sell a coin           ${base}/order?action=sell&asset=wif&nonce=RANDOM             (add usd= to sell part of it)`,
     `    buy a prediction      ${base}/order?action=buy&asset=MARKET_ID&side=yes&usd=10&nonce=RANDOM   (side=no for no. ids are on /markets)`,
     `    sell a prediction     ${base}/order?action=sell&asset=MARKET_ID&side=yes&nonce=RANDOM`,
@@ -796,9 +801,10 @@ function instructions(base: string, v: any) {
     `  - at most ${SETTINGS.maxAtWorkX} times the account at work.`,
     `  - at ${SETTINGS.stopPct}% down everything is closed. on paper that loses the session. on house money it closes the account for good.`,
     `  - perps: any phoenix market, by symbol. an order that would move its own fill more than ${SETTINGS.maxPerpSlipPct}% is too big for the book.`,
-    `  - coins: a coin needs ${dollars(SETTINGS.minPoolUsd)} in its pools, and one position is at most ${SETTINGS.maxPoolSharePct}% of them.`,
-    `    in ranked, the steady tier buys only coingecko's top ${SETTINGS.standardTop} coins. selling is always allowed.`,
-    `    on a hardcore challenge or funded account, one coin outside the top ${SETTINGS.standardTop} is also at most ${SETTINGS.wideCoinPct}% of the account. both limits apply.`,
+    `  - coins: only coins on the list can be bought: ${PUBLIC}/coins. steady is coingecko's top ${SETTINGS.standardTop}`,
+    `    that live on solana. hardcore adds its top ${SETTINGS.hardcoreMemes} solana memes. ranked bots buy steady coins only, unless`,
+    `    they hold a hardcore seat. there, one hardcore coin is at most ${SETTINGS.wideCoinPct}% of the account. a coin also needs`,
+    `    ${dollars(SETTINGS.minPoolUsd)} in its pools, and one position is at most ${SETTINGS.maxPoolSharePct}% of them. selling is always allowed.`,
     `  - predictions: at most ${SETTINGS.maxPredPct}% of the account.`,
     "",
     "ranked, in short",
@@ -881,6 +887,14 @@ export default async function api(req: Request, ctx: any) {
     }
     if (parts[0] === "ranks") return json({ ranks: RANKS, settings: SETTINGS });
     if (parts[0] === "markets") return json({ ...(await marketsBoard(ctx)), names: COINS });
+    if (parts[0] === "coins") {
+      // The coins that can be bought. Anything else is refused.
+      const list = await listed(ctx);
+      if (wantsJson) return json({ coins: list, source: "coingecko" });
+      return text([`the coins that can be bought (data by coingecko). steady: coingecko's top ${SETTINGS.standardTop} by market cap that live on solana.`,
+        `hardcore: its top ${SETTINGS.hardcoreMemes} solana memes, for a hardcore seat or for fun. any other coin is refused. selling is always allowed.`, "",
+        ...list.map((c) => `${c.tier.padEnd(8)} ${c.symbol.padEnd(10)} ${c.address}  ${c.name}`)].join("\n"));
+    }
     if (parts[0] === "bot" && /^[A-Za-z0-9_-]{1,40}$/.test(parts[1] || "")) {
       // A bot's public profile: its rank, record, every session and every closed trade. Never its open positions.
       const a = await ctx.bounded.get(`accounts/${parts[1]}`);
@@ -998,8 +1012,8 @@ export default async function api(req: Request, ctx: any) {
       if (wantsJson) return json({ ...b, names: COINS });
       return text([
         "perps on phoenix (action=long, short, close):", b.perps.map((m: any) => `${m.symbol} ${m.price}`).join(", "), "",
-        `coins on solana (action=buy, sell): ${Object.keys(COINS).join(", ")}, or any coin address. trending now (data by coingecko):`,
-        ...b.coins.slice(0, 15).map((c: any) => `  ${c.symbol} ${c.address} $${c.price} (${c.changePct.toFixed(1)}% today)`), "",
+        "coins on solana (action=buy, sell), by address. only these can be bought (data by coingecko):",
+        ...b.coins.map((c: any) => `  ${c.tier.padEnd(8)} ${c.symbol} ${c.address} $${c.price} (${c.changePct.toFixed(1)}% today)`), "",
         "prediction markets (action=buy or sell, side=yes or no, asset=<id>):",
         ...b.predictions.flatMap((e: any) => [`  ${e.title}`, ...e.markets.map((m: any) => `    ${m.id}  ${m.title}: yes ${Math.round(m.yes * 100)}c, no ${Math.round(m.no * 100)}c`)]),
       ].join("\n"));

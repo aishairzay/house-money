@@ -168,7 +168,7 @@ function ticket(s: State) {
   if (k === "perp") fields = `<label style="${FIELDLABEL}">action${sel("o-action", ["long", "short", "close"])}</label>
 <label style="${FIELDLABEL}">market, phoenix<input id="o-asset" type="text" autocomplete="off" placeholder="SOL" style="${FIELD}"></label>`;
   else if (k === "spot") fields = `<label style="${FIELDLABEL}">action${sel("o-action", ["buy", "sell"])}</label>
-<label style="${FIELDLABEL}">coin, swapped on jupiter<input id="o-asset" type="text" autocomplete="off" placeholder="wif, or paste a coin address" style="${FIELD}"></label>`;
+<label style="${FIELDLABEL}">coin, swapped on jupiter<input id="o-asset" type="text" autocomplete="off" placeholder="wif, or a coin address from markets" style="${FIELD}"></label>`;
   else fields = `<label style="${FIELDLABEL}">action${sel("o-action", ["buy", "sell"])}</label>
 <label style="${FIELDLABEL}">side${sel("o-side", ["yes", "no"])}</label>
 <label style="${FIELDLABEL}">market<input id="o-asset" type="text" autocomplete="off" placeholder="market id from the markets screen" style="${FIELD}"></label>

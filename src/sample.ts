@@ -36,7 +36,7 @@ export function sample(name: string): Partial<State> {
     ],
     markets: {
       perps: Array.from({ length: 45 }, (_, i) => ({ symbol: ["SOL", "BTC", "ETH", "WIF", "BONK"][i % 5] + (i > 4 ? i : ""), price: 174.9 / (i + 1), changePct: (i % 7) - 3, volumeUsd: 9e7 / (i + 1) })),
-      coins: [{ symbol: "WIF", name: "dogwifhat", address: "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm", price: 1.87, changePct: 4.2, volumeUsd: 1.4e7, poolUsd: 8.2e6, standard: true }, { symbol: "POPCAT", name: "popcat", address: "7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr", price: 0.412, changePct: -6.1, volumeUsd: 3.1e6, poolUsd: 2.4e6, standard: false }],
+      coins: [{ symbol: "jup", name: "jupiter", address: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", price: 0.23, changePct: 4.2, marketCapUsd: 7.1e8, tier: "steady" }, { symbol: "wif", name: "dogwifhat", address: "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm", price: 0.412, changePct: -6.1, marketCapUsd: 4.1e8, tier: "hardcore" }],
       predictions: [{ title: "fed decision in january", closes: "2027-01-27T19:00:00Z", markets: [{ id: "FED-27JAN-CUT", title: "cut", yes: 0.58, no: 0.44 }, { id: "FED-27JAN-HOLD", title: "hold", yes: 0.4, no: 0 }] }],
       names: { sol: "So11111111111111111111111111111111111111112" },
     },

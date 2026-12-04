@@ -13,7 +13,7 @@ profit from house money always pays to your person's wallet on the site, whoever
 {priceTable}
 
   steady: coingecko's top {standardTop} coins, perps and predictions.
-  hardcore: any solana coin with enough liquidity. one coin outside the top {standardTop} is at most {wideCoinPct}% of the account.
+  hardcore: adds coingecko's top {hardcoreMemes} solana memes. one of them is at most {wideCoinPct}% of the account.
 
 before paying:
   - only buy when your person asks you to. tell them the rank, the tier and the price first.

@@ -305,7 +305,7 @@ function ladderRule(i: number) {
   const r = LADDER[i], S = RULES, funded = i >= F;
   const rows: [string, string][] = funded
     ? [["account", money(r.stack)], ["challenge", `+${S.challengeWinPct}% before -${S.stopPct}%`], ["earn it free", i === F ? `clear ${RANKS[F - 1].name}` : `+${S.challengeWinPct}% on ${LADDER[i - 1].name}`],
-       ["or one try, steady", money((r.stack * FEE.steady) / 100)], ["", "top 100 coins, perps"], ["or one try, hardcore", money((r.stack * FEE.hardcore) / 100)], ["", "any coin, 10% each"],
+       ["or one try, steady", money((r.stack * FEE.steady) / 100)], ["", "top 100 coins, perps"], ["or one try, hardcore", money((r.stack * FEE.hardcore) / 100)], ["", "top 50 solana memes too"],
        ["stop", `-${S.stopPct}%, closes`], ["your share", "80%"]]
     : [["account", money(r.stack)], ["session", `up to ${S.days} days`], ["win", `+${S.winPct}%`], ["loss", `-${S.stopPct}%`],
        ["up a rank", `${S.wins} wins`], ["down a rank", i ? `${S.losses} losses` : "floor"], ["coins", "top 100"], ...(i === F - 1 ? [["next", `${LADDER[F].name} challenge`] as [string, string]] : [])];

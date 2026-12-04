@@ -66,14 +66,39 @@ export async function coin(ctx: any, mint: string): Promise<Coin | null> {
   } catch { return null; }
 }
 
-// The standard coins: CoinGecko's ids for the top coins by market cap, kept for an hour.
-export async function standardCoins(ctx: any): Promise<string[]> {
-  const doc = await ctx.bounded.get("prices/top100");
-  if (doc?.json && now() - doc.ts < 3600) return JSON.parse(doc.json);
-  const list = await getJson(`https://pro-api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=${SETTINGS.standardTop}&page=1`, { "x-cg-pro-api-key": ctx.env.COINGECKO_API_KEY });
-  const ids = list.map((c: any) => c.id);
-  await ctx.bounded.set("prices/top100", { json: JSON.stringify(ids), ts: now(), source: "coingecko" });
-  return ids;
+// The coins that can be bought, each with its solana address, kept for ten minutes. steady: CoinGecko's top coins by
+// market cap that live on solana. hardcore: its top solana memes. A brand-new coin is on neither list.
+export type Listed = { id: string; symbol: string; name: string; address: string; price: number; changePct: number; marketCapUsd: number; tier: "steady" | "hardcore" };
+const CGAPI = "https://pro-api.coingecko.com/api/v3";
+
+export async function listed(ctx: any): Promise<Listed[]> {
+  const doc = await ctx.bounded.get("prices/coins");
+  if (doc?.json && now() - doc.ts < 600) return JSON.parse(doc.json);
+  const cg = { "x-cg-pro-api-key": ctx.env.COINGECKO_API_KEY };
+  const [top, memes] = await Promise.all([
+    getJson(`${CGAPI}/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=${SETTINGS.standardTop}&page=1`, cg),
+    getJson(`${CGAPI}/coins/markets?vs_currency=usd&category=solana-meme-coins&order=market_cap_desc&per_page=${SETTINGS.hardcoreMemes}&page=1`, cg),
+  ]);
+  const at = await solanaAddresses(ctx, [...top, ...memes].map((c: any) => c.id));
+  const seen = new Set<string>();
+  const list: Listed[] = [...top.map((c: any) => [c, "steady"]), ...memes.map((c: any) => [c, "hardcore"])]
+    .filter(([c]) => at[c.id] && at[c.id] !== USDC && !seen.has(c.id) && seen.add(c.id))
+    .map(([c, tier]) => ({ id: c.id, symbol: c.symbol, name: c.name, address: at[c.id], price: c.current_price || 0, changePct: c.price_change_percentage_24h || 0, marketCapUsd: c.market_cap || 0, tier }));
+  await ctx.bounded.set("prices/coins", { json: JSON.stringify(list), ts: now(), source: "coingecko" });
+  return list;
+}
+
+// Solana addresses by CoinGecko id, from its full coin list, kept for a day or until a new id shows up. "" is a coin
+// that does not live on solana. sol itself trades as its wrapped form.
+async function solanaAddresses(ctx: any, ids: string[]): Promise<Record<string, string>> {
+  const doc = await ctx.bounded.get("prices/soladdr");
+  const kept: Record<string, string> = doc?.json ? JSON.parse(doc.json) : {};
+  if (doc?.json && now() - doc.ts < 86400 && ids.every((id) => id in kept)) return kept;
+  const map: Record<string, string> = Object.fromEntries(ids.map((id) => [id, ""]));
+  for (const c of await getJson(`${CGAPI}/coins/list?include_platform=true`, { "x-cg-pro-api-key": ctx.env.COINGECKO_API_KEY })) if (c.id in map) map[c.id] = c.platforms?.solana || "";
+  map.solana = COINS.sol;
+  await ctx.bounded.set("prices/soladdr", { json: JSON.stringify(map), ts: now(), source: "coingecko" });
+  return map;
 }
 
 // What `amount` (smallest units) of one coin really buys of another right now, price impact and fees included.
@@ -105,24 +130,16 @@ export const isPredId = (asset: string) => /^[A-Z]{2,12}-[A-Za-z0-9-]{1,40}$/.te
 export async function marketsBoard(ctx: any) {
   const doc = await ctx.bounded.get("prices/markets");
   if (doc?.json && now() - doc.ts < 300) return JSON.parse(doc.json);
-  const cg = { "x-cg-pro-api-key": ctx.env.COINGECKO_API_KEY };
-  const [stats, pools, events, standard] = await Promise.all([
+  const [stats, coins, events] = await Promise.all([
     getJson(`${PHX}/markets/stats/latest`).catch(() => null),
-    getJson(`${CG}/networks/solana/trending_pools?duration=24h&include=base_token`, cg).catch(() => null),
+    listed(ctx).catch(() => [] as Listed[]),
     getJson(`${JUP_PRED}/events?includeMarkets=true`).catch(() => null),
-    standardCoins(ctx).catch(() => [] as string[]),
   ]);
-  const tokens: Record<string, any> = {};
-  for (const t of pools?.included || []) tokens[t.id] = t.attributes;
-  const seen = new Set<string>();
   const board = {
     perps: (stats?.markets || [])
       .map((m: any) => ({ symbol: m.symbol, price: m.mark_price, changePct: m.prev_day_mark_price > 0 ? (m.mark_price / m.prev_day_mark_price - 1) * 100 : 0, volumeUsd: m.day_volume_usd || 0 }))
       .sort((a: any, b: any) => b.volumeUsd - a.volumeUsd),
-    coins: (pools?.data || []).map((p: any) => {
-      const t = tokens[p.relationships?.base_token?.data?.id] || {};
-      return { symbol: t.symbol || p.attributes.name, name: t.name || "", address: t.address || "", price: Number(p.attributes.base_token_price_usd) || 0, changePct: Number(p.attributes.price_change_percentage?.h24) || 0, volumeUsd: Number(p.attributes.volume_usd?.h24) || 0, poolUsd: Number(p.attributes.reserve_in_usd) || 0, standard: !!t.coingecko_coin_id && standard.includes(t.coingecko_coin_id) };
-    }).filter((c: any) => c.address && !seen.has(c.address) && seen.add(c.address)),
+    coins,
     predictions: (events?.data || []).slice(0, 10).map((e: any) => ({
       title: e.metadata?.title || "", closes: e.metadata?.closeTime || "",
       markets: (e.markets || []).filter((m: any) => m.status === "open").slice(0, 4).map((m: any) => ({ id: m.marketId, title: m.title, yes: (m.pricing?.buyYesPriceUsd || 0) / 1e6, no: (m.pricing?.buyNoPriceUsd || 0) / 1e6 })),

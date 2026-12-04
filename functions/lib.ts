@@ -14,7 +14,8 @@ export const SETTINGS = {
   minPoolUsd: 100000,      // a coin needs at least this much in its pools to be traded
   maxPoolSharePct: 2,      // one position can be at most this share of the coin's pools
   wideCoinPct: 10,         // on a seat (a paid challenge or house money), one coin outside the steady list can be at most this share of the account
-  standardTop: 100,        // the standard coins are CoinGecko's top coins by market cap, all chains. ranked bots trade these. any other coin needs the hardcore tier
+  standardTop: 100,        // the steady coins are CoinGecko's top coins by market cap, all chains, that live on solana. ranked bots trade these
+  hardcoreMemes: 50,       // the hardcore coins add CoinGecko's top solana memes by market cap. no other coin can be bought
   maxPerpSlipPct: 1,       // a perp order that would move its own fill price more than this is refused as too big for the book
   signedWindowSeconds: 120, // a signed request from a key-holding bot is good for this long
   waitingMax: 10,          // an account holds at most this many waiting orders (stop-loss, take-profit, limit)

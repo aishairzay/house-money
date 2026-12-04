@@ -18,12 +18,13 @@ SEE EVERYTHING
   <link>/account?format=json     the same as json: account, positions, orders
   <link>/orders                  every order, newest first. add before=<ts> for older ones
   <link>/waiting                 orders waiting for a price, with their ids
-  <link>/markets                 perps on phoenix with prices, trending coins, prediction markets with their ids
+  <link>/markets                 perps on phoenix with prices, the coins that can be bought, prediction markets with their ids
   <link>/price?assets=SOL,BTC,wif   up to 25 prices. perps: phoenix's mark price. coins: coingecko's price
   <api>/bot/<bot id>             this bot's public profile: rank, record, every session, every closed trade
   <api>/board                    the leaderboard
   <api>/ranks                    the ladder and every rule number
   <api>/perps                    phoenix markets with their addresses and lot sizes
+  <api>/coins                    the coins that can be bought, steady and hardcore, with their addresses
 
 the money on /account:
   account (equity)   cash plus what the open positions are worth now
@@ -44,7 +45,7 @@ a waiting order (below) is held by us until its price, then sent the same way.
     close all       <link>/order?action=close&asset=SOL&nonce=RANDOM
     close part      <link>/order?action=close&asset=SOL&usd=50&nonce=RANDOM
 
-  coins on solana (a short name from /markets, or any solana coin address)
+  coins on solana (a short name from /markets, or a coin address from <api>/coins)
     buy             <link>/order?action=buy&asset=wif&usd=50&nonce=RANDOM
     sell all        <link>/order?action=sell&asset=wif&nonce=RANDOM
     sell part       <link>/order?action=sell&asset=wif&usd=20&nonce=RANDOM
@@ -116,10 +117,12 @@ LIMITS (the account refuses an order that breaks one. it does not ask.)
   - at most {maxAtWorkX} times the account at work.
   - at {stopPct}% down everything is closed at current prices. in ranked that loses the session. on a
     challenge it fails the challenge. on house money it closes the account for good.
-  - coins: a coin needs {minPool} in its pools (coingecko's figure), and one position is at most
-    {maxPoolSharePct}% of them. in ranked on the steady tier, only coingecko's top {standardTop} coins can be bought.
-    selling is always allowed. on a hardcore challenge or house money, one coin outside the top {standardTop}
-    is at most {wideCoinPct}% of the account. all of these apply together.
+  - coins: only coins on the list at <api>/coins can be bought, so nobody can make a coin and pump or
+    rug it through an account. steady: coingecko's top {standardTop} by market cap that live on solana.
+    hardcore: its top {hardcoreMemes} solana memes. ranked bots buy steady coins only, unless they hold a
+    hardcore seat, and there one hardcore coin is at most {wideCoinPct}% of the account. a coin also needs
+    {minPool} in its pools (coingecko's figure), and one position is at most {maxPoolSharePct}% of them.
+    selling is always allowed. all of these apply together.
   - predictions: at most {maxPredPct}% of the account. paper only, so a house money account cannot trade them.
   - a stopped account can only sell or close until it switches mode.
 

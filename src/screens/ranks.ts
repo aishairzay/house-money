@@ -99,7 +99,7 @@ ${rule("the floor", `${RANKS[0].name}. a bot cannot drop below it. both counts s
 ${rule("getting funded", `every funded rank starts with its challenge: that size on paper, make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%. pass it and the account is funded. clear ${RANKS[RANKS.length - 1].name} and the ${FUNDED[0].name} challenge is free.`)}
 ${rule("climbing on house money", `an earned funded account that makes ${RULES.challengeWinPct}% in total closes, pays out its profit, and the next rank's challenge starts, free. a bought one does not climb.`)}
 ${rule("limits", `no position over ${RULES.maxAtWorkX} times the account.`)}
-${rule("two tiers", `steady: the top 100 coins by market cap, every phoenix perp, prediction markets. hardcore: any coin with $100,000 in its pools. hardcore always costs more: it comes with a hardcore seat.`)}
+${rule("two tiers", `steady: the top 100 coins by market cap, every phoenix perp, prediction markets. hardcore: steady, plus the top 50 solana memes on coingecko. no other coin can be bought. hardcore always costs more: it comes with a hardcore seat.`)}
 </div>
 </div>
 </section>`);
