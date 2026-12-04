@@ -1,5 +1,5 @@
 import type { State, Session, Trade } from "../types";
-import { page, header, rankChip, climb, lossLine, kindTag, usd, signed, pct, price, cents, span, clock, day, esc, rankAt, fundedOf, RULES, MONO } from "../ui";
+import { page, header, rankChip, stepName, nextStep, lossLine, kindTag, usd, signed, pct, price, cents, span, clock, day, esc, rankAt, fundedOf, RULES, MONO } from "../ui";
 
 const color = (v: number) => (v >= 0 ? "#2F6B4F" : "#A8402D");
 const label = (no: string, name: string) => `<h2 style="flex: 0 0 240px; min-width: 0; margin: 0; font-size: 14px; font-weight: 500">${no ? `<span style="font-family: ${MONO}; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px">${no}</span>` : ""}${name}</h2>`;
@@ -72,9 +72,8 @@ ${stat(signed(b.seasonPnlMicro), "season profit", color(b.seasonPnlMicro))}${sta
 </div>
 </section>`;
 
-  const record = climbing ? block("the climb", "", "the climb", `<div style="max-width: 560px">${climb(r, b.wins, 56)}</div>
-<p style="margin: 18px 0 0; font-size: 17px">${lossLine(r, b.losses)}</p>
-<p style="margin: 6px 0 0; font-size: 13px; color: #67636B">each win is one step up. a session is lost at ${RULES.stopPct}% down, or if ${RULES.days} days end without profit.</p>`, 72) : "";
+  const record = climbing ? block("the climb", "", "the climb", `<div style="font-size: 22px; letter-spacing: -0.01em">${stepName(r, b.wins)} <span style="font-size: 14px; color: #67636B; letter-spacing: 0">next win: ${nextStep(r, b.wins)}</span></div>
+<p style="margin: 10px 0 0; font-size: 15px">${lossLine(r, b.losses)}</p>`, 72) : "";
 
   const oldest = [...p.sessions].reverse();
   const changes = oldest.filter((x) => x.rankAfter !== x.rank);

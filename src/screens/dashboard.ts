@@ -1,6 +1,6 @@
 // The dashboard for the person's one bot: its rank, the account, the prompt line, trading by hand, positions and orders.
 import type { State, Account, Position, Order, Session } from "../types";
-import { page, header, rankChip, climb, lossLine, kindTag, usd, signed, pct, price, cents, span, clock, BTN, BTN2, RANKS, fundedOf, RULES, MONO, GRAD, esc } from "../ui";
+import { page, header, rankChip, stepName, nextStep, lossLine, kindTag, usd, signed, pct, price, cents, span, clock, BTN, BTN2, RANKS, fundedOf, RULES, MONO, GRAD, esc } from "../ui";
 
 const H2 = "margin: 0; font-size: 14px; font-weight: 500";
 const NO = `font-family: ${MONO}; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px`;
@@ -20,12 +20,11 @@ const head = (no: string, label: string) => `<h2 style="${H2}"><span style="${NO
 const fundedChip = (micro: number) => `<span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px solid rgba(30, 27, 34, 0.28); background: ${GRAD}; font-family: ${MONO}; font-size: 11px; font-weight: 400">${fundedOf(micro).short}</span>`;
 const stack = (rank: number) => "$" + RANKS[Math.max(0, Math.min(RANKS.length - 1, rank))].stack.toLocaleString("en-US");
 
-// The climb through this rank, one step per win, and the losses it has left.
+// Where this bot stands on its rank, and the losses it has left.
 function standing(a: Account) {
   return `<div style="flex: 0 1 420px; min-width: 0">
-<div style="font-size: 14px; font-weight: 500">each win is one step up</div>
-<div style="margin-top: 16px">${climb(a.rank, a.wins)}</div>
-<p style="margin: 18px 0 0; font-size: 14px">${lossLine(a.rank, a.losses)}</p>
+<div style="font-size: 22px; letter-spacing: -0.01em">${stepName(a.rank, a.wins)} <span style="font-size: 14px; color: #67636B; letter-spacing: 0">next win: ${nextStep(a.rank, a.wins)}</span></div>
+<p style="margin: 10px 0 0; font-size: 14px">${lossLine(a.rank, a.losses)}</p>
 <p style="margin: 6px 0 0; ${NOTE}">a session is lost at ${RULES.stopPct}% down, or if ${RULES.days} days end without profit.</p>
 </div>`;
 }

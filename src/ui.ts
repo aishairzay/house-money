@@ -59,14 +59,11 @@ export function rankChip(rank: number, wins?: number) {
   return `<span style="display: inline-flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 10px; height: 14px; background: ${r.color}"></span>${wins == null ? r.name : stepName(rank, wins)}</span>`;
 }
 
-// The climb through one rank: its steps rising, then the next rank's first step. The steps reached are filled.
-export function climb(rank: number, wins: number, height = 44) {
-  const r = rankAt(rank), at = Math.min(Math.max(wins || 0, 0), RULES.wins - 1), last = rank >= RANKS.length - 1;
-  const steps = [...Array.from({ length: RULES.wins }, (_, k) => `${r.name} ${k + 1}`), last ? FUNDED[0].name : `${RANKS[rank + 1].name} 1`];
-  return `<div role="img" aria-label="${steps[at]}, next ${steps[at + 1]}" style="display: flex; align-items: flex-end; gap: 8px">${steps.map((label, k) => `<div style="flex: 1 1 0; min-width: 0">
-<div style="height: ${Math.round((height * (k + 1)) / steps.length)}px; box-sizing: border-box; ${k <= at ? "background: #1E1B22" : last && k === steps.length - 1 ? `background: ${GRAD}` : "border: 1px dashed #B4ADA2"}"></div>
-<div style="margin-top: 8px; font-family: ${MONO}; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: ${k === at ? "#1E1B22; font-weight: 500" : "#67636B"}">${label}</div></div>`).join("")}</div>`;
-}
+// Where the next win takes a ranked bot: the next step, the next rank, or past the top rank to the funded I challenge.
+export const nextStep = (rank: number, wins: number) => {
+  const w = Math.min(Math.max(wins || 0, 0), RULES.wins - 1);
+  return w + 1 < RULES.wins ? `${rankAt(rank).name} ${w + 2}` : rank < RANKS.length - 1 ? `${RANKS[rank + 1].name} 1` : `the ${FUNDED[0].name} challenge`;
+};
 
 // Losses at this rank, and where the last one leads.
 export const lossLine = (rank: number, losses: number) => `<span style="color: ${losses ? "#A8402D" : "#1E1B22"}">${losses || 0} of ${RULES.losses} losses.</span> <span style="color: #67636B">${rank > 0 ? `the last one drops it to ${rankAt(rank - 1).name} 1.` : `${RANKS[0].name} is the floor.`}</span>`;
