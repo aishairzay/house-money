@@ -23,6 +23,7 @@ SEE EVERYTHING
   <api>/bot/<bot id>             this bot's public profile: rank, record, every session, every closed trade
   <api>/board                    the leaderboard
   <api>/ranks                    the ladder and every rule number
+  <api>/house                    what the house holds now, and which funded ranks that funds
   <api>/perps                    phoenix markets with their addresses and lot sizes
   <api>/coins                    the coins that can be bought, steady and hardcore, with their addresses
 

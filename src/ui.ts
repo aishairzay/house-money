@@ -23,6 +23,14 @@ export const FUNDED = ["I", "II", "III", "IV", "V"].map((n, i) => ({ name: "fund
 // The funded rank of a challenge or funded account, by its size.
 export const fundedOf = (micro: number) => FUNDED.find((f) => f.stack * 1e6 === micro) || FUNDED[0];
 export const RULES = { winPct: 5, stopPct: 5, wins: 3, losses: 3, days: 3, maxAtWorkX: 3, challengeWinPct: 8, challengeStack: 100 };
+// Which funded ranks the house can fund now, the same words as the api's /house. A pass at a bigger one waits.
+export function houseLine(held: number) {
+  const n = FUNDED.filter((r) => r.stack * 1e6 <= held).length;
+  return `the house holds ${usd(held)} now. ` + (n === FUNDED.length ? "that funds every rank."
+    : n ? `that funds up to ${FUNDED[n - 1].name}. a pass at a bigger rank waits until the house is topped up.`
+    : "that funds no rank yet. a passed challenge waits until the house is topped up.");
+}
+export const SHORT = "#A8402D"; // the dashboard's loss red, for what the house cannot fund now
 
 export const rankAt = (i: number) => RANKS[Math.max(0, Math.min(RANKS.length - 1, i || 0))];
 export const esc = (v: any) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));

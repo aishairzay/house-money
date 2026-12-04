@@ -112,7 +112,11 @@ function account(s: State, a: Account | null) {
   if (!a) return `<p style="margin: 0; ${NOTE}">${s.bot?.signer ? "the account opens on the bot's first signed request." : "setting up the account."}</p>`;
   if (a.stage === "funded") return `${head("01", "account")}${fundedBlock(a)}`;
   const closing = a.wind ? `<p style="margin: 20px 0 0; font-size: 15px">the funded account hit ${RULES.stopPct}% down. it is being closed and its money goes back to the house.</p>` : "";
-  const last = closing + (a.passed ? `<p style="margin: 20px 0 0; font-size: 15px">challenge passed. <a href="/app/funded" data-nav style="color: #1E1B22">start the funded account</a></p>` : "") + (s.sessions[0] ? latest(s.sessions[0]) : "");
+  // Said only when the house holds less than this challenge's account: then a pass waits for it.
+  const size = a.stage === "challenge" ? a.startMicro : (a.seatStack || RULES.challengeStack) * 1e6;
+  const waits = s.house && (a.stage === "challenge" || a.passed) && s.house.usdcMicro < size
+    ? `<p style="margin: 20px 0 0; font-size: 15px; color: ${DOWN}">the house holds ${usd(s.house.usdcMicro)} now, less than this account. ${a.passed ? "the funded account starts when the house is topped up." : "if it passes first, funding waits until the house is topped up."}</p>` : "";
+  const last = closing + (a.passed ? `<p style="margin: 20px 0 0; font-size: 15px">challenge passed. <a href="/app/funded" data-nav style="color: #1E1B22">start the funded account</a></p>` : "") + waits + (s.sessions[0] ? latest(s.sessions[0]) : "");
   if (a.stage === "challenge") return `${head("01", "account")}${last}${challengeBlock(s, a)}`;
   const leaving = a.mode === "ranked" && a.sessionFills > 0;
   const modes = `<div role="group" aria-label="mode" style="margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; border-bottom: 1px solid #D9D3C9">

@@ -737,11 +737,15 @@ function accountText(v: any, base: string) {
   const up = a.rank < RANKS.length - 1 ? `to go up to ${rankAt(a.rank + 1).name}` : "to earn the funded I challenge";
   const down = a.rank > 0 ? `to go down to ${rankAt(a.rank - 1).name}` : `(${rankAt(0).name} is the floor)`;
   const pos = v.positions.map((p: any) => `${p.kind} ${p.side} ${p.asset}: ${usd(p.valueMicro)} at ${p.mark} (entry ${p.entry}), pnl ${usd(p.pnlMicro)}`);
+  // Said only when the house holds less than this challenge's account: then a pass waits for it.
+  const size = a.stage === "challenge" ? a.startMicro : (a.seatStack || SETTINGS.challengeStack) * 1e6;
+  const short = v.house != null && (a.stage === "challenge" || a.passed) && v.house < size;
   return [
     ...(v.note ? [v.note, ""] : []),
     row("account", `${usd(v.equity)}, started at ${usd(a.startMicro)}. cash ${usd(a.cashMicro)}.`),
     row(label, status),
     ...(a.passed ? [row("passed", `the challenge is passed. start the funded account with ${base}/fund and tell your person.`)] : []),
+    ...(short ? [row("the house", `holds ${usd(v.house)} now, less than this ${usd(size)} account. ${a.passed ? "the funded account starts when the house is topped up." : "if the challenge passes first, funding waits until the house is topped up."}`)] : []),
     ...(a.stage ? [] : [row("record", `wins ${a.wins} of ${SETTINGS.winsToRise} ${up}. losses ${a.losses} of ${SETTINGS.lossesToDrop} ${down}.`)]),
     row("at work", `${usd(v.exposure)} of at most ${usd(SETTINGS.maxAtWorkX * v.equity)} (${SETTINGS.maxAtWorkX} times the account).`),
     row("positions", pos[0] || "none"), ...pos.slice(1).map((x: string) => " ".repeat(14) + x),
@@ -755,6 +759,21 @@ const orderLine = (o: any) => `  ${when(o.ts)}  ${o.by}  ${o.status === "refused
 const SITE = "https://housemoney.openapps.xyz";
 const PUBLIC = "https://housemoney-api.bounded.page/api";
 const dollars = (n: number) => "$" + n.toLocaleString("en-US");
+
+// The usdc the house holds now, read the way /house reads it. null when the chain could not be read: then nothing is said.
+async function houseHeld(ctx: any): Promise<number | null> {
+  try {
+    const [usdc, address] = await Promise.all([chainQuery(ctx, "desk/house", "usdc"), chainQuery(ctx, "desk/house", "address")]);
+    return address ? Number(usdc ?? 0) : null;
+  } catch { return null; }
+}
+// Which funded ranks the house can fund now. A pass at a bigger one waits until the house is topped up.
+function houseLine(held: number) {
+  const n = RANKS.filter((r: any) => r.stack * 1e6 <= held).length;
+  return `the house holds ${usd(held)} now. ` + (n === RANKS.length ? "that funds every rank."
+    : n ? `that funds up to ${fundedName(n - 1)}. a pass at a bigger rank waits until the house is topped up.`
+    : "that funds no rank yet. a passed challenge waits until the house is topped up.");
+}
 
 // The bot's link: what is true now, then what to do first, then the urls, then the rules. Buying a challenge comes last.
 function instructions(base: string, v: any) {
@@ -823,6 +842,7 @@ function instructions(base: string, v: any) {
     "  account. fail it and the buy-in is spent. a buy-in is never refunded. a bought funded account",
     "  does not climb. the challenge replaces the bot's paper account: a ranked session you traded in",
     "  counts as a loss, the same as leaving ranked.",
+    ...(v.house != null ? [`  ${houseLine(v.house)}`] : []),
     "",
     "  you may tell your person that challenges exist. only suggest buying one when they ask, and",
     "  tell them the price first. use the steady tier unless they ask for hardcore.",
@@ -945,7 +965,8 @@ export default async function api(req: Request, ctx: any) {
     if (parts[0] === "house") {
       // What the house account holds, and the engine wallet that signs for funded accounts.
       const e = await engineState(ctx);
-      return json({ engine: e.address || "", ...(e.error ? { error: e.error } : {}), house: e.error ? { usdcMicro: 0, perpsMicro: 0, address: "" } : await desk(ctx, "house") });
+      const h = e.error ? { usdcMicro: 0, perpsMicro: 0, address: "" } : await desk(ctx, "house");
+      return json({ engine: e.address || "", ...(e.error ? { error: e.error } : {}), house: h, ...(h.address ? { text: houseLine(h.usdcMicro) } : {}) });
     }
     if (parts[0] === "checksig") {
       // Lets a bot test its signing before its owner hands it the account: sign "checksig/<your address>?ts=<now>".
@@ -982,7 +1003,9 @@ export default async function api(req: Request, ctx: any) {
     try { await checkWaiting(ctx, bot); } catch { /* the minute check runs it again, and its failures are counted */ }
 
     if (route === "" || route === "account") {
-      const v = await view(ctx, bot);
+      const viewed = await view(ctx, bot);
+      // What the house holds, for the link's buy section and for a challenge or a pass it may be too small for.
+      const v = { ...viewed, house: route === "" || viewed.acct.stage === "challenge" || viewed.acct.passed ? await houseHeld(ctx) : null };
       // House money: what the account really holds right now, read from the chain.
       const read = route === "account" && isFunded(v.acct) ? await desk(ctx, v.acct.seat) : null;
       const held = read?.address ? read : null; // no address means the chain read failed

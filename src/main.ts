@@ -4,7 +4,7 @@ import "./style.css";
 import landingHtml from "./landing.html?raw";
 
 import type { State, Position } from "./types";
-import { RANKS, FUNDED, RULES, GRAD, MONO, esc, rankAt, page, header, mark } from "./ui";
+import { RANKS, FUNDED, RULES, GRAD, MONO, esc, rankAt, page, header, mark, houseLine } from "./ui";
 import { signedOut, connectX, chooseAI, connectAI, approveAI, connectedAI } from "./screens/setup";
 import { dashboard } from "./screens/dashboard";
 import { bots } from "./screens/bots";
@@ -28,6 +28,7 @@ let wantApp = false;
 let sampled = false;
 let missing = false;                   // the bot profile asked for does not exist
 let loaded = "";                       // which markets or profile the current screen has asked for
+let houseAsked = false;                // the house is read once per page load, and again each time the funded screen opens
 const draft: Record<string, string> = {}; // what is typed in the form inputs, kept across redraws
 const INPUTS = ["botname", "signer", "o-action", "o-asset", "o-usd", "o-side"];
 
@@ -120,7 +121,10 @@ async function watchBot() {
   const id = s.bot.id;
   await refresh(); // the first call through the link also makes the account
   const on = (p: string, fn: (v: any) => void, opts: any = {}) => sdk.subscribe(p, { ...opts, onData: (v: any) => { fn(v); render(); }, onError: () => {} });
-  stops.push(await on(`accounts/${id}`, (v) => { if (v) s.acct = { ...s.acct, ...v }; }));
+  stops.push(await on(`accounts/${id}`, (v) => {
+    if (v) s.acct = { ...s.acct, ...v };
+    if (v && (v.stage === "challenge" || v.passed) && !houseAsked) loadHouse().then(render); // a pass may wait for the house
+  }));
   stops.push(await on(`accounts/${id}/positions`, (v) => (s.positions = withIds(v))));
   stops.push(await on(`accounts/${id}/orders`, (v) => (s.orders = [...(v || [])].sort((a, b) => b.ts - a.ts).slice(0, 15)), { limit: 100 }));
   stops.push(await on(`accounts/${id}/sessions`, (v) => (s.sessions = [...(v || [])].sort((a, b) => b.no - a.no)), { limit: 100 }));
@@ -142,6 +146,12 @@ setInterval(() => {
   if (!document.hidden && path() === "/app" && s.acct && document.activeElement?.tagName !== "SELECT") render();
 }, 60000);
 
+// What the house holds. A failed read leaves it unknown, and then nothing is said about it.
+async function loadHouse() {
+  houseAsked = true;
+  try { const h = (await (await fetch(`${API}/house`)).json()).house; s.house = h?.address ? h : null; } catch { /* unknown */ }
+}
+
 async function loadScreen() {
   const p = path();
   const want = p === "/app/markets" ? "markets" : p === "/app/funded" ? "funded" : p.startsWith("/bot/") ? p : "";
@@ -151,7 +161,7 @@ async function loadScreen() {
     if (want === "markets") s.markets = await (await fetch(`${API}/markets`)).json();
     else if (want === "funded") {
       s.pendingSeat = (s.bot && !s.acct?.seat && localStorage.getItem("seat:" + s.bot.id)) || "";
-      s.house = (await (await fetch(`${API}/house`)).json()).house;
+      await loadHouse();
       if (s.bot?.signer) s.own = await (await fetch(`${API}/wallet/${s.bot.signer}`)).json();
     }
     else { s.profile = null; missing = false; const r = await (await fetch(`${API}${want}`)).json(); if (r.bot) s.profile = r; else missing = true; }
@@ -347,6 +357,15 @@ function mountLanding() {
   heroFrame(0);
   heroTimer = setInterval(() => { t = (t + 1) % (N + 3); heroFrame(t); }, 1400);
   ask("pay");
+  // The house's balance as the last statement on house money: its first sentence bold, the rest quiet.
+  const showHouse = () => {
+    const el = $("l-house");
+    if (!s.house || !el) return;
+    const [held, ...rest] = houseLine(s.house.usdcMicro).split(". ");
+    el.innerHTML = `<span style="font-weight: 500">${held}.</span> <span style="color: #67636B">${rest.join(". ")}</span>`;
+    el.hidden = false;
+  };
+  if (houseAsked || sampled) showHouse(); else loadHouse().then(showHouse);
 }
 
 function ask(q: string) {

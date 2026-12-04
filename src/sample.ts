@@ -61,7 +61,11 @@ export function sample(name: string): Partial<State> {
   if (name === "earned2") Object.assign(a, { rank: 4, stage: "challenge", seatStack: 1000, wins: 0, losses: 0, startMicro: 1000 * M, equityMicro: 1032 * M, cashMicro: 600 * M, exposureMicro: 440 * M });
   if (name === "seatpassed") Object.assign(a, { passed: true, seat: "s1", seatStack: 1000 });
   if (name === "closing") Object.assign(a, { wind: "{}" });
-  if (name === "funded" || name === "seatpassed" || name === "closing" || name === "climbing" || name === "earned2" || name === "1") Object.assign(base, { house: { usdcMicro: 2480 * M, address: "aNanCC3hHnB5mdr8gjghRYnZExKv9o59RBViGo2j1Aq" }, user: { id: "u1", email: "sample@example.com", address: "4s6trvYd2GsnVy5CMmamJ6iqoMpxHuWYosYRi4W8qync" } });
+  if (name === "houseshort") Object.assign(a, { rank: 4, stage: "challenge", seatStack: 5000, wins: 0, losses: 0, startMicro: 5000 * M, equityMicro: 5120 * M, cashMicro: 3000 * M, exposureMicro: 2100 * M });
+  if (name === "passedshort") Object.assign(a, { rank: 4, passed: true, seatStack: 25000, startMicro: 25000 * M, equityMicro: 25000 * M, cashMicro: 25000 * M, exposureMicro: 0 }), (base.positions = []);
+  if (name === "seatshort") Object.assign(a, { passed: true, seat: "s1", seatStack: 25000 });
+  if (name === "housezero") Object.assign(base, { house: { usdcMicro: 0, address: "aNanCC3hHnB5mdr8gjghRYnZExKv9o59RBViGo2j1Aq" } });
+  if (name === "funded" || name === "seatpassed" || name === "closing" || name === "climbing" || name === "earned2" || name === "houseshort" || name === "passedshort" || name === "seatshort" || name === "1") Object.assign(base, { house: { usdcMicro: 2480 * M, address: "aNanCC3hHnB5mdr8gjghRYnZExKv9o59RBViGo2j1Aq" }, user: { id: "u1", email: "sample@example.com", address: "4s6trvYd2GsnVy5CMmamJ6iqoMpxHuWYosYRi4W8qync" } });
   if (name === "nokey") Object.assign(base, { hasKey: false, pasteLine: "" });
   if (name === "new") Object.assign(base, { acct: null, positions: [], orders: [], sessions: [] });
   if (name === "nox") Object.assign(base, { x: null, bot: null, acct: null });
