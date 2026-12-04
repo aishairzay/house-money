@@ -191,6 +191,7 @@ const actions: Record<string, (el: HTMLElement) => any> = {
     await useSeat(id);
   }),
   useseat: () => act(() => useSeat(s.acct?.seat || s.pendingSeat)),
+  fund: () => act(async () => { await call("fund", {}); loaded = ""; }),
   claim: () => act(async () => { await call("claim", {}); loaded = ""; }),
   signin: () => {
     if (s.user || (!s.known && localStorage.getItem("hm:in"))) return go("/app");
@@ -275,20 +276,20 @@ document.addEventListener("click", (e) => {
 
 // ---------- landing (the locked design, markup in landing.html) ----------
 const LADDER = [...RANKS, ...FUNDED];
-const SHORT = ["I", "II", "III", "IV", "V", "VI", "I", "II", "III", "IV", "V"];
+const SHORT = LADDER.map((r) => r.short), N = LADDER.length, F = RANKS.length;
 const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
-const hOf = (k: number) => 0.15 + k * 0.066;
+const hOf = (k: number) => 0.15 + k * 0.073;
 let heroTimer: any = 0;
 
 function heroFrame(t: number) {
-  const i = Math.min(t, 10), real = i >= 6, r = LADDER[i];
+  const i = Math.min(t, N - 1), real = i >= F, r = LADDER[i];
   $("h-kind").textContent = real ? "funded · house money" : "ranked · paper trading";
   $("h-name").textContent = r.name;
   $("h-size").textContent = "$" + r.stack.toLocaleString();
   $("h-note").innerHTML = real ? "house money, ours.<br>you keep 80% of the profits." : "paper trading. nothing to lose.<br>rank up to earn house money.";
   [...$("h-steps").children].forEach((box: any, k: number) => { box.firstChild.style.height = k <= i ? "100%" : "0%"; });
   [...$("h-labels").children].forEach((el: any, k: number) => { el.style.color = k === i ? "#1E1B22" : k < i ? "#67636B" : "#A8A29A"; el.style.fontWeight = k === i ? "500" : "400"; });
-  $("h-mark").style.left = `calc(22px + (100% - 38px) * ${(i + 0.5) / 11} - 3px)`;
+  $("h-mark").style.left = `calc(22px + (100% - 38px) * ${(i + 0.5) / N} - 3px)`;
   $("h-mark").style.bottom = `calc(42px + (100% - 64px) * ${hOf(i)} + 8px)`;
   $("h-gate").style.borderLeftColor = real ? "#1E1B22" : "#B4ADA2";
   $("h-gate-label").style.opacity = real ? "1" : "0";
@@ -301,12 +302,13 @@ function ladderRule(i: number) {
   document.querySelectorAll("[data-rk]").forEach((el: any) => (el.style.opacity = !li || el === li ? "1" : "0.45"));
   if (!li) { pop.hidden = true; return; }
   const money = (n: number) => "$" + n.toLocaleString("en-US");
-  const r = LADDER[i], S = RULES, funded = i >= 6;
+  const r = LADDER[i], S = RULES, funded = i >= F;
   const rows: [string, string][] = funded
-    ? [["account", money(r.stack)], ["challenge", `+${S.challengeWinPct}% before -${S.stopPct}%`], ["stop", `-${S.stopPct}%, closes`], ["your share", "80%"],
-       ["standard", money((r.stack * FEE.standard) / 100)], ["", "top 100 coins, perps"], ["wide", money((r.stack * FEE.wide) / 100)], ["", "any coin, 10% each"]]
+    ? [["account", money(r.stack)], ["challenge", `+${S.challengeWinPct}% before -${S.stopPct}%`], ["earn it free", i === F ? `clear ${RANKS[F - 1].name}` : `+${S.challengeWinPct}% on ${LADDER[i - 1].name}`],
+       ["or one try, standard", money((r.stack * FEE.standard) / 100)], ["", "top 100 coins, perps"], ["or one try, wide", money((r.stack * FEE.wide) / 100)], ["", "any coin, 10% each"],
+       ["stop", `-${S.stopPct}%, closes`], ["your share", "80%"]]
     : [["account", money(r.stack)], ["session", `up to ${S.days} days`], ["win", `+${S.winPct}%`], ["loss", `-${S.stopPct}%`],
-       ["up a rank", `${S.wins} wins`], ["down a rank", i ? `${S.losses} losses` : "floor"], ["coins", "top 100"], ...(i === 5 ? [["next", "funded I challenge"] as [string, string]] : [])];
+       ["up a rank", `${S.wins} wins`], ["down a rank", i ? `${S.losses} losses` : "floor"], ["coins", "top 100"], ...(i === F - 1 ? [["next", `${LADDER[F].name} challenge`] as [string, string]] : [])];
   pop.innerHTML = `<div style="display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 8px; border-bottom: 1px solid #1E1B22"><span style="font-size: 14px; font-weight: 500">${r.name}</span><span style="font-family: ${MONO}; font-size: 11px; color: #67636B">${funded ? "house money" : "paper"}</span></div>`
     + rows.map(([k, v]) => `<div style="display: flex; justify-content: space-between; gap: 12px; margin-top: ${k ? 7 : 1}px; font-family: ${MONO}; font-size: 11px"><span style="color: #67636B">${k}</span><span style="text-align: right${k ? "" : "; color: #67636B"}">${v}</span></div>`).join("");
   pop.hidden = false;
@@ -331,15 +333,15 @@ document.addEventListener("submit", (e) => {
 function mountLanding() {
   clearInterval(heroTimer);
   $("app").innerHTML = landingHtml.replace("<!--mark-->", mark());
-  $("h-steps").innerHTML = SHORT.map((_, k) => `<div style="position: relative; flex: 1 1 0; min-width: 0; height: ${hOf(k) * 100}%; box-sizing: border-box; border: 1px ${k >= 6 ? "solid rgba(30, 27, 34, 0.28)" : "dashed #B4ADA2"}; overflow: hidden"><div style="position: absolute; left: 0; right: 0; bottom: 0; height: 0%; background: ${k >= 6 ? GRAD : "#D2CBBF"}; transition: height 0.7s ${EASE}"></div></div>`).join("");
+  $("h-steps").innerHTML = SHORT.map((_, k) => `<div style="position: relative; flex: 1 1 0; min-width: 0; height: ${hOf(k) * 100}%; box-sizing: border-box; border: 1px ${k >= F ? "solid rgba(30, 27, 34, 0.28)" : "dashed #B4ADA2"}; overflow: hidden"><div style="position: absolute; left: 0; right: 0; bottom: 0; height: 0%; background: ${k >= F ? GRAD : "#D2CBBF"}; transition: height 0.7s ${EASE}"></div></div>`).join("");
   $("h-labels").innerHTML = SHORT.map((x) => `<span style="flex: 1 1 0; min-width: 0; text-align: center; transition: color 0.4s">${x}</span>`).join("");
   $("h-mark").style.cssText = `position: absolute; transform: translateX(-50%); padding: 3px 7px; background: #1E1B22; color: #F3F0EA; white-space: nowrap; font-family: ${MONO}; font-size: 10px; transition: left 0.7s ${EASE}, bottom 0.7s cubic-bezier(0.34, 1.56, 0.64, 1)`;
-  $("h-gate").style.cssText = `position: absolute; top: 22px; bottom: 16px; left: calc(22px + (100% - 38px) * ${6 / 11} - 3.5px); border-left: 1px dashed #B4ADA2; transition: border-color 0.5s`;
+  $("h-gate").style.cssText = `position: absolute; top: 22px; bottom: 16px; left: calc(22px + (100% - 38px) * ${F / N} - 3.5px); border-left: 1px dashed #B4ADA2; transition: border-color 0.5s`;
   $("h-gate-label").style.cssText = `position: absolute; top: 0; left: 8px; font-family: ${MONO}; font-size: 10px; transition: opacity 0.5s; opacity: 0`;
   ladderRule(-1);
   let t = 0;
   heroFrame(0);
-  heroTimer = setInterval(() => { t = (t + 1) % 14; heroFrame(t); }, 1400);
+  heroTimer = setInterval(() => { t = (t + 1) % (N + 3); heroFrame(t); }, 1400);
   ask("pay");
 }
 

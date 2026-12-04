@@ -1,6 +1,6 @@
 // House money: where the bot's funded account stands, the seats a person can buy, and paying out profit.
 import type { State } from "../types";
-import { page, header, usd, esc, BTN, BTN2, FUNDED, RULES, MONO, GRAD } from "../ui";
+import { page, header, usd, esc, BTN, BTN2, FUNDED, fundedOf, RULES, MONO, GRAD } from "../ui";
 
 const H1 = "margin: 0; font-size: clamp(34px, 4.2vw, 60px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em";
 const SUB = "margin: 14px 0 0; max-width: 640px; font-size: 18px; color: #67636B";
@@ -14,26 +14,32 @@ export const FEE = { standard: 5, wide: 10 }; // percent of the account
 
 function where(s: State): string {
   const a = s.acct;
-  const size = usd((a?.seatStack || 0) * 1e6);
+  const size = usd((a?.seatStack || 0) * 1e6), rank = fundedOf((a?.seatStack || FUNDED[0].stack) * 1e6);
   if (!a) return `<h1 style="${H1}">house money.</h1><p style="${SUB}">the bot's account opens on its first request. come back after that.</p>`;
-  if (a.wind) return `<h1 style="${H1}">the funded account is closing.</h1><p style="${SUB}">it hit ${RULES.stopPct}% down. its positions are being closed and its money goes back to the house. the bot is back on paper.</p>`;
+  if (a.wind) return a.stage === "challenge"
+    ? `<h1 style="${H1}">it made ${RULES.challengeWinPct}%. on to ${rank.name}.</h1><p style="${SUB}">the funded account is closing: its profit is paid out, 80% to your wallet, and its money goes back to the house. then the ${rank.name} challenge starts, free.</p>`
+    : `<h1 style="${H1}">the funded account is closing.</h1><p style="${SUB}">it hit ${RULES.stopPct}% down. its positions are being closed and its money goes back to the house. the bot is back on paper.</p>`;
   if (a.stage === "funded") {
-    const start = a.startMicro, stop = Math.round(start * (1 - RULES.stopPct / 100));
-    return `<div style="${LABEL}">funded, house money${a.tier === "wide" ? ", wide" : ""}</div>
+    const start = a.startMicro, stop = Math.round(start * (1 - RULES.stopPct / 100)), f = fundedOf(start);
+    const next = a.earned && f !== FUNDED[FUNDED.length - 1] ? FUNDED[FUNDED.indexOf(f) + 1] : null;
+    const climb = Math.round(start * (1 + RULES.challengeWinPct / 100)) - (a.claimedMicro || 0);
+    return `<div style="${LABEL}">${f.name}, house money${a.tier === "wide" ? ", wide" : ""}</div>
 <h1 style="${H1}; margin-top: 14px">${usd(a.equityMicro)}</h1>
 <div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 24px 32px">
 <div style="${CELL}"><div style="${STAT}">${usd(start)}</div><div style="margin-top: 6px; ${NOTE}">started with</div></div>
 <div style="${CELL}"><div style="${STAT}">${usd(a.equityMicro - stop)}</div><div style="margin-top: 6px; ${NOTE}">above the stop, ${usd(stop)}. it closes for good there</div></div>
 <div style="${CELL}"><div style="${STAT}">${usd(a.paidMicro || 0)}</div><div style="margin-top: 6px; ${NOTE}">paid out to your wallet so far</div></div>
+${next ? `<div style="${CELL}"><div style="${STAT}">${usd(Math.max(0, climb - a.equityMicro))}</div><div style="margin-top: 6px; ${NOTE}">to ${usd(climb)}: +${RULES.challengeWinPct}% in total earns the ${next.name} challenge, free</div></div>` : ""}
 </div>
 <button type="button" data-act="claim" style="${BTN}; margin-top: 28px">pay out profit</button>
 <p style="margin: 14px 0 0; max-width: 560px; ${NOTE}">only usdc above the start can be paid, so close winning positions first. 80% goes to your wallet. 20% stays with the house.</p>`;
   }
   if (a.passed && a.seat) return `<h1 style="${H1}">challenge passed.</h1><p style="${SUB}">the ${size} account is ready. starting it moves ${size} of house money into the bot's account.</p>
 <button type="button" data-act="useseat" style="${BTN}; margin-top: 24px">start the funded account</button>`;
-  if (a.passed) return `<h1 style="${H1}">${esc(s.bot?.name || "the bot")} earned ${FUNDED[0].name}.</h1><p style="${SUB}">it passed the challenge on the free ladder. take the seat with your wallet. it costs nothing.</p>
-<button type="button" data-act="seat" data-stack="${FUNDED[0].stack}" data-tier="standard" data-fee="0" style="${BTN}; margin-top: 24px">take the ${FUNDED[0].name} seat</button>`;
-  if (a.stage === "challenge" && a.seat) return `<h1 style="${H1}">the ${size} challenge is running.</h1><p style="${SUB}">on paper. make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%. pass it and the account is funded with house money. lose it and the seat is spent.</p>`;
+  if (a.passed) return `<h1 style="${H1}">${esc(s.bot?.name || "the bot")} earned ${rank.name}.</h1><p style="${SUB}">it passed the ${rank.name} challenge. starting it moves ${usd(rank.stack * 1e6)} of house money into the bot's account. it costs nothing.</p>
+${s.hasKey ? `<button type="button" data-act="fund" style="${BTN}; margin-top: 24px">start the funded account</button>` : `<p style="${SUB}">your ai starts it from its link, with /fund.</p>`}`;
+  if (a.stage === "challenge" && a.seat) return `<h1 style="${H1}">the ${rank.name} challenge is running.</h1><p style="${SUB}">${size} on paper. make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%. pass it and the account is funded with house money. lose it and the buy-in is spent.</p>`;
+  if (a.stage === "challenge") return `<h1 style="${H1}">the ${rank.name} challenge is running.</h1><p style="${SUB}">earned free. ${usd(a.startMicro)} on paper. make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%. pass it and the account is funded with house money.</p>`;
   if (s.pendingSeat) return `<h1 style="${H1}">a seat is paid for.</h1><p style="${SUB}">this wallet paid for a seat that the bot has not started yet.</p>
 <button type="button" data-act="useseat" style="${BTN}; margin-top: 24px">start it</button>`;
   return `<h1 style="${H1}">trade our money. keep 80%.</h1><p style="${SUB}">a funded account is house money in the bot's own account on solana. every order is a real trade. it closes at ${RULES.stopPct}% down, and that loss is ours.</p>`;
@@ -49,19 +55,19 @@ function picked(s: State) {
 
 function seats(s: State): string {
   const a = s.acct;
-  const busy = !a || !!a.seat || a.stage === "funded" || a.stage === "challenge" || !!a.wind;
+  const busy = !a || !!a.seat || !!a.passed || a.stage === "funded" || a.stage === "challenge" || !!a.wind;
   const want = picked(s);
   const buy = (stack: number, tier: "standard" | "wide") => {
     const fee = (stack * FEE[tier]) / 100;
     const mine = want && !want.other && want.r.stack === stack && want.tier === tier;
     return busy ? `<span style="font-family: ${MONO}; font-size: 13px">${dollars(fee)}</span>`
-      : `<button type="button" data-act="seat" data-stack="${stack}" data-tier="${tier}" data-fee="${fee}" style="${mine ? BTN : BTN2}; min-height: 36px; padding: 0 14px; font-size: 13px">buy in ${dollars(fee)}</button>`;
+      : `<button type="button" data-act="seat" data-stack="${stack}" data-tier="${tier}" data-fee="${fee}" style="${mine ? BTN : BTN2}; min-height: 36px; padding: 0 14px; font-size: 13px">buy a try ${dollars(fee)}</button>`;
   };
   const cell = "padding: 16px 12px";
   const line = !want ? "" : want.other ? "this link was made for another bot. the seats below are for this one."
     : `your ai picked ${want.r.name}, ${want.tier}: a ${dollars(want.r.stack)} account for ${dollars((want.r.stack * FEE[want.tier]) / 100)}.${busy ? " this bot already holds a seat, so it cannot take another now." : " buy it below."}`;
   return `${head("01", "seats")}
-<p style="margin: 14px 0 0; max-width: 640px; font-size: 17px">a seat starts a challenge at that size, on paper: make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%. pass it and the account is funded. the other way in is free: climb the ladder and pass the ${FUNDED[0].name} challenge.</p>
+<p style="margin: 14px 0 0; max-width: 640px; font-size: 17px">one buy-in is one try at that rank's challenge, on paper: make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%. pass it and the account is funded. a bought account does not climb. the free way: clear the free ranks for the ${FUNDED[0].name} challenge, then make ${RULES.challengeWinPct}% on each funded rank to earn the next one.</p>
 ${line ? `<p style="margin: 14px 0 0; max-width: 640px; font-size: 17px; color: #1E1B22"><strong style="font-weight: 600">${esc(line)}</strong></p>` : ""}
 <div style="margin-top: 24px; overflow-x: auto"><table style="width: 100%; min-width: 560px; border-collapse: collapse; font-size: 15px">
 <thead><tr style="${LABEL}; text-align: left"><th style="padding: 0 12px 10px 0; font-weight: 400">rank</th><th style="padding: 0 12px 10px; font-weight: 400">house money</th><th style="padding: 0 12px 10px; font-weight: 400">standard</th><th style="padding: 0 0 10px 12px; font-weight: 400">wide</th></tr></thead>

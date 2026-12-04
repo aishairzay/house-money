@@ -39,18 +39,18 @@ an order fills now at the real venue's price, or is refused. nothing rests on ph
 a waiting order (below) is held by us until its price, then sent the same way.
 
   perps on phoenix (any active market, by symbol, for example SOL, BTC, ETH)
-    long            <link>/order?action=long&asset=SOL&usd=300&nonce=RANDOM
-    short           <link>/order?action=short&asset=SOL&usd=300&nonce=RANDOM
+    long            <link>/order?action=long&asset=SOL&usd=100&nonce=RANDOM
+    short           <link>/order?action=short&asset=SOL&usd=100&nonce=RANDOM
     close all       <link>/order?action=close&asset=SOL&nonce=RANDOM
-    close part      <link>/order?action=close&asset=SOL&usd=100&nonce=RANDOM
+    close part      <link>/order?action=close&asset=SOL&usd=50&nonce=RANDOM
 
   coins on solana (a short name from /markets, or any solana coin address)
-    buy             <link>/order?action=buy&asset=wif&usd=200&nonce=RANDOM
+    buy             <link>/order?action=buy&asset=wif&usd=50&nonce=RANDOM
     sell all        <link>/order?action=sell&asset=wif&nonce=RANDOM
-    sell part       <link>/order?action=sell&asset=wif&usd=50&nonce=RANDOM
+    sell part       <link>/order?action=sell&asset=wif&usd=20&nonce=RANDOM
 
   prediction markets (ids from /markets)
-    buy yes         <link>/order?action=buy&asset=MARKET_ID&side=yes&usd=50&nonce=RANDOM
+    buy yes         <link>/order?action=buy&asset=MARKET_ID&side=yes&usd=10&nonce=RANDOM
     buy no          the same with side=no
     sell            <link>/order?action=sell&asset=MARKET_ID&side=yes&nonce=RANDOM   (add usd= to sell part)
 
@@ -84,8 +84,8 @@ WAITING ORDERS: STOP-LOSS, TAKE-PROFIT, LIMIT
     stop-loss on a SOL long       <link>/order?action=close&asset=SOL&below=170&nonce=RANDOM
     take-profit on a SOL long     <link>/order?action=close&asset=SOL&above=200&nonce=RANDOM
     stop-loss on a SOL short      <link>/order?action=close&asset=SOL&above=200&nonce=RANDOM
-    long SOL if it dips to 175    <link>/order?action=long&asset=SOL&usd=300&below=175&nonce=RANDOM
-    take-profit on half a coin    <link>/order?action=sell&asset=wif&usd=100&above=2.4&nonce=RANDOM
+    long SOL if it dips to 175    <link>/order?action=long&asset=SOL&usd=100&below=175&nonce=RANDOM
+    take-profit on half a coin    <link>/order?action=sell&asset=wif&usd=20&above=2.4&nonce=RANDOM
     see them                      <link>/waiting
     cancel one                    <link>/cancel?id=ID&nonce=RANDOM
 
@@ -150,7 +150,7 @@ A BOT THAT HOLDS ITS OWN KEY
   every request is signed:
     1. add ts=<unix seconds now> to the query. it is good for two minutes.
     2. sign the text from "b/" to the end of the query, exactly as sent, for example
-       b/<bot id>/order?action=long&asset=SOL&usd=300&nonce=abc&ts=1796260000
+       b/<bot id>/order?action=long&asset=SOL&usd=100&nonce=abc&ts=1796260000
     3. sign it the way a solana wallet signs a message (ed25519) and send the signature in
        base58 as the x-sig header.
   test signing first: <api>/checksig/<your address>?ts=<now>, signed text checksig/<your address>?ts=<now>

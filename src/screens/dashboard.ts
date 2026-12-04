@@ -1,6 +1,6 @@
 // The dashboard for the person's one bot: its rank, the account, the prompt line, trading by hand, positions and orders.
 import type { State, Account, Position, Order, Session } from "../types";
-import { page, header, rankChip, marks, kindTag, usd, signed, pct, price, cents, span, clock, BTN, BTN2, RANKS, FUNDED, RULES, MONO, GRAD, esc } from "../ui";
+import { page, header, rankChip, marks, kindTag, usd, signed, pct, price, cents, span, clock, BTN, BTN2, RANKS, FUNDED, fundedOf, RULES, MONO, GRAD, esc } from "../ui";
 
 const H2 = "margin: 0; font-size: 14px; font-weight: 500";
 const NO = `font-family: ${MONO}; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px`;
@@ -17,12 +17,12 @@ const tab = (on: boolean) => `min-height: 44px; padding: 0; border: 0; border-ra
 const colour = (v: number) => (v >= 0 ? UP : DOWN);
 const pctOf = (part: number, whole: number) => (whole ? (part / whole) * 100 : 0);
 const head = (no: string, label: string) => `<h2 style="${H2}"><span style="${NO}">${no}</span>${label}</h2>`;
-const fundedChip = () => `<span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px solid rgba(30, 27, 34, 0.28); background: ${GRAD}; font-family: ${MONO}; font-size: 11px; font-weight: 400">${FUNDED[0].short}</span>`;
+const fundedChip = (micro: number) => `<span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px solid rgba(30, 27, 34, 0.28); background: ${GRAD}; font-family: ${MONO}; font-size: 11px; font-weight: 400">${fundedOf(micro).short}</span>`;
 const stack = (rank: number) => "$" + RANKS[Math.max(0, Math.min(RANKS.length - 1, rank))].stack.toLocaleString("en-US");
 
 // Wins and losses at this rank, each with where it leads.
 function counts(a: Account) {
-  const up = a.rank >= RANKS.length - 1 ? (a.passed ? "free VI is the top for now" : "the funded I challenge") : "up to " + RANKS[a.rank + 1].name;
+  const up = a.rank >= RANKS.length - 1 ? (a.passed ? `${RANKS[RANKS.length - 1].name} is the top for now` : `the ${FUNDED[0].name} challenge`) : "up to " + RANKS[a.rank + 1].name;
   const down = a.rank <= 0 ? "free I is the floor" : "down to " + RANKS[a.rank - 1].name;
   const row = (label: string, n: number, kind: "wins" | "losses", lead: string, top: number) => `<div style="margin-top: ${top}px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px">
 <span style="flex: 0 0 52px; font-size: 14px">${label}</span>
@@ -40,8 +40,8 @@ ${row("wins", a.wins, "wins", up, 14)}${row("losses", a.losses, "losses", down, 
 // The bot's name and what it is playing for.
 function top(s: State, a: Account | null) {
   let sub = "";
-  if (a?.stage === "funded") sub = `<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 18px">${fundedChip()}funded</span><span style="font-size: 15px; color: #67636B">${usd(a.startMicro)} of house money. every order is a real trade</span>`;
-  else if (a?.stage === "challenge") sub = `<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 18px">${fundedChip()}${a.seat ? usd(a.startMicro) : FUNDED[0].name} challenge</span>`;
+  if (a?.stage === "funded") sub = `<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 18px">${fundedChip(a.startMicro)}${fundedOf(a.startMicro).name}</span><span style="font-size: 15px; color: #67636B">${usd(a.startMicro)} of house money. every order is a real trade</span>`;
+  else if (a?.stage === "challenge") sub = `<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 18px">${fundedChip(a.startMicro)}${fundedOf(a.startMicro).name} challenge</span>`;
   else if (a?.mode === "ranked") sub = `<span style="font-size: 18px">${rankChip(a.rank)}</span><span style="font-size: 15px; color: #67636B">${stack(a.rank)}, paper trading</span>`;
   else if (a) sub = `<span style="font-size: 15px; color: #67636B">for fun, paper trading, no ranks</span>`;
   const ranked = a && a.mode === "ranked" && a.stage !== "challenge" && a.stage !== "funded";
@@ -57,10 +57,9 @@ ${a && ranked ? counts(a) : ""}
 
 // One compact line for the newest finished session.
 function latest(x: Session) {
-  const challenge = x.kind === "challenge";
-  const target = challenge ? RULES.challengeWinPct : RULES.winPct;
+  const target = x.kind === "challenge" || x.kind === "funded" ? RULES.challengeWinPct : RULES.winPct;
   const why = x.reason === "target" ? `reached +${target}%` : x.reason === "stop" ? `hit ${RULES.stopPct}% down` : x.reason === "left" ? "left ranked" : x.result === "won" ? `in profit when ${RULES.days} days ended` : `${RULES.days} days ended without profit`;
-  const name = challenge ? `${FUNDED[0].name} challenge` : `session ${x.no}`;
+  const name = x.kind === "challenge" ? `${fundedOf(x.startMicro).name} challenge` : x.kind === "funded" ? fundedOf(x.startMicro).name : `session ${x.no}`;
   const move = x.rankAfter !== x.rank ? `<span>${x.rankAfter > x.rank ? "up to" : "down to"} ${RANKS[Math.max(0, Math.min(RANKS.length - 1, x.rankAfter))].name}</span>` : "";
   return `<div style="margin-top: 32px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 12px 0; border-top: 1px solid #D9D3C9; border-bottom: 1px solid #D9D3C9; font-family: ${MONO}; font-size: 12px">
 <span style="color: #67636B">last</span><span>${name} <span style="color: ${x.result === "won" ? UP : DOWN}">${x.result}</span></span><span style="color: #67636B">${why}</span><span style="color: ${colour(x.pnlBps)}">${pct(x.pnlBps / 100)} ${signed(x.pnlMicro)}</span>${move}

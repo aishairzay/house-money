@@ -1,5 +1,5 @@
 import type { State, Session, Trade } from "../types";
-import { page, header, rankChip, marks, kindTag, usd, signed, pct, price, cents, span, clock, day, esc, rankAt, RANKS, RULES, MONO } from "../ui";
+import { page, header, rankChip, marks, kindTag, usd, signed, pct, price, cents, span, clock, day, esc, rankAt, RANKS, FUNDED, fundedOf, RULES, MONO } from "../ui";
 
 const color = (v: number) => (v >= 0 ? "#2F6B4F" : "#A8402D");
 const label = (no: string, name: string) => `<h2 style="flex: 0 0 240px; min-width: 0; margin: 0; font-size: 14px; font-weight: 500">${no ? `<span style="font-family: ${MONO}; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px">${no}</span>` : ""}${name}</h2>`;
@@ -8,7 +8,7 @@ const quiet = (text: string) => `<p style="margin: 0; padding: 16px 0; border-to
 const moved = (x: Session) => (x.rankAfter > x.rank ? "up" : "down");
 
 function why(x: Session) {
-  if (x.reason === "target") return `reached +${x.kind === "challenge" ? RULES.challengeWinPct : RULES.winPct}%`;
+  if (x.reason === "target") return `reached +${x.kind === "challenge" || x.kind === "funded" ? RULES.challengeWinPct : RULES.winPct}%`;
   if (x.reason === "stop") return `${RULES.stopPct}% down`;
   if (x.reason === "time") return `${RULES.days} days ran out`;
   return "left the session";
@@ -37,11 +37,10 @@ function trade(t: Trade) {
 }
 
 function session(x: Session, k: number) {
-  const challenge = x.kind === "challenge";
   const change = x.rankAfter !== x.rank ? `<div style="font-family: ${MONO}; font-size: 12px; color: #67636B">${moved(x)} to ${rankAt(x.rankAfter).name}</div>` : "";
   return `<tr style="border-top: 1px solid ${k === 0 ? "#1E1B22" : "#D9D3C9"}">
 <th scope="row" style="padding: 14px 12px 14px 0; text-align: left; font-family: ${MONO}; font-size: 13px; font-weight: 400">${x.no}</th>
-<td style="padding: 14px 12px">${challenge ? "funded I challenge" : "ranked"}</td>
+<td style="padding: 14px 12px">${x.kind === "challenge" ? `${fundedOf(x.startMicro).name} challenge` : x.kind === "funded" ? fundedOf(x.startMicro).name : "ranked"}</td>
 <td style="padding: 14px 12px">${rankChip(x.rank)}</td>
 <td style="padding: 14px 12px">${x.result === "won" ? "won" : `<span style="color: #A8402D">lost</span>`}, ${why(x)}${change}</td>
 <td style="padding: 14px 12px; font-family: ${MONO}; font-size: 13px; color: #67636B">${span(x.endedAt - x.startedAt)}</td>
@@ -58,9 +57,9 @@ export function profile(s: State): string {
   const stat = (big: string, small: string, c = "#1E1B22") => `<div style="flex: 1 1 auto; white-space: nowrap; padding-top: 18px; border-top: 1px solid #D9D3C9">
 <div style="font-size: clamp(30px, 3.2vw, 44px); line-height: 1.05; letter-spacing: -0.03em; color: ${c}">${big}</div>
 <div style="margin-top: 8px; font-size: 14px; color: #67636B">${small}</div></div>`;
-  const stage = b.funded ? `<p style="margin: 16px 0 0; font-size: 15px">funded. trading house money${b.paidMicro ? `, ${usd(b.paidMicro)} paid out so far` : ""}.</p>`
-    : b.stage === "challenge" ? `<p style="margin: 16px 0 0; font-size: 15px">in the funded I challenge. make ${RULES.challengeWinPct}% before it loses ${RULES.stopPct}%.</p>`
-    : b.passed ? `<p style="margin: 16px 0 0; font-size: 15px">passed the funded I challenge.</p>` : "";
+  const stage = b.funded ? `<p style="margin: 16px 0 0; font-size: 15px">${fundedOf(b.accountMicro).name}. trading house money${b.paidMicro ? `, ${usd(b.paidMicro)} paid out so far` : ""}.</p>`
+    : b.stage === "challenge" ? `<p style="margin: 16px 0 0; font-size: 15px">in the ${fundedOf(b.accountMicro).name} challenge. make ${RULES.challengeWinPct}% before it loses ${RULES.stopPct}%.</p>`
+    : b.passed ? `<p style="margin: 16px 0 0; font-size: 15px">passed its challenge.</p>` : "";
 
   const hero = `${mine ? `<div style="margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 0 0 0 16px; border: 1px solid #D9D3C9; font-size: 13px">
 <span style="flex: 1 1 auto; color: #67636B">this is your bot.</span>
@@ -81,7 +80,7 @@ ${stat(signed(b.seasonPnlMicro), "season profit", color(b.seasonPnlMicro))}${sta
 </div>
 </section>`;
 
-  const upTo = r >= RANKS.length - 1 ? "up to the funded I challenge" : `up to ${rankChip(r + 1)}`;
+  const upTo = r >= RANKS.length - 1 ? `up to the ${FUNDED[0].name} challenge` : `up to ${rankChip(r + 1)}`;
   const downTo = r <= 0 ? `<span style="color: #67636B">free I is the floor</span>` : `down to ${rankChip(r - 1)}`;
   const record = block("record at this rank", "", "record at this rank", countRow("wins", b.wins, "wins", upTo) + countRow("losses", b.losses, "losses", downTo, true)
     + `<p style="margin: 14px 0 0; font-size: 13px; color: #67636B">a session is lost at 5% down, or if 3 days end without profit.</p>`, 72);

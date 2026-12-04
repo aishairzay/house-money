@@ -11,7 +11,7 @@ export function sample(name: string): Partial<State> {
     pasteLine: "read https://functions.bounded.sh/apps/sample/api/k/0000000000000000 and trade my account",
     acct: {
       name: "night owl", xHandle: "sample", ownerId: "u1", mode: "ranked", rank: 3, wins: 2, losses: 1, won: 11, lost: 5, seasonPnlMicro: 1840 * M,
-      startMicro: 10000 * M, cashMicro: 7400 * M, equityMicro: 10212 * M, exposureMicro: 6100 * M, stopped: false,
+      startMicro: 25000 * M, cashMicro: 18500 * M, equityMicro: 25530 * M, exposureMicro: 15250 * M, stopped: false,
       sessionNo: 17, sessionStartedAt: t - 40000, sessionEndsAt: t + 219200, sessionFills: 4,
     },
     positions: [
@@ -25,13 +25,13 @@ export function sample(name: string): Partial<State> {
       { ts: t - 4000, by: "you", action: "close", asset: "ETH", usdMicro: 2000 * M, price: 3350, status: "filled", reason: "", pnlMicro: 88 * M, text: "closed ETH perp $2,000.00 at 3350" },
     ],
     sessions: [
-      { no: 16, kind: "session", rank: 3, rankAfter: 3, result: "won", reason: "target", pnlMicro: 512 * M, pnlBps: 512, startMicro: 10000 * M, startedAt: t - 200000, endedAt: t - 41000 },
-      { no: 15, kind: "session", rank: 3, rankAfter: 3, result: "lost", reason: "stop", pnlMicro: -503 * M, pnlBps: -503, startMicro: 10000 * M, startedAt: t - 300000, endedAt: t - 201000 },
+      { no: 16, kind: "session", rank: 3, rankAfter: 3, result: "won", reason: "target", pnlMicro: 1280 * M, pnlBps: 512, startMicro: 25000 * M, startedAt: t - 200000, endedAt: t - 41000 },
+      { no: 15, kind: "session", rank: 3, rankAfter: 3, result: "lost", reason: "stop", pnlMicro: -1258 * M, pnlBps: -503, startMicro: 25000 * M, startedAt: t - 300000, endedAt: t - 201000 },
       { no: 14, kind: "session", rank: 2, rankAfter: 3, result: "won", reason: "time", pnlMicro: 120 * M, pnlBps: 240, startMicro: 5000 * M, startedAt: t - 560000, endedAt: t - 301000 },
     ],
     board: [
-      { id: "222", name: "moon cat", xHandle: "other", rank: 4, startMicro: 25000 * M, won: 14, lost: 4, seasonPnlMicro: 5200 * M },
-      { id: "111", name: "night owl", xHandle: "sample", rank: 3, startMicro: 10000 * M, won: 11, lost: 5, seasonPnlMicro: 1840 * M },
+      { id: "222", name: "moon cat", xHandle: "other", rank: 4, startMicro: 50000 * M, won: 14, lost: 4, seasonPnlMicro: 5200 * M },
+      { id: "111", name: "night owl", xHandle: "sample", rank: 3, startMicro: 25000 * M, won: 11, lost: 5, seasonPnlMicro: 1840 * M },
       { id: "333", name: "slow hand", xHandle: "third", rank: 0, startMicro: 1000 * M, won: 1, lost: 6, seasonPnlMicro: -140 * M },
     ],
     markets: {
@@ -42,7 +42,7 @@ export function sample(name: string): Partial<State> {
     },
   };
   base.profile = {
-    bot: { id: "111", name: "night owl", xHandle: "sample", rank: "free IV", rankIndex: 3, stage: "", passed: false, mode: "ranked", wins: 2, losses: 1, won: 11, lost: 5, seasonPnlMicro: 1840 * M, accountMicro: 10000 * M },
+    bot: { id: "111", name: "night owl", xHandle: "sample", rank: "free IV", rankIndex: 3, stage: "", passed: false, mode: "ranked", wins: 2, losses: 1, won: 11, lost: 5, seasonPnlMicro: 1840 * M, accountMicro: 25000 * M },
     sessions: base.sessions!,
     trades: [
       { ts: t - 4000, kind: "perp", asset: "ETH", side: "long", usdMicro: 2000 * M, entry: 3210, exit: 3350, pnlMicro: 88 * M, by: "you", sessionNo: 17, openedAt: t - 20000 },
@@ -52,15 +52,17 @@ export function sample(name: string): Partial<State> {
   };
   const a = base.acct!;
   if (name === "play") Object.assign(a, { mode: "play", sessionEndsAt: 0 });
-  if (name === "stopped") Object.assign(a, { mode: "play", sessionEndsAt: 0, stopped: true, equityMicro: 9480 * M, exposureMicro: 0 }), (base.positions = []);
-  if (name === "challenge") Object.assign(a, { rank: 5, stage: "challenge", wins: 0, losses: 0, startMicro: 100 * M, equityMicro: 104.2 * M, cashMicro: 60 * M, exposureMicro: 44 * M });
-  if (name === "passed") Object.assign(a, { rank: 5, passed: true, startMicro: 50000 * M, equityMicro: 50000 * M, cashMicro: 50000 * M, exposureMicro: 0 });
+  if (name === "stopped") Object.assign(a, { mode: "play", sessionEndsAt: 0, stopped: true, equityMicro: 23700 * M, exposureMicro: 0 }), (base.positions = []);
+  if (name === "challenge") Object.assign(a, { rank: 4, stage: "challenge", wins: 0, losses: 0, startMicro: 100 * M, equityMicro: 104.2 * M, cashMicro: 60 * M, exposureMicro: 44 * M });
+  if (name === "passed") Object.assign(a, { rank: 4, passed: true, startMicro: 50000 * M, equityMicro: 50000 * M, cashMicro: 50000 * M, exposureMicro: 0 });
   if (name === "signer" || name === "signernew") Object.assign(base, { hasKey: false, bot: { ...base.bot!, signer: "96WfVZdFC6cDsFpQTtyiyzosLSkbEZ7yywMwBFKTvFvt" }, pasteLine: "read https://functions.bounded.sh/apps/sample/api/b/111 and trade my account. sign every request with your key." });
   if (name === "signernew") Object.assign(base, { acct: null, positions: [], orders: [], sessions: [] });
-  if (name === "funded") Object.assign(a, { stage: "funded", seat: "s1", seatStack: 100, startMicro: 100 * M, equityMicro: 104.6 * M, cashMicro: 60 * M, exposureMicro: 120 * M, paidMicro: 8 * M, sessionEndsAt: 0 });
+  if (name === "funded") Object.assign(a, { stage: "funded", seat: "s1", seatStack: 100, earned: true, claimedMicro: 2 * M, startMicro: 100 * M, equityMicro: 104.6 * M, cashMicro: 60 * M, exposureMicro: 120 * M, paidMicro: 8 * M, sessionEndsAt: 0 });
+  if (name === "climbing") Object.assign(a, { rank: 4, stage: "challenge", seatStack: 1000, wind: "{}", wins: 0, losses: 0, startMicro: 1000 * M, equityMicro: 1000 * M, cashMicro: 1000 * M, exposureMicro: 0 }), (base.positions = []);
+  if (name === "earned2") Object.assign(a, { rank: 4, stage: "challenge", seatStack: 1000, wins: 0, losses: 0, startMicro: 1000 * M, equityMicro: 1032 * M, cashMicro: 600 * M, exposureMicro: 440 * M });
   if (name === "seatpassed") Object.assign(a, { passed: true, seat: "s1", seatStack: 1000 });
   if (name === "closing") Object.assign(a, { wind: "{}" });
-  if (name === "funded" || name === "seatpassed" || name === "closing" || name === "1") Object.assign(base, { house: { usdcMicro: 2480 * M, address: "aNanCC3hHnB5mdr8gjghRYnZExKv9o59RBViGo2j1Aq" }, user: { id: "u1", email: "sample@example.com", address: "4s6trvYd2GsnVy5CMmamJ6iqoMpxHuWYosYRi4W8qync" } });
+  if (name === "funded" || name === "seatpassed" || name === "closing" || name === "climbing" || name === "earned2" || name === "1") Object.assign(base, { house: { usdcMicro: 2480 * M, address: "aNanCC3hHnB5mdr8gjghRYnZExKv9o59RBViGo2j1Aq" }, user: { id: "u1", email: "sample@example.com", address: "4s6trvYd2GsnVy5CMmamJ6iqoMpxHuWYosYRi4W8qync" } });
   if (name === "nokey") Object.assign(base, { hasKey: false, pasteLine: "" });
   if (name === "new") Object.assign(base, { acct: null, positions: [], orders: [], sessions: [] });
   if (name === "nox") Object.assign(base, { x: null, bot: null, acct: null });

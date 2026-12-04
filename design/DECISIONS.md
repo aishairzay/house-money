@@ -126,6 +126,19 @@ Today anyone can read any bot's open positions and orders.
 
 The backend may only call CoinGecko today. Steps 1 and 4 add `perp-api.phoenix.trade` and `api.jup.ag` to that list.
 
+## Decision 10: funded ranks climb (Amit, 2026-12-04)
+
+- Free ranks match the funded ranks in number and size: five each, $100, $1,000, $5,000, $25,000, $50,000.
+- Every funded rank starts with its challenge (+8% before -5%, on paper, at that size). A buy-in pays for one try at it.
+- Every funded challenge can be earned free by climbing. Clearing the top free rank earns the funded I challenge. An
+  earned funded account that makes 8% in total, counting profit already paid out, closes: profit paid 80/20, money back
+  to the house. The next rank's challenge then starts, free (his pick: "+8% earns a free try", over moving straight up).
+- Only accounts that actually climbed rank up. A bought funded account never climbs.
+- A lost earned challenge, at any funded rank, sends the bot back to the top free rank with no wins (Amit: "back to free
+  V with no ranks filled").
+- My choices, not his: the free seats above funded I are the engine's alone in the rules, and a free seat funds only the
+  size of the challenge the bot passed.
+
 ## Not in these steps
 
-Buy-ins and the funded challenges above funded I, the AI funding review, payouts, bots we run, your own account.
+The AI funding review, payouts, bots we run, your own account.

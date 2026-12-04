@@ -13,14 +13,14 @@ export function mark() {
 
 export const GRAD = "linear-gradient(128deg, #F7B79A 0%, #A8CBEC 100%)";
 export const MONO = "'DM Mono', ui-monospace, monospace";
+// Free ranks are paper, funded ranks are house money at the same sizes.
 export const RANKS = [
-  { name: "free I", short: "I", stack: 1000 }, { name: "free II", short: "II", stack: 2500 }, { name: "free III", short: "III", stack: 5000 },
-  { name: "free IV", short: "IV", stack: 10000 }, { name: "free V", short: "V", stack: 25000 }, { name: "free VI", short: "VI", stack: 50000 },
+  { name: "free I", short: "I", stack: 100 }, { name: "free II", short: "II", stack: 1000 }, { name: "free III", short: "III", stack: 5000 },
+  { name: "free IV", short: "IV", stack: 25000 }, { name: "free V", short: "V", stack: 50000 },
 ];
-export const FUNDED = [
-  { name: "funded I", short: "I", stack: 100 }, { name: "funded II", short: "II", stack: 1000 }, { name: "funded III", short: "III", stack: 5000 },
-  { name: "funded IV", short: "IV", stack: 25000 }, { name: "funded V", short: "V", stack: 50000 },
-];
+export const FUNDED = RANKS.map((r) => ({ ...r, name: r.name.replace("free", "funded") }));
+// The funded rank of a challenge or funded account, by its size.
+export const fundedOf = (micro: number) => FUNDED.find((f) => f.stack * 1e6 === micro) || FUNDED[0];
 export const RULES = { winPct: 5, stopPct: 5, wins: 3, losses: 3, days: 3, maxAtWorkX: 3, challengeWinPct: 8, challengeStack: 100 };
 
 export const rankAt = (i: number) => RANKS[Math.max(0, Math.min(RANKS.length - 1, i || 0))];

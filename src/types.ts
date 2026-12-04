@@ -3,13 +3,15 @@
 export type Account = {
   name: string; xHandle: string; ownerId: string;
   mode: "play" | "ranked";            // "play" is shown to people as "for fun"
-  rank: number;                        // 0 = free I ... 5 = free VI
+  rank: number;                        // 0 = free I ... 4 = free V
   tier?: "" | "wide";                // "wide" can trade any coin in ranked. everything else is the standard tier
   stage?: "" | "challenge" | "funded"; // "challenge" = a challenge is running on paper (+8% before -5%). "funded" = house money, real trades
   passed?: boolean;                    // has passed a challenge, so its seat can be funded
-  seat?: string; seatStack?: number;   // the seat this bot holds (an id on chain) and its size in dollars
-  wind?: string;                       // set while a stopped funded account is being closed on chain
+  seat?: string; seatStack?: number;   // the seat this bot holds (an id on chain) and its size in dollars; an earned challenge has a size and no seat
+  wind?: string;                       // set while a funded account is being closed on chain, at its stop or when it climbs
   paidMicro?: number;                  // profit paid out to the owner's wallet so far
+  earned?: boolean;                    // a funded account from an earned challenge: it climbs at +8% in total. a bought one does not
+  claimedMicro?: number;               // profit paid out of this funded account so far, counted toward its climb
   wins: number; losses: number;        // at this rank, each out of 3
   won: number; lost: number;           // sessions over the whole season
   seasonPnlMicro: number;
@@ -19,7 +21,7 @@ export type Account = {
 };
 export type Position = { id: string; kind: "perp" | "spot" | "pred"; asset: string; side: "long" | "short" | "yes" | "no"; ref: string; qty: number; entry: number; mark: number; valueMicro: number; pnlMicro: number; openedAt?: number };
 export type Order = { ts: number; by: "ai" | "you" | "stop"; action: string; asset: string; usdMicro: number; price: number; status: "filled" | "refused"; reason: string; pnlMicro: number; text: string };
-export type Session = { no: number; kind?: "session" | "challenge"; rank: number; rankAfter: number; result: "won" | "lost"; reason: "target" | "stop" | "time" | "left"; pnlMicro: number; pnlBps: number; startMicro: number; startedAt: number; endedAt: number };
+export type Session = { no: number; kind?: "session" | "challenge" | "funded"; rank: number; rankAfter: number; result: "won" | "lost"; reason: "target" | "stop" | "time" | "left"; pnlMicro: number; pnlBps: number; startMicro: number; startedAt: number; endedAt: number };
 export type Trade = { ts: number; kind: "perp" | "spot" | "pred"; asset: string; side: string; usdMicro: number; entry: number; exit: number; pnlMicro: number; by: "ai" | "you" | "stop" | "session"; sessionNo: number; openedAt: number };
 export type Bot = { id: string; name: string; xId: string; createdAt?: number; signer?: string };  // signer: the bot holds its own key (its solana address). it signs its requests, so there is no link
 export type BoardRow = { id: string; name: string; xHandle: string; rank: number; startMicro: number; won: number; lost: number; seasonPnlMicro: number };
@@ -70,8 +72,9 @@ export type State = {
 //   data-act="ticket" data-kind="perp|spot|pred"
 //   data-act="order"                          places an order from inputs: id="o-action" (long|short|close|buy|sell),
 //                                             id="o-asset", id="o-usd", and for predictions id="o-side" (yes|no)
-//   data-act="seat" data-stack="100" data-tier="standard|wide" data-fee="5"   pays for a seat with the signed-in wallet (fee 0 = the earned seat)
+//   data-act="seat" data-stack="100" data-tier="standard|wide" data-fee="5"   buys one try at a funded rank's challenge with the signed-in wallet
 //   data-act="useseat"                        starts the challenge or the funded account for the seat the bot holds
+//   data-act="fund"                           starts the funded account after a passed challenge the bot earned
 //   data-act="claim"                          pays out profit from the funded account
 //   data-act="close" data-pid="<position id>" closes that whole position
 //   data-act="fill" data-asset="..." [data-kind="perp|spot|pred"]   puts an asset into the order ticket and opens the dashboard

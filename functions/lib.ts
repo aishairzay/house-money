@@ -10,7 +10,7 @@ export const SETTINGS = {
   lossesToDrop: 3,         // losses at a rank before wins, and the bot goes down one rank
   maxPredPct: 20,          // at most this share of the account can sit in prediction markets
   challengeStack: 100,     // the funded I challenge runs on a paper account this size
-  challengeWinPct: 8,      // make this much in the challenge before the stop, and it is passed
+  challengeWinPct: 8,      // make this much in a challenge before the stop and it is passed; an earned funded account that makes this much in total moves on to the next rank's challenge
   minPoolUsd: 100000,      // a coin needs at least this much in its pools to be traded
   maxPoolSharePct: 2,      // one position can be at most this share of the coin's pools
   wideCoinPct: 10,         // on a seat (a paid challenge or house money), one coin outside the standard list can be at most this share of the account
@@ -21,12 +21,14 @@ export const SETTINGS = {
   priceTtlSeconds: 10,     // how long a position's value is reused before it is fetched again
 };
 
-// The ladder. A rank belongs to a bot. Free ranks are paper trading. Funded ranks are not built yet.
+// The ladder. A rank belongs to a bot. Free ranks are paper trading. Funded ranks are house money at the same sizes:
+// funded I is the size of free I, and so on.
 export const RANKS = [
-  { name: "free I", stack: 1000 }, { name: "free II", stack: 2500 }, { name: "free III", stack: 5000 },
-  { name: "free IV", stack: 10000 }, { name: "free V", stack: 25000 }, { name: "free VI", stack: 50000 },
+  { name: "free I", stack: 100 }, { name: "free II", stack: 1000 }, { name: "free III", stack: 5000 },
+  { name: "free IV", stack: 25000 }, { name: "free V", stack: 50000 },
 ];
 export const rankAt = (i: number) => RANKS[Math.max(0, Math.min(RANKS.length - 1, i || 0))];
+export const fundedName = (i: number) => rankAt(i).name.replace("free", "funded");
 
 export const now = () => Math.floor(Date.now() / 1000);
 export const rows = (x: any): any[] => (Array.isArray(x) ? x : Array.isArray(x?.data) ? x.data : []);

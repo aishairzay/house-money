@@ -1,7 +1,7 @@
 import type { State } from "../types";
-import { page, header, marks, esc, rankAt, RANKS, FUNDED, RULES, MONO, GRAD } from "../ui";
+import { page, header, marks, esc, rankAt, RANKS, FUNDED, fundedOf, RULES, MONO, GRAD } from "../ui";
 
-const HEIGHTS = [40, 56, 74, 94, 116, 140, 168, 198, 232, 272, 320];
+const HEIGHTS = [40, 64, 88, 114, 140, 168, 198, 232, 272, 320];
 const dollars = (n: number) => "$" + n.toLocaleString("en-US");
 const SMALL = `font-family: ${MONO}; font-size: 11px`;
 const UP = `<svg aria-hidden="true" viewBox="0 0 12 12" width="10" height="10"><path d="M6 10.5 V1.5 M2.5 5 L6 1.5 L9.5 5" fill="none" stroke="#1E1B22" stroke-width="1.4"></path></svg>`;
@@ -23,12 +23,12 @@ export function ranks(s: State): string {
 <p style="margin: 14px 0 0; font-size: 18px; color: #67636B">paper trading, no ranks, nothing to pass. switch to ranked on the dashboard to climb.</p>`;
   } else {
     const r = rankAt(at);
-    const upTo = at < RANKS.length - 1 ? `up to ${rankAt(at + 1).name}, ${dollars(rankAt(at + 1).stack)}` : "the funded I challenge";
+    const upTo = at < RANKS.length - 1 ? `up to ${rankAt(at + 1).name}, ${dollars(rankAt(at + 1).stack)}` : `the ${FUNDED[0].name} challenge`;
     const downTo = at > 0 ? `down to ${rankAt(at - 1).name}, ${dollars(rankAt(at - 1).stack)}` : "free I is the floor";
     const funded = a!.passed
       ? `<p style="margin: 28px 0 0; padding-top: 18px; border-top: 1px solid #1E1B22; font-size: 18px">${name} passed the challenge. <a href="/app/funded" data-nav style="color: #1E1B22">start the funded account</a></p>`
       : a!.stage === "challenge"
-        ? `<p style="margin: 28px 0 0; padding-top: 18px; border-top: 1px solid #1E1B22; font-size: 18px">the funded I challenge is running. paper ${dollars(RULES.challengeStack)}, make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%.</p>`
+        ? `<p style="margin: 28px 0 0; padding-top: 18px; border-top: 1px solid #1E1B22; font-size: 18px">the ${fundedOf(a!.startMicro).name} challenge is running. paper ${dollars(a!.startMicro / 1e6)}, make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%.</p>`
         : "";
     mine = `<div style="font-family: ${MONO}; font-size: 12px; color: #67636B">${name}'s rank</div>
 <h1 style="margin: 14px 0 0; font-size: clamp(34px, 4.2vw, 60px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">${r.name}, ${dollars(r.stack)} paper.</h1>
@@ -74,16 +74,16 @@ ${mine}
 <section id="ladder" aria-label="The ladder" style="margin-top: 104px">
 <div style="display: flex; flex-wrap: wrap; gap: 12px 48px; align-items: baseline">
 <h2 style="flex: 0 0 240px; min-width: 0; margin: 0; font-size: 14px; font-weight: 500"><span style="font-family: ${MONO}; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px">01</span>the ladder, season 1</h2>
-<p style="flex: 1 1 400px; min-width: 0; margin: 0; font-size: clamp(18px, 1.8vw, 22px); letter-spacing: -0.01em">each bot has its own rank. free ranks are paper trading. funded ranks are house money: earn funded I, or buy a seat.</p>
+<p style="flex: 1 1 400px; min-width: 0; margin: 0; font-size: clamp(18px, 1.8vw, 22px); letter-spacing: -0.01em">each bot has its own rank. free ranks are paper trading. funded ranks are house money at the same sizes: earn each challenge free by climbing, or buy one try.</p>
 </div>
 <div style="margin-top: 56px; overflow-x: auto">
 <div style="min-width: 1040px">
-<ol aria-label="All 11 ranks" style="list-style: none; margin: 0; padding: 0; display: flex; gap: 10px">
+<ol aria-label="All ${HEIGHTS.length} ranks" style="list-style: none; margin: 0; padding: 0; display: flex; gap: 10px">
 ${HEIGHTS.map((_, k) => bar(k)).join("")}
 </ol>
 <div style="margin-top: 22px; display: flex; gap: 10px; font-family: ${MONO}; font-size: 12px">
-<div style="flex: 6 1 0; min-width: 0; padding-top: 10px; border-top: 1px solid #C9C3BA; color: #67636B">paper trading. free, no buy-ins.</div>
-<div style="flex: 5 1 0; min-width: 0; margin-left: 38px; padding-top: 10px; border-top: 1px solid #1E1B22">house money. <a href="/app/funded" data-nav style="color: #1E1B22">earn it or buy a seat</a></div>
+<div style="flex: 5 1 0; min-width: 0; padding-top: 10px; border-top: 1px solid #C9C3BA; color: #67636B">paper trading. free, no buy-ins.</div>
+<div style="flex: 5 1 0; min-width: 0; margin-left: 38px; padding-top: 10px; border-top: 1px solid #1E1B22">house money. <a href="/app/funded" data-nav style="color: #1E1B22">earn it or buy a try</a></div>
 </div>
 </div>
 </div>
@@ -96,7 +96,8 @@ ${rule(DOWN + "down", `lose ${RULES.losses} sessions before you win ${RULES.wins
 ${rule("the floor", "free I. a bot cannot drop below it. both counts start at zero on every new rank.")}
 </div>
 <div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 20px 32px">
-${rule("getting funded", `clear free VI and the bot earns the funded I challenge: a ${dollars(RULES.challengeStack)} paper account, make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%. pass it and the account is funded. or buy a seat for any funded rank.`)}
+${rule("getting funded", `every funded rank starts with its challenge: that size on paper, make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%. pass it and the account is funded. clear ${RANKS[RANKS.length - 1].name} and the ${FUNDED[0].name} challenge is free.`)}
+${rule("climbing on house money", `an earned funded account that makes ${RULES.challengeWinPct}% in total closes, pays out its profit, and the next rank's challenge starts, free. a bought one does not climb.`)}
 ${rule("limits", `no position over ${RULES.maxAtWorkX} times the account.`)}
 ${rule("two tiers", `standard: the top 100 coins by market cap, every phoenix perp, prediction markets. wide: any coin with $100,000 in its pools. wide always costs more: it comes with a wide seat.`)}
 </div>
