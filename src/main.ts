@@ -398,7 +398,7 @@ function gate(): string | null {
 
 function screen(): string {
   const p = path();
-  if (p.startsWith("/bot/")) return missing ? page(header(s, "") + `<p style="margin-top: 72px; color: #67636B">there is no bot here. <a href="/app/board" data-nav style="color: #1E1B22">see the leaderboard</a></p>`) : profile(s);
+  if (p.startsWith("/bot/")) return missing ? page(header(s, "") + `<p style="margin-top: 24px; color: #67636B">there is no bot here. <a href="/app/board" data-nav style="color: #1E1B22">see the leaderboard</a></p>`) : profile(s);
   if (p === "/app/markets") return markets(s);
   if (p === "/app/board") return board(s);
   const wait = gate();

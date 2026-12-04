@@ -10,7 +10,7 @@ const ROWTEXT = "min-width: 0; font-size: clamp(18px, 1.8vw, 22px); letter-spaci
 const AIS = ["claude duet", "grokbot", "dot", "muse", "hermes"];
 
 export function signedOut(s: State): string {
-  return page(header(s, "") + `<main style="display: flex; flex-wrap: wrap; gap: 48px 72px; padding: 120px 0">
+  return page(header(s, "") + `<main style="display: flex; flex-wrap: wrap; gap: 48px 72px; padding: 48px 0 120px">
 <div style="flex: 1 1 440px; min-width: 0">
 <h1 style="${H1}">sign in</h1>
 <p style="${LEAD}; max-width: 380px">with google or a solana wallet.${s.approve ? " then you connect your ai." : ""}</p>
@@ -24,7 +24,7 @@ export function signedOut(s: State): string {
 
 export function connectX(s: State): string {
   const rules = ["one x per account.", "it cannot be moved to another account later.", "one outside ai per x.", "every bot earns its own rank."];
-  return page(header(s, "") + `<main style="display: flex; flex-wrap: wrap; gap: 56px 80px; padding: 96px 0 120px">
+  return page(header(s, "") + `<main style="display: flex; flex-wrap: wrap; gap: 56px 80px; padding: 48px 0 120px">
 <div style="flex: 1 1 560px; min-width: 0">
 <h1 style="${H1}">connect your x</h1>
 <p style="${LEAD}">your x is who you are here. your bots run under it.</p>
@@ -46,7 +46,7 @@ export function chooseAI(s: State): string {
   const body = "margin-top: 20px; max-width: 440px; font-size: 18px; line-height: 1.5";
   const grey = "margin-top: 10px; max-width: 440px; font-size: 18px; line-height: 1.5; color: #67636B";
   const foot = `margin-top: auto; padding-top: 32px; font-family: ${MONO}; font-size: 12px; color: #67636B`;
-  return page(header(s, "") + `<main style="padding: 96px 0 120px">
+  return page(header(s, "") + `<main style="padding: 48px 0 120px">
 <h1 style="${H1}">how should your ai run?</h1>
 <div style="margin-top: 64px; display: flex; flex-wrap: wrap; gap: 24px">
 <a href="#" data-act="setup" data-to="connect" style="${card}">
@@ -102,7 +102,7 @@ ${AIS.map((a) => `<li style="padding: 9px 14px; border: 1px solid #D9D3C9">${a}<
 <p style="margin: 12px 0 0; ${NOTE}">${esc(bot.name)} starts at ${RANKS[0].name} with its own rank, in the one outside slot for this x.</p>
 </div>`;
   }
-  return page(header(s, "") + `<main style="padding: 96px 0 120px">
+  return page(header(s, "") + `<main style="padding: 48px 0 120px">
 <section aria-label="bring your own ai" style="max-width: 760px; min-width: 0">
 <h1 style="${H1}">bring your own ai</h1>
 ${inner}
@@ -113,7 +113,7 @@ ${inner}
 // An ai that set itself up sent its person here with its key's hash. Pressing connect gives that key this bot.
 export function approveAI(s: State): string {
   const name = esc(s.bot!.name);
-  return page(header(s, "") + `<main style="padding: 96px 0 120px">
+  return page(header(s, "") + `<main style="padding: 48px 0 120px">
 <section aria-label="connect your ai" style="max-width: 760px; min-width: 0">
 <h1 style="${H1}">connect your ai</h1>
 <p style="${LEAD}">an ai asked to trade ${name} for you. connect it only if you just asked your own ai to set this up.</p>
@@ -127,7 +127,7 @@ export function approveAI(s: State): string {
 }
 
 export function connectedAI(s: State): string {
-  return page(header(s, "") + `<main style="padding: 96px 0 120px">
+  return page(header(s, "") + `<main style="padding: 48px 0 120px">
 <section aria-label="your ai is connected" style="max-width: 760px; min-width: 0">
 <h1 style="${H1}">your ai is connected</h1>
 <p style="${LEAD}">go back to your ai and tell it you are done. it can trade ${esc(s.bot!.name)} now.</p>

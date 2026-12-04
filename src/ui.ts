@@ -42,17 +42,26 @@ export function span(seconds: number) {
   return [part(d, "day"), part(h, "hour"), part(m, "minute")].filter(Boolean).join(" ") || "under a minute";
 }
 
-// A free rank: its color, then its name.
-export function rankChip(rank: number) {
+// A ranked bot climbs its rank one step per win: gold 1, gold 2, gold 3. The third win moves it up a rank.
+export const stepName = (rank: number, wins: number) => `${rankAt(rank).name} ${Math.min(Math.max(wins || 0, 0), RULES.wins - 1) + 1}`;
+
+// A free rank: its color, then its name, or its step when the bot is climbing it.
+export function rankChip(rank: number, wins?: number) {
   const r = rankAt(rank);
-  return `<span style="display: inline-flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 10px; height: 14px; background: ${r.color}"></span>${r.name}</span>`;
+  return `<span style="display: inline-flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 10px; height: 14px; background: ${r.color}"></span>${wins == null ? r.name : stepName(rank, wins)}</span>`;
 }
 
-// Three square marks for a count out of three. Wins are ink, losses are red.
-export function marks(n: number, kind: "wins" | "losses", size = 16) {
-  const fill = kind === "wins" ? "#1E1B22" : "#A8402D";
-  return `<span style="display: inline-flex; gap: 5px; vertical-align: middle">${[0, 1, 2].map((k) => `<span style="width: ${size}px; height: ${size}px; box-sizing: border-box; ${k < n ? "background: " + fill : "border: 1px dashed #B4ADA2"}"></span>`).join("")}</span>`;
+// The climb through one rank: its steps rising, then the next rank's first step. The steps reached are filled.
+export function climb(rank: number, wins: number, height = 44) {
+  const r = rankAt(rank), at = Math.min(Math.max(wins || 0, 0), RULES.wins - 1), last = rank >= RANKS.length - 1;
+  const steps = [...Array.from({ length: RULES.wins }, (_, k) => `${r.name} ${k + 1}`), last ? FUNDED[0].name : `${RANKS[rank + 1].name} 1`];
+  return `<div role="img" aria-label="${steps[at]}, next ${steps[at + 1]}" style="display: flex; align-items: flex-end; gap: 8px">${steps.map((label, k) => `<div style="flex: 1 1 0; min-width: 0">
+<div style="height: ${Math.round((height * (k + 1)) / steps.length)}px; box-sizing: border-box; ${k <= at ? "background: #1E1B22" : last && k === steps.length - 1 ? `background: ${GRAD}` : "border: 1px dashed #B4ADA2"}"></div>
+<div style="margin-top: 8px; font-family: ${MONO}; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: ${k === at ? "#1E1B22; font-weight: 500" : "#67636B"}">${label}</div></div>`).join("")}</div>`;
 }
+
+// Losses at this rank, and where the last one leads.
+export const lossLine = (rank: number, losses: number) => `<span style="color: ${losses ? "#A8402D" : "#1E1B22"}">${losses || 0} of ${RULES.losses} losses.</span> <span style="color: #67636B">${rank > 0 ? `the last one drops it to ${rankAt(rank - 1).name} 1.` : `${RANKS[0].name} is the floor.`}</span>`;
 
 // The kind of a position or trade, with its venue logo.
 export function kindTag(kind: string) {
@@ -68,9 +77,9 @@ export const BTN2 = "display: inline-flex; align-items: center; min-height: 44px
 export function header(s: State, here: string) {
   const link = (id: string, label: string, href: string) => `<a href="${href}" data-nav style="display: flex; align-items: center; min-height: 44px; font-size: 13px; text-decoration: none; color: ${here === id ? "#1E1B22" : "#67636B"}; ${here === id ? "box-shadow: inset 0 -1px 0 #1E1B22" : ""}">${label}</a>`;
   const nav = s.bot ? link("dashboard", "dashboard", "/app") + link("bots", "bots", "/app/bots") + link("markets", "markets", "/app/markets") + link("ranks", "ranks", "/app/ranks") + link("funded", "funded", "/app/funded") + link("board", "leaderboard", "/app/board") : "";
-  const right = s.x ? `<span style="display: inline-flex; align-items: center; gap: 10px; font-family: ${MONO}; font-size: 12px">${s.acct ? rankChip(s.acct.rank) : ""}@${esc(s.x.handle)}</span>` : "";
+  const right = s.x ? `<span style="display: inline-flex; align-items: center; gap: 10px; font-family: ${MONO}; font-size: 12px">${s.acct ? rankChip(s.acct.rank, s.acct.mode === "ranked" && !s.acct.stage ? s.acct.wins : undefined) : ""}@${esc(s.x.handle)}</span>` : "";
   const out = s.user ? `<a href="#" data-act="signout" style="font-size: 13px; color: #67636B; text-decoration: none">sign out</a>` : "";
-  return `<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; min-height: 96px">
+  return `<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; min-height: 72px">
 <a href="/" data-nav style="margin-right: auto; min-height: 44px; display: flex; align-items: center; gap: 10px; color: #1E1B22; font-size: 16px; font-weight: 500; letter-spacing: -0.01em; text-decoration: none">${mark()}house money</a>
 ${nav}${right}${out}</header>`;
 }

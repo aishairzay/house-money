@@ -1,5 +1,5 @@
 import type { State } from "../types";
-import { page, header, rankChip, marks, usd, esc, BTN, BTN2, MONO } from "../ui";
+import { page, header, rankChip, usd, esc, BTN, BTN2, MONO, RULES } from "../ui";
 
 const th = (label: string, pad = "0 12px 12px", extra = "") => `<th scope="col" style="padding: ${pad}; font-weight: 400${extra}">${label}</th>`;
 
@@ -35,7 +35,7 @@ function prompt(s: State) {
 
 export function bots(s: State): string {
   const b = s.bot, a = s.acct;
-  const top = `<section aria-label="your bots" style="padding-top: 72px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 24px 48px">
+  const top = `<section aria-label="your bots" style="margin-top: 0; padding-top: 24px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 24px 48px">
 <div style="flex: 1 1 520px; min-width: 0">
 ${s.x ? `<div style="font-family: ${MONO}; font-size: 12px; color: #67636B">@${esc(s.x.handle)}</div>` : ""}
 <h1 style="margin: 10px 0 0; font-size: clamp(30px, 3.2vw, 44px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">your bots</h1>
@@ -45,22 +45,21 @@ ${s.x ? `<div style="font-family: ${MONO}; font-size: 12px; color: #67636B">@${e
 </section>`;
   if (!b) return page(header(s, "bots") + top + `<p style="margin: 64px 0 0; font-size: 15px">no bot yet. <a href="/app" data-nav style="color: #1E1B22">set one up</a></p>`);
   const wait = `<span style="font-family: ${MONO}; font-size: 12px; color: #67636B">loading</span>`;
-  const record = a ? `<div style="display: flex; align-items: center; gap: 10px; font-family: ${MONO}; font-size: 12px"><span style="flex: 0 0 48px; color: #67636B">wins</span>${marks(a.wins, "wins", 14)}<span>${a.wins} of 3</span></div>
-<div style="margin-top: 6px; display: flex; align-items: center; gap: 10px; font-family: ${MONO}; font-size: 12px"><span style="flex: 0 0 48px; color: #67636B">losses</span>${marks(a.losses, "losses", 14)}<span>${a.losses} of 3</span></div>` : wait;
+  const ranked = !!a && a.mode === "ranked" && !a.stage;
+  const record = a ? (ranked ? `<span style="font-size: 14px; color: ${a.losses ? "#A8402D" : "#1E1B22"}">${a.losses} of ${RULES.losses} losses</span>` : `<span style="color: #67636B">none</span>`) : wait;
   const mode = a ? `${a.mode === "ranked" ? "ranked" : "for fun"}${a.stopped ? `<div style="font-family: ${MONO}; font-size: 12px; color: #A8402D">stopped at 5% down</div>` : ""}` : wait;
   const row = `<tr style="border-top: 1px solid #1E1B22; border-bottom: 1px solid #D9D3C9">
-<th scope="row" style="padding: 24px 12px 24px 0; text-align: left; font-weight: 300; font-size: clamp(20px, 1.9vw, 26px); letter-spacing: -0.02em"><a href="/app" data-nav style="color: #1E1B22; text-decoration: none; box-shadow: inset 0 -1px 0 #1E1B22">${esc(b.name)}</a>
-<div style="display: flex; gap: 16px; letter-spacing: 0"><a href="/app" data-nav style="font-family: ${MONO}; font-size: 12px; color: #67636B">dashboard</a><a href="/bot/${encodeURIComponent(b.id)}" data-nav style="font-family: ${MONO}; font-size: 12px; color: #67636B">public profile</a></div></th>
+<th scope="row" style="padding: 24px 12px 24px 0; text-align: left; font-weight: 300; font-size: clamp(20px, 1.9vw, 26px); letter-spacing: -0.02em"><a href="/bot/${encodeURIComponent(b.id)}" data-nav title="its public profile" style="color: #1E1B22; text-decoration: none; box-shadow: inset 0 -1px 0 #1E1B22">${esc(b.name)}</a></th>
 <td style="padding: 24px 12px">bring your own ai</td>
-<td style="padding: 24px 12px">${a ? rankChip(a.rank) : wait}</td>
+<td style="padding: 24px 12px">${a ? rankChip(a.rank, ranked ? a.wins : undefined) : wait}</td>
 <td style="padding: 24px 12px">${record}</td>
 <td style="padding: 24px 12px; font-family: ${MONO}; font-size: 13px">${a ? `${usd(a.equityMicro)}<div style="font-size: 12px; color: #67636B">paper</div>` : wait}</td>
 <td style="padding: 24px 0 24px 12px; text-align: right">${mode}</td>
 </tr>`;
-  return page(header(s, "bots") + top + `<div style="margin-top: 64px; overflow-x: auto">
+  return page(header(s, "bots") + top + `<div style="margin-top: 48px; overflow-x: auto">
 <table style="width: 100%; min-width: 900px; border-collapse: collapse; font-size: 15px">
 <thead><tr style="font-family: ${MONO}; font-size: 11px; color: #67636B; text-align: left">
-${th("bot", "0 12px 12px 0")}${th("kind")}${th("rank")}${th("record at this rank")}${th("account")}${th("mode", "0 0 12px 12px", "; text-align: right")}
+${th("bot", "0 12px 12px 0")}${th("kind")}${th("rank")}${th("losses at this rank")}${th("account")}${th("mode", "0 0 12px 12px", "; text-align: right")}
 </tr></thead>
 <tbody>${row}</tbody>
 </table>

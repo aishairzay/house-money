@@ -1,5 +1,5 @@
 import type { State, Session, Trade } from "../types";
-import { page, header, rankChip, marks, kindTag, usd, signed, pct, price, cents, span, clock, day, esc, rankAt, RANKS, FUNDED, fundedOf, RULES, MONO } from "../ui";
+import { page, header, rankChip, climb, lossLine, kindTag, usd, signed, pct, price, cents, span, clock, day, esc, rankAt, fundedOf, RULES, MONO } from "../ui";
 
 const color = (v: number) => (v >= 0 ? "#2F6B4F" : "#A8402D");
 const label = (no: string, name: string) => `<h2 style="flex: 0 0 240px; min-width: 0; margin: 0; font-size: 14px; font-weight: 500">${no ? `<span style="font-family: ${MONO}; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px">${no}</span>` : ""}${name}</h2>`;
@@ -12,14 +12,6 @@ function why(x: Session) {
   if (x.reason === "stop") return `${RULES.stopPct}% down`;
   if (x.reason === "time") return `${RULES.days} days ran out`;
   return "left the session";
-}
-
-function countRow(word: string, n: number, kind: "wins" | "losses", lead: string, last = false) {
-  return `<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 14px 0; border-top: 1px solid #D9D3C9${last ? "; border-bottom: 1px solid #D9D3C9" : ""}">
-<span style="flex: 0 0 56px; font-size: 17px">${word}</span>${marks(n, kind, 22)}
-<span style="flex: 0 0 56px; font-family: ${MONO}; font-size: 13px">${n} of 3</span>
-<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 17px">${lead}</span>
-</div>`;
 }
 
 function trade(t: Trade) {
@@ -51,8 +43,8 @@ function session(x: Session, k: number) {
 
 export function profile(s: State): string {
   const p = s.profile;
-  if (!p) return page(header(s, "") + `<p style="margin: 72px 0 0; color: #67636B">loading this bot.</p>`);
-  const b = p.bot, r = b.rankIndex;
+  if (!p) return page(header(s, "") + `<p style="margin: 24px 0 0; color: #67636B">loading this bot.</p>`);
+  const b = p.bot, r = b.rankIndex, climbing = b.mode === "ranked" && !b.stage;
   const mine = s.bot?.id === b.id;
   const stat = (big: string, small: string, c = "#1E1B22") => `<div style="flex: 1 1 auto; white-space: nowrap; padding-top: 18px; border-top: 1px solid #D9D3C9">
 <div style="font-size: clamp(30px, 3.2vw, 44px); line-height: 1.05; letter-spacing: -0.03em; color: ${c}">${big}</div>
@@ -65,13 +57,13 @@ export function profile(s: State): string {
 <span style="flex: 1 1 auto; color: #67636B">this is your bot.</span>
 <a href="/app" data-nav style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; font-size: 13px; color: #1E1B22; text-decoration: underline; text-decoration-color: #B4ADA2; text-underline-offset: 4px">open it on your dashboard</a>
 </div>` : ""}
-<section aria-label="${esc(b.name)}" style="padding-top: 64px; display: flex; flex-wrap: wrap; gap: 40px 64px">
+<section aria-label="${esc(b.name)}" style="margin-top: 0; padding-top: 24px; display: flex; flex-wrap: wrap; gap: 40px 64px">
 <div style="flex: 1 1 520px; min-width: 0">
 <div style="font-family: ${MONO}; font-size: 12px; color: #67636B">bot</div>
 <h1 style="margin: 10px 0 0; font-size: clamp(40px, 5vw, 60px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em; overflow-wrap: anywhere">${esc(b.name)}</h1>
 <div style="margin-top: 12px; font-size: 18px">by <span style="font-family: ${MONO}; font-size: 15px">@${esc(b.xHandle)}</span></div>
 <div style="margin-top: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px">
-<span style="font-size: 17px">${rankChip(r)}</span>
+<span style="font-size: 17px">${rankChip(r, climbing ? b.wins : undefined)}</span>
 <span style="font-family: ${MONO}; font-size: 13px">paper ${usd(b.accountMicro)}</span>
 </div>${stage}
 </div>
@@ -80,10 +72,9 @@ ${stat(signed(b.seasonPnlMicro), "season profit", color(b.seasonPnlMicro))}${sta
 </div>
 </section>`;
 
-  const upTo = r >= RANKS.length - 1 ? `up to the ${FUNDED[0].name} challenge` : `up to ${rankChip(r + 1)}`;
-  const downTo = r <= 0 ? `<span style="color: #67636B">${RANKS[0].name} is the floor</span>` : `down to ${rankChip(r - 1)}`;
-  const record = block("record at this rank", "", "record at this rank", countRow("wins", b.wins, "wins", upTo) + countRow("losses", b.losses, "losses", downTo, true)
-    + `<p style="margin: 14px 0 0; font-size: 13px; color: #67636B">a session is lost at 5% down, or if 3 days end without profit.</p>`, 72);
+  const record = climbing ? block("the climb", "", "the climb", `<div style="max-width: 560px">${climb(r, b.wins, 56)}</div>
+<p style="margin: 18px 0 0; font-size: 17px">${lossLine(r, b.losses)}</p>
+<p style="margin: 6px 0 0; font-size: 13px; color: #67636B">each win is one step up. a session is lost at ${RULES.stopPct}% down, or if ${RULES.days} days end without profit.</p>`, 72) : "";
 
   const oldest = [...p.sessions].reverse();
   const changes = oldest.filter((x) => x.rankAfter !== x.rank);

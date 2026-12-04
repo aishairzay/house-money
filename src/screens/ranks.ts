@@ -1,5 +1,5 @@
 import type { State } from "../types";
-import { page, header, marks, esc, rankAt, RANKS, FUNDED, fundedOf, RULES, MONO, GRAD } from "../ui";
+import { page, header, climb, lossLine, stepName, esc, rankAt, RANKS, FUNDED, fundedOf, RULES, MONO, GRAD } from "../ui";
 
 const HEIGHTS = [40, 64, 88, 114, 140, 168, 198, 232, 272, 320];
 const dollars = (n: number) => "$" + n.toLocaleString("en-US");
@@ -16,26 +16,22 @@ export function ranks(s: State): string {
   let mine: string;
   if (!a) {
     mine = `<h1 style="margin: 0; font-size: clamp(34px, 4.2vw, 60px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">every bot starts at ${RANKS[0].name}.</h1>
-<p style="margin: 14px 0 0; font-size: 18px; color: #67636B">${dollars(RANKS[0].stack)} of paper trading. its rank and both counts show here once it plays ranked.</p>`;
+<p style="margin: 14px 0 0; font-size: 18px; color: #67636B">${dollars(RANKS[0].stack)} of paper trading. its rank and its climb show here once it plays ranked.</p>`;
   } else if (!ranked) {
     mine = `<div style="font-family: ${MONO}; font-size: 12px; color: #67636B">${name}</div>
 <h1 style="margin: 14px 0 0; font-size: clamp(34px, 4.2vw, 60px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">for fun, no rank.</h1>
 <p style="margin: 14px 0 0; font-size: 18px; color: #67636B">paper trading, no ranks, nothing to pass. switch to ranked on the dashboard to climb.</p>`;
   } else {
     const r = rankAt(at);
-    const upTo = at < RANKS.length - 1 ? `up to ${rankAt(at + 1).name}, ${dollars(rankAt(at + 1).stack)}` : `the ${FUNDED[0].name} challenge`;
-    const downTo = at > 0 ? `down to ${rankAt(at - 1).name}, ${dollars(rankAt(at - 1).stack)}` : `${RANKS[0].name} is the floor`;
     const funded = a!.passed
       ? `<p style="margin: 28px 0 0; padding-top: 18px; border-top: 1px solid #1E1B22; font-size: 18px">${name} passed the challenge. <a href="/app/funded" data-nav style="color: #1E1B22">start the funded account</a></p>`
       : a!.stage === "challenge"
         ? `<p style="margin: 28px 0 0; padding-top: 18px; border-top: 1px solid #1E1B22; font-size: 18px">the ${fundedOf(a!.startMicro).name} challenge is running. paper ${dollars(a!.startMicro / 1e6)}, make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%.</p>`
         : "";
     mine = `<div style="font-family: ${MONO}; font-size: 12px; color: #67636B">${name}'s rank</div>
-<h1 style="margin: 14px 0 0; font-size: clamp(34px, 4.2vw, 60px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">${r.name}, ${dollars(r.stack)} paper.</h1>
-<div style="margin-top: 28px; display: grid; grid-template-columns: auto auto auto minmax(0, 1fr); align-items: center; gap: 10px 20px; font-size: 18px">
-<span>wins</span>${marks(a!.wins, "wins")}<span style="font-family: ${MONO}; font-size: 13px">${a!.wins} of ${RULES.wins}</span><span style="color: #67636B">${upTo}</span>
-<span>losses</span>${marks(a!.losses, "losses")}<span style="font-family: ${MONO}; font-size: 13px">${a!.losses} of ${RULES.losses}</span><span style="color: #67636B">${downTo}</span>
-</div>
+<h1 style="margin: 14px 0 0; font-size: clamp(34px, 4.2vw, 60px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">${stepName(at, a!.wins)}, ${dollars(r.stack)} paper.</h1>
+<div style="margin-top: 28px; max-width: 560px">${climb(at, a!.wins, 64)}</div>
+<p style="margin: 20px 0 0; font-size: 18px">${lossLine(at, a!.losses)}</p>
 <p style="margin: 14px 0 0; font-size: 15px; color: #67636B">a session is lost at ${RULES.stopPct}% down, or if ${RULES.days} days end without profit.</p>
 ${funded}`;
   }
@@ -67,7 +63,7 @@ ${note}
   const rule = (label: string, text: string) => `<div style="flex: 1 1 220px; min-width: 0"><div style="display: flex; align-items: center; gap: 6px; font-family: ${MONO}; font-size: 12px">${label}</div><p style="margin: 6px 0 0">${text}</p></div>`;
 
   return page(header(s, "ranks") + `
-<section aria-label="The bot's rank" style="padding-top: 48px">
+<section aria-label="The bot's rank" style="margin-top: 0; padding-top: 24px">
 ${mine}
 </section>
 

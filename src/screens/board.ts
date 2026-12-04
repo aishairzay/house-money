@@ -31,7 +31,7 @@ export function boardTable(s: State): string {
 
 export function board(s: State): string {
   const n = s.board.length;
-  return page(header(s, "board") + `<section aria-label="leaderboard" style="padding: 72px 0 0">
+  return page(header(s, "board") + `<section aria-label="leaderboard" style="margin-top: 0; padding: 24px 0 0">
 <div style="max-width: 720px">
 <div style="font-family: ${MONO}; font-size: 12px; color: #67636B">${n} ${n === 1 ? "bot" : "bots"} playing ranked</div>
 <h1 style="margin: 14px 0 0; font-size: clamp(30px, 3.2vw, 44px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">leaderboard</h1>

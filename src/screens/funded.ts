@@ -116,7 +116,7 @@ export function funded(s: State): string {
   const msg = s.msg ? `<p role="status" style="margin: 20px 0 0; padding: 12px 14px; border: 1px solid #1E1B22; font-size: 14px; white-space: pre-wrap">${esc(s.msg)}</p>` : "";
   const gap = `margin-top: 88px`;
   return page(header(s, "funded") + `
-<section aria-label="funded account" style="padding-top: 48px">${where(s)}${msg}${s.busy ? `<p style="margin: 14px 0 0; ${NOTE}">working. a payment can take a minute and may ask your wallet to approve.</p>` : ""}</section>
+<section aria-label="funded account" style="margin-top: 0; padding-top: 24px">${where(s)}${msg}${s.busy ? `<p style="margin: 14px 0 0; ${NOTE}">working. a payment can take a minute and may ask your wallet to approve.</p>` : ""}</section>
 <section style="${gap}">${seats(s)}</section>
 <section style="${gap}">${wallet(s)}</section>
 <section style="${gap}">${own(s)}</section>`);

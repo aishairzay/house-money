@@ -35,7 +35,7 @@ ${cols.map((c, i) => `<th scope="col" style="${i === 0 ? "padding: 0 12px 12px 0
 
 export function markets(s: State): string {
   const m = s.markets;
-  const top = `<section aria-label="Markets" style="padding-top: 72px">
+  const top = `<section aria-label="Markets" style="margin-top: 0; padding-top: 24px">
 <h1 style="margin: 0; ${H1}">what your ai can trade</h1>
 <p style="margin: 16px 0 0; font-size: 18px">and you can trade it by hand too, in the same account.</p>
 </section>`;

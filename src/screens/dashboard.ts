@@ -1,6 +1,6 @@
 // The dashboard for the person's one bot: its rank, the account, the prompt line, trading by hand, positions and orders.
 import type { State, Account, Position, Order, Session } from "../types";
-import { page, header, rankChip, marks, kindTag, usd, signed, pct, price, cents, span, clock, BTN, BTN2, RANKS, FUNDED, fundedOf, RULES, MONO, GRAD, esc } from "../ui";
+import { page, header, rankChip, climb, lossLine, kindTag, usd, signed, pct, price, cents, span, clock, BTN, BTN2, RANKS, fundedOf, RULES, MONO, GRAD, esc } from "../ui";
 
 const H2 = "margin: 0; font-size: 14px; font-weight: 500";
 const NO = `font-family: ${MONO}; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px`;
@@ -20,20 +20,13 @@ const head = (no: string, label: string) => `<h2 style="${H2}"><span style="${NO
 const fundedChip = (micro: number) => `<span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px solid rgba(30, 27, 34, 0.28); background: ${GRAD}; font-family: ${MONO}; font-size: 11px; font-weight: 400">${fundedOf(micro).short}</span>`;
 const stack = (rank: number) => "$" + RANKS[Math.max(0, Math.min(RANKS.length - 1, rank))].stack.toLocaleString("en-US");
 
-// Wins and losses at this rank, each with where it leads.
-function counts(a: Account) {
-  const up = a.rank >= RANKS.length - 1 ? (a.passed ? `${RANKS[RANKS.length - 1].name} is the top for now` : `the ${FUNDED[0].name} challenge`) : "up to " + RANKS[a.rank + 1].name;
-  const down = a.rank <= 0 ? `${RANKS[0].name} is the floor` : "down to " + RANKS[a.rank - 1].name;
-  const row = (label: string, n: number, kind: "wins" | "losses", lead: string, top: number) => `<div style="margin-top: ${top}px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px">
-<span style="flex: 0 0 52px; font-size: 14px">${label}</span>
-<span role="img" aria-label="${n} of ${RULES.wins} ${kind}">${marks(n, kind, 22)}</span>
-<span style="${STAT}; letter-spacing: -0.03em">${n} of ${RULES.wins}</span>
-<span style="${NOTE}">${lead}</span>
-</div>`;
-  return `<div style="flex: 0 1 420px; min-width: 0; padding-top: 18px; border-top: 1px solid #1E1B22">
-<div style="font-size: 14px; font-weight: 500">win ${RULES.wins} before you lose ${RULES.losses}</div>
-${row("wins", a.wins, "wins", up, 14)}${row("losses", a.losses, "losses", down, 12)}
-<p style="margin: 12px 0 0; font-size: 14px; color: #67636B">a session is lost at ${RULES.stopPct}% down, or if ${RULES.days} days end without profit.</p>
+// The climb through this rank, one step per win, and the losses it has left.
+function standing(a: Account) {
+  return `<div style="flex: 0 1 420px; min-width: 0">
+<div style="font-size: 14px; font-weight: 500">each win is one step up</div>
+<div style="margin-top: 16px">${climb(a.rank, a.wins)}</div>
+<p style="margin: 18px 0 0; font-size: 14px">${lossLine(a.rank, a.losses)}</p>
+<p style="margin: 6px 0 0; ${NOTE}">a session is lost at ${RULES.stopPct}% down, or if ${RULES.days} days end without profit.</p>
 </div>`;
 }
 
@@ -42,16 +35,16 @@ function top(s: State, a: Account | null) {
   let sub = "";
   if (a?.stage === "funded") sub = `<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 18px">${fundedChip(a.startMicro)}${fundedOf(a.startMicro).name}</span><span style="font-size: 15px; color: #67636B">${usd(a.startMicro)} of house money. every order is a real trade</span>`;
   else if (a?.stage === "challenge") sub = `<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 18px">${fundedChip(a.startMicro)}${fundedOf(a.startMicro).name} challenge</span>`;
-  else if (a?.mode === "ranked") sub = `<span style="font-size: 18px">${rankChip(a.rank)}</span><span style="font-size: 15px; color: #67636B">${stack(a.rank)}, paper trading</span>`;
+  else if (a?.mode === "ranked") sub = `<span style="font-size: 18px">${rankChip(a.rank, a.wins)}</span><span style="font-size: 15px; color: #67636B">${stack(a.rank)}, paper trading</span>`;
   else if (a) sub = `<span style="font-size: 15px; color: #67636B">for fun, paper trading, no ranks</span>`;
   const ranked = a && a.mode === "ranked" && a.stage !== "challenge" && a.stage !== "funded";
-  return `<section aria-label="bot" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 40px 72px; padding: 56px 0 72px">
+  return `<section aria-label="bot" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 40px 72px; margin-top: 0; padding: 24px 0 48px">
 <div style="flex: 1 1 520px; min-width: 0">
 ${s.x ? `<div style="${LABEL}">@${esc(s.x.handle)}</div>` : ""}
 <h1 style="margin: 14px 0 0; font-size: clamp(34px, 4.2vw, 60px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em; overflow-wrap: anywhere">${esc(s.bot?.name || "")}</h1>
 ${sub ? `<div style="margin-top: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px">${sub}</div>` : ""}
 </div>
-${a && ranked ? counts(a) : ""}
+${a && ranked ? standing(a) : ""}
 </section>`;
 }
 
@@ -226,7 +219,7 @@ export function dashboard(s: State): string {
     ? `<ol style="list-style: none; margin: 0; padding: 0">${s.orders.map((o, i) => orderRow(o, i === s.orders.length - 1)).join("")}</ol>`
     : `<p style="margin: 0; padding: 16px 0; ${NOTE}">no orders yet.</p>`;
   return page(header(s, "dashboard") + msg + top(s, a) + `<div style="display: flex; flex-wrap: wrap; gap: 72px; padding-top: 48px; border-top: 1px solid #D9D3C9">
-<section aria-label="account" style="flex: 1 1 620px; min-width: 0">${account(s, a)}</section>
+<section aria-label="account" style="flex: 1 1 620px; min-width: 0; margin-top: 0">${account(s, a)}</section>
 <aside aria-label="your ai and trading by hand" style="flex: 0 1 360px; min-width: 0">
 ${head("02", "your ai")}
 ${prompt(s)}
@@ -235,11 +228,11 @@ ${limits}
 </aside>
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 72px; margin-top: 104px">
-<section aria-label="open positions" style="flex: 1 1 440px; min-width: 0">
+<section aria-label="open positions" style="flex: 1 1 440px; min-width: 0; margin-top: 0">
 ${head("03", "open positions")}
 <div style="margin-top: 16px; border-top: 1px solid #1E1B22">${positions}</div>
 </section>
-<section aria-label="recent orders" style="flex: 1 1 560px; min-width: 0">
+<section aria-label="recent orders" style="flex: 1 1 560px; min-width: 0; margin-top: 0">
 ${head("04", "recent orders")}
 <div style="margin-top: 16px; border-top: 1px solid #1E1B22">${orders}</div>
 </section>
