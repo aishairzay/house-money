@@ -93,15 +93,28 @@ function fundedBlock(a: Account) {
 <p style="margin: 20px 0 0; ${NOTE}">you keep 80% of the profit. <a href="/app/funded" data-nav style="color: #1E1B22">pay out</a></p>`;
 }
 
+// Past today's runs or trades, the person can pay for as many again. Shown only when the next one would be refused.
+function more(s: State, a: Account) {
+  if (a.day !== Math.floor(s.now / 86400)) return "";
+  const times = 1 + (a.dayPacks || 0);
+  const runs = a.mode === "ranked" && !a.stage && !(a.sessionFills > 0) && (a.dayStarts || 0) >= RULES.sessionsPerDay * times;
+  if (!runs && (a.dayOpens || 0) < RULES.opensPerDay * times) return "";
+  return `<div style="margin-top: 20px">
+<p style="margin: 0; font-size: 15px">${runs ? `today's ${a.dayStarts} ranked runs are used.` : `today's ${a.dayOpens} trades are used.`} more start at 00:00 utc.</p>
+<button type="button" data-act="runs" style="${BTN2}; margin-top: 14px">${runs ? `${RULES.sessionsPerDay} more runs` : `${RULES.opensPerDay} more trades`} today for $${RULES.packUsd}</button>
+<p style="margin: 8px 0 0; ${NOTE}">from your wallet, for today only. the price keeps spam out.</p>
+</div>`;
+}
+
 function account(s: State, a: Account | null) {
   if (!a) return `<p style="margin: 0; ${NOTE}">${s.bot?.signer ? "the account opens on the bot's first signed request." : "setting up the account."}</p>`;
-  if (a.stage === "funded") return `${head("01", "account")}${fundedBlock(a)}`;
+  if (a.stage === "funded") return `${head("01", "account")}${more(s, a)}${fundedBlock(a)}`;
   const closing = a.wind ? `<p style="margin: 20px 0 0; font-size: 15px">the funded account hit ${RULES.stopPct}% down. it is being closed and its money goes back to the house.</p>` : "";
   // Said only when the house holds less than this challenge's account: then a pass waits for it.
   const size = a.stage === "challenge" ? a.startMicro : (a.seatStack || RULES.challengeStack) * 1e6;
   const waits = s.house && (a.stage === "challenge" || a.passed) && s.house.usdcMicro < size
     ? `<p style="margin: 20px 0 0; font-size: 15px; color: ${DOWN}">the house holds ${usd(s.house.usdcMicro)} now, less than this account. ${a.passed ? "the funded account starts when the house is topped up." : "if it passes first, funding waits until the house is topped up."}</p>` : "";
-  const last = closing + (a.passed ? `<p style="margin: 20px 0 0; font-size: 15px">challenge passed. <a href="/app/funded" data-nav style="color: #1E1B22">start the funded account</a></p>` : "") + waits;
+  const last = more(s, a) + closing + (a.passed ? `<p style="margin: 20px 0 0; font-size: 15px">challenge passed. <a href="/app/funded" data-nav style="color: #1E1B22">start the funded account</a></p>` : "") + waits;
   if (a.stage === "challenge") return `${head("01", "account")}${last}${challengeBlock(s, a)}`;
   // Leaving ranked and stepping down are rare, so they sit quietly under the numbers.
   const quiet = "min-height: 44px; padding: 0; border: 0; background: transparent; color: #67636B; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer";
@@ -122,7 +135,7 @@ ${a.rank > 0 ? `<button type="button" data-act="stepdown" style="${quiet}">step 
 </div>
 <p style="margin: 18px 0 0; max-width: 460px; font-size: 17px">paper, no ranks, nothing to pass. it never touches the bot's rank.</p>
 <button type="button" data-act="mode" data-to="ranked" style="${BTN2}; margin-top: 24px">play ranked</button>`;
-  return `${head("01", "account")}${a.mode === "ranked" ? last : ""}${body}`;
+  return `${head("01", "account")}${a.mode === "ranked" ? last : more(s, a)}${body}`;
 }
 
 function prompt(s: State) {

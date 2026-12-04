@@ -201,6 +201,23 @@ const actions: Record<string, (el: HTMLElement) => any> = {
     await useSeat(id);
   }),
   useseat: () => act(() => useSeat(s.acct?.seat || s.pendingSeat)),
+  runs: () => act(async () => {
+    if (!s.bot || !s.user?.address) { s.msg = "sign in again so your wallet can pay."; return; }
+    // A payment that went through but was not counted yet is counted first, so a press never pays twice for it.
+    const kept = "runs:" + s.bot.id;
+    let id = localStorage.getItem(kept);
+    if (!id) {
+      id = "r" + nonce();
+      // The wallet pays into the house account. The app's rules fix the price at $1 and where the money goes.
+      await sdk.set(`runs/${id}`, { botId: s.bot.id, owner: s.user.address, fee: RULES.packUsd * 1e6, at: Math.floor(Date.now() / 1000) }, { onchain: true });
+      localStorage.setItem(kept, id);
+    }
+    const r = await (await fetch(`${API}/runs/${id}`)).json();
+    s.msg = r.text || "";
+    if (r.ok) localStorage.removeItem(kept);
+    await refresh();
+    loaded = "";
+  }),
   fund: () => act(async () => { await call("fund", {}); loaded = ""; }),
   claim: () => act(async () => { await call("claim", {}); loaded = ""; }),
   signin: () => {

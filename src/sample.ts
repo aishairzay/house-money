@@ -59,6 +59,7 @@ export function sample(name: string): Partial<State> {
   if (name === "funded") Object.assign(a, { stage: "funded", seat: "s1", seatStack: 100, earned: true, claimedMicro: 2 * M, startMicro: 100 * M, equityMicro: 104.6 * M, cashMicro: 60 * M, exposureMicro: 120 * M, paidMicro: 8 * M, sessionEndsAt: 0 });
   if (name === "climbing") Object.assign(a, { rank: 4, stage: "challenge", seatStack: 1000, wind: "{}", wins: 0, losses: 0, startMicro: 1000 * M, equityMicro: 1000 * M, cashMicro: 1000 * M, exposureMicro: 0 }), (base.positions = []);
   if (name === "earned2") Object.assign(a, { rank: 4, stage: "challenge", seatStack: 1000, wins: 0, losses: 0, startMicro: 1000 * M, equityMicro: 1032 * M, cashMicro: 600 * M, exposureMicro: 440 * M });
+  if (name === "limit") Object.assign(a, { sessionFills: 0, day: Math.floor(t / 86400), dayStarts: 3, dayOpens: 21 });
   if (name === "seatpassed") Object.assign(a, { passed: true, seat: "s1", seatStack: 1000 });
   if (name === "closing") Object.assign(a, { wind: "{}" });
   if (name === "houseshort") Object.assign(a, { rank: 4, stage: "challenge", seatStack: 5000, wins: 0, losses: 0, startMicro: 5000 * M, equityMicro: 5120 * M, cashMicro: 3000 * M, exposureMicro: 2100 * M });

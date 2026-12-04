@@ -308,6 +308,26 @@ async function sellCoin(ctx: any, seat: string, mint: string, raw: number, all: 
 
 // A person took a seat for this bot with their wallet. A paid seat starts its challenge. A passed challenge funds the seat.
 // `short` is set when the house holds too little to fund it.
+// A pack paid on chain ($1 into the house, fixed by the runs rule) adds a day's runs and trades again to one bot's
+// today. Its nonce goes in the same write as the account, so each payment counts once.
+async function usePack(ctx: any, id: string): Promise<{ ok: boolean; text: string }> {
+  if (!/^[\w-]{4,64}$/.test(id)) return { ok: false, text: "that is not a payment id." };
+  const pack = await chainGet(ctx, `runs/${id}`);
+  if (!pack || pack._error_message) return { ok: false, text: "that payment is not on chain yet. try again in a minute." };
+  if (!/^\w{1,64}$/.test(String(pack.botId))) return { ok: false, text: "that payment names no bot." };
+  const done = { ok: true, text: `${SETTINGS.sessionsPerDay} more ranked runs and ${SETTINGS.opensPerDay} more trades for today.` };
+  for (let i = 0; i < 3; i++) {
+    const a = await ctx.bounded.get(`accounts/${pack.botId}`);
+    if (!a) return { ok: false, text: "that bot has no account yet." };
+    if (await ctx.bounded.get(`accounts/${pack.botId}/nonces/run-${id}`)) return { ...done, text: "this payment is already counted." };
+    const t = now(), today = Math.floor(t / 86400), fresh = a.day !== today;
+    const doc = { ...clean(a), seq: a.seq + 1, updatedAt: t, day: today, dayOpens: fresh ? 0 : a.dayOpens || 0, dayStarts: fresh ? 0 : a.dayStarts || 0, dayPacks: (fresh ? 0 : a.dayPacks || 0) + 1 };
+    try { await ctx.bounded.setMany([{ path: `accounts/${pack.botId}/nonces/run-${id}`, document: { ts: t } }, { path: `accounts/${pack.botId}`, document: doc }]); return done; }
+    catch { /* another write landed first: read again */ }
+  }
+  return { ok: false, text: "the payment is kept but could not be counted right now. press the button again in a minute." };
+}
+
 async function useSeat(ctx: any, seatId: string): Promise<{ ok: boolean; text: string; short?: boolean }> {
   if (!/^[A-Za-z0-9_-]{6,40}$/.test(seatId)) return { ok: false, text: "that is not a seat." };
   const seat = await chainGet(ctx, `seats/${seatId}`);
@@ -468,13 +488,16 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
   const positions = await openPositions(ctx, bot.botId);
   const t = now();
   // Daily limits, so free play cannot run up our costs: trades opened, and ranked sessions started (a session starts with
-  // its first trade). Closing is never limited. Nothing is recorded for these refusals.
+  // its first trade). Each pack the person paid for today adds as much again. Closing is never limited. Nothing is
+  // recorded for these refusals.
   const today = Math.floor(t / 86400), fresh = acct.day !== today;
-  const opensToday = fresh ? 0 : acct.dayOpens || 0, startsToday = fresh ? 0 : acct.dayStarts || 0;
+  const opensToday = fresh ? 0 : acct.dayOpens || 0, startsToday = fresh ? 0 : acct.dayStarts || 0, packs = fresh ? 0 : acct.dayPacks || 0;
   const starts = opens && acct.mode === "ranked" && !acct.stage && !(acct.sessionFills > 0);
   const tomorrow = `from 00:00 utc, in ${Math.ceil(((today + 1) * 86400 - t) / 3600)} hours`;
-  if (opens && opensToday >= SETTINGS.opensPerDay) return { ok: false, status: "refused", text: `refused. a bot opens at most ${SETTINGS.opensPerDay} trades a day. closing is not limited. more ${tomorrow}. nothing happened.`, account: acct };
-  if (starts && startsToday >= SETTINGS.sessionsPerDay) return { ok: false, status: "refused", text: `refused. this trade would start a new ranked session, and a bot starts at most ${SETTINGS.sessionsPerDay} a day. the next can start ${tomorrow}. nothing happened.`, account: acct };
+  const paid = packs ? `, ${1 + packs} times that today with what your person paid` : "";
+  const buy = `or your person adds ${SETTINGS.sessionsPerDay} runs and ${SETTINGS.opensPerDay} trades for today for $${SETTINGS.packUsd} (it keeps spam out): ${SITE}/app/bot/${bot.botId}`;
+  if (opens && opensToday >= SETTINGS.opensPerDay * (1 + packs)) return { ok: false, status: "refused", text: `refused. a bot opens at most ${SETTINGS.opensPerDay} trades a day${paid}. closing is not limited. more ${tomorrow}, ${buy}. nothing happened.`, account: acct };
+  if (starts && startsToday >= SETTINGS.sessionsPerDay * (1 + packs)) return { ok: false, status: "refused", text: `refused. this trade would start a new ranked session, and a bot starts at most ${SETTINGS.sessionsPerDay} a day${paid}. the next can start ${tomorrow}, ${buy}. nothing happened.`, account: acct };
   const pid = isPerp ? "perp-" + ref : isPred ? `pred-${ref}-${yesNo}` : "spot-" + ref;
   const cur = positions.find((p) => posId(p) === pid);
   const name = market ? market.symbol : (cur?.asset || assetIn.toLowerCase());
@@ -602,16 +625,16 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
   const nextMarked = next.open ? m.marked[m.marked.length - 1] : { ...next, qty: 0, valueMicro: 0, pnlMicro: 0, mark: price };
   const order = { path: `accounts/${bot.botId}/orders/${t}-${nonce}`, document: { ts: t, by, action, asset: next.asset, usdMicro: sizeMicro, price, status: "filled", reason: "", pnlMicro, text: say, ...real } };
   const account = { ...clean(acct), seq: acct.seq + 1, cashMicro: cash, equityMicro: m.equity, exposureMicro: m.exposure, fills: acct.fills + 1, sessionFills: (acct.sessionFills || 0) + 1, updatedAt: t,
-    day: today, dayOpens: opensToday + (opens ? 1 : 0), dayStarts: startsToday + (starts ? 1 : 0) };
+    day: today, dayOpens: opensToday + (opens ? 1 : 0), dayStarts: startsToday + (starts ? 1 : 0), dayPacks: packs };
   const over = verdict(account, m.equity, t);
   const down = !over && !acct.stopped && isDown(m.equity, acct);
   const traded = next.open ? [] : [{ path: `accounts/${bot.botId}/positions/${pid}`, document: { ...clean(nextMarked), updatedAt: t } }];
   // Every closing fill, whole or part, goes on the bot's public record.
   const closed = opens ? [] : [tradeWrite(bot.botId, `${t}-${nonce}`, cur, sizeMicro, price, pnlMicro, by, acct.sessionNo, t)];
 
-  const writes = (seq: number) => over ? [order, ...closed, ...traded, ...endWrites(bot.botId, { ...account, seq }, m.marked, m.equity, over, t)]
-    : down ? [order, ...closed, ...traded, ...stopWrites(bot.botId, { ...account, seq }, m.marked, m.equity, t)]
-    : [{ path: `accounts/${bot.botId}`, document: { ...account, seq: seq + 1 } }, { path: `accounts/${bot.botId}/positions/${pid}`, document: { ...clean(nextMarked), updatedAt: t } }, order, ...closed];
+  const writes = (seq: number, dayPacks: number) => over ? [order, ...closed, ...traded, ...endWrites(bot.botId, { ...account, seq, dayPacks }, m.marked, m.equity, over, t)]
+    : down ? [order, ...closed, ...traded, ...stopWrites(bot.botId, { ...account, seq, dayPacks }, m.marked, m.equity, t)]
+    : [{ path: `accounts/${bot.botId}`, document: { ...account, seq: seq + 1, dayPacks } }, { path: `accounts/${bot.botId}/positions/${pid}`, document: { ...clean(nextMarked), updatedAt: t } }, order, ...closed];
   if (isFunded(acct)) {
     // House money: the real trade goes first. The size limit is checked here too, because the record is written after the trade.
     if (opens && m.exposure > capX(acct) * m.equity) return refuse(`that would put ${usd(m.exposure)} at work, over ${capX(acct)} times the account (${usd(capX(acct) * m.equity)}).`);
@@ -621,10 +644,11 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0): 
       if (/chain code|sign-up|not confirmed|unavailable|timed out/i.test(err)) await flag(ctx, "trade", bot.botId, `an order on seat ${acct.seat} failed in the engine: ${err}`);
       return refuse(`the trade did not go through on chain: ${err}.`);
     }
-    try { await ctx.bounded.setMany(writes(acct.seq)); }
+    try { await ctx.bounded.setMany(writes(acct.seq, packs)); }
     catch {
+      // Another write landed during the chain leg, such as a pack being counted: write again on top of it.
       const fresh = await ctx.bounded.get(`accounts/${bot.botId}`);
-      try { await ctx.bounded.setMany(writes(fresh.seq)); }
+      try { await ctx.bounded.setMany(writes(fresh.seq, fresh.day === today ? fresh.dayPacks || 0 : 0)); }
       catch (e: any) { await flag(ctx, "record", bot.botId, `a real trade on seat ${acct.seat} went through but its record did not save. ${say}. ${String(e?.message || e).slice(0, 200)}`); return { ok: false, status: "error", text: "the trade went through on chain but its record did not save: " + String(e?.message || e).slice(0, 160) }; }
     }
     if (!opens && !next.open) await dropWaiting(ctx, bot.botId, keyOf(cur));
@@ -842,6 +866,7 @@ function instructions(base: string, v: any) {
     "the rules. the account refuses an order that breaks one. it does not ask.",
     `  - at most ${SETTINGS.steadyX} times the account at work, ${SETTINGS.hardcoreX} on a hardcore seat. each perp also stays inside phoenix's limit for its market (on the markets route).`,
     `  - each day (utc) a bot opens at most ${SETTINGS.opensPerDay} trades and starts at most ${SETTINGS.sessionsPerDay} ranked sessions. closing is not limited.`,
+    `    past that, your person can pay $${SETTINGS.packUsd} on the bot's page for as many again, that day only. it keeps spam out.`,
     `  - at ${SETTINGS.stopPct}% down everything is closed. on paper that loses the session. on house money it closes the account for good.`,
     `  - perps: on paper, the phoenix markets coingecko prices (crypto). house money trades every phoenix market. an order that would move its own fill more than ${SETTINGS.maxPerpSlipPct}% is too big for the book.`,
     `  - coins: only coins on the list can be bought: ${PUBLIC}/coins. steady is coingecko's top ${SETTINGS.standardTop}`,
@@ -981,6 +1006,10 @@ export default async function api(req: Request, ctx: any) {
     }
     if (parts[0] === "seat") {
       const out = await useSeat(ctx, parts[1] || "");
+      return json(out, out.ok ? 200 : 400);
+    }
+    if (parts[0] === "runs") {
+      const out = await usePack(ctx, parts[1] || "");
       return json(out, out.ok ? 200 : 400);
     }
     if (parts[0] === "wallet" && /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(parts[1] || "")) {

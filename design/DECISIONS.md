@@ -182,7 +182,11 @@ The backend may only call CoinGecko today. Steps 1 and 4 add `perp-api.phoenix.t
   sessions a day and opens at most 50 trades a day, paper or house money (days are UTC). A session starts with its first
   trade. Closing is never limited, so a stop-loss always goes through. Both numbers are in SETTINGS.
 - Amit also said 5 a day per person. Today one person has one bot (one X each), so a person cap of 5 can never bind
-  under 3 per bot; it waits for hosted bots. Paying for more runs is not built.
+  under 3 per bot; it waits for hosted bots.
+- More runs (Amit, 2026-12-04): past the limits, $1 buys 3 more ranked runs and 50 more trades for that UTC day,
+  framed as keeping spam out. Paid on chain into the house like a seat (the runs rule fixes $1), counted once by the
+  engine. It adds trades too, so a pack bought after the trade limit can be used. Unused runs end at 00:00 UTC. The
+  pay button shows only when the next run or trade would be refused.
 
 ## Decision 16: buy-ins at 7% and 12% (Amit, 2026-12-04)
 

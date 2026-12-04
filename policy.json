@@ -105,7 +105,8 @@
       "claimedMicro": "Int?",
       "day": "UInt?",
       "dayOpens": "UInt?",
-      "dayStarts": "UInt?"
+      "dayStarts": "UInt?",
+      "dayPacks": "UInt?"
     },
     "indexes": [
       "xId",
@@ -373,6 +374,27 @@
     "hooks": {
       "onchain": {
         "create": "@AccountPlugin.createAccount(\"house\") && (@newData.fee == 0 || @TokenPlugin.transfer(@user.address, \"house\", @TokenPlugin.USDC, @newData.fee))"
+      }
+    }
+  },
+  "runs/$runId": {
+    "description": "A person's wallet pays $1 for one bot's day: as many ranked runs and trades again as the daily limits allow, for that day (utc). The daily limits keep spam out and this price does too. The fee goes into the house account. The engine counts each payment once.",
+    "onchain": true,
+    "fields": {
+      "botId": "String!",
+      "owner": "Address!",
+      "fee": "UInt!",
+      "at": "UInt!"
+    },
+    "rules": {
+      "read": "true",
+      "create": "@newData.owner == @user.address && @newData.fee == 1000000 && @newData.at >= @time.now - 120 && @newData.at <= @time.now + 120",
+      "update": "false",
+      "delete": "false"
+    },
+    "hooks": {
+      "onchain": {
+        "create": "@AccountPlugin.createAccount(\"house\") && @TokenPlugin.transfer(@user.address, \"house\", @TokenPlugin.USDC, @newData.fee)"
       }
     }
   },

@@ -70,7 +70,7 @@ ${HEIGHTS.map((_, k) => bar(k)).join("")}
 </div>
 </div>
 <div style="margin-top: 48px; display: flex; flex-wrap: wrap; gap: 20px 32px">
-${rule("a session", `up to ${RULES.days} days. +${RULES.winPct}% wins it, ${RULES.stopPct}% down loses it. ${RULES.sessionsPerDay} can start a day.`)}
+${rule("a session", `up to ${RULES.days} days. +${RULES.winPct}% wins it, ${RULES.stopPct}% down loses it. ${RULES.sessionsPerDay} can start a day, ${RULES.sessionsPerDay} more for $${RULES.packUsd}.`)}
 ${rule("the climb", `each win is one step: ${RANKS[3].name} 1, ${RANKS[3].name} 2, ${RANKS[3].name} 3, then ${RANKS[4].name} 1. ${RULES.losses} losses drop a rank.`)}
 ${rule("funded", `clear ${RANKS[RANKS.length - 1].name} for the ${FUNDED[0].name} challenge: make ${RULES.challengeWinPct}% on paper before ${RULES.stopPct}% down.`)}
 </div>

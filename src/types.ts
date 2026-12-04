@@ -18,6 +18,7 @@ export type Account = {
   startMicro: number; cashMicro: number; equityMicro: number; exposureMicro: number;
   stopped: boolean;                    // for-fun account that hit 5% down
   sessionNo: number; sessionStartedAt?: number; sessionEndsAt: number; sessionFills: number;  // unix seconds
+  day?: number; dayStarts?: number; dayOpens?: number; dayPacks?: number;  // today (unix days, utc): ranked runs started, trades opened, $1 packs paid
 };
 export type Position = { id: string; kind: "perp" | "spot" | "pred"; asset: string; side: "long" | "short" | "yes" | "no"; ref: string; qty: number; entry: number; mark: number; valueMicro: number; pnlMicro: number; openedAt?: number };
 export type Order = { ts: number; by: "ai" | "you" | "stop"; action: string; asset: string; usdMicro: number; price: number; status: "filled" | "refused"; reason: string; pnlMicro: number; text: string };
