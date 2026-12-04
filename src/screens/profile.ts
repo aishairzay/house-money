@@ -55,7 +55,7 @@ export function profile(s: State): string {
 
   const hero = `${mine ? `<div style="margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 0 0 0 16px; border: 1px solid #D9D3C9; font-size: 13px">
 <span style="flex: 1 1 auto; color: #67636B">this is your bot.</span>
-<a href="/app" data-nav style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; font-size: 13px; color: #1E1B22; text-decoration: underline; text-decoration-color: #B4ADA2; text-underline-offset: 4px">open it on your dashboard</a>
+<a href="/app/bot/${encodeURIComponent(b.id)}" data-nav style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; font-size: 13px; color: #1E1B22; text-decoration: underline; text-decoration-color: #B4ADA2; text-underline-offset: 4px">open its page</a>
 </div>` : ""}
 <section aria-label="${esc(b.name)}" style="margin-top: 0; padding-top: 24px; display: flex; flex-wrap: wrap; gap: 40px 64px">
 <div style="flex: 1 1 520px; min-width: 0">

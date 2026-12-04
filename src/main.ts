@@ -140,10 +140,10 @@ async function refresh() {
 }
 // No polling. The account arrives over the live subscription whenever a trade or a check writes it.
 // Coming back to the tab asks once for current prices, and the clock for "time left" ticks in the browser.
-document.addEventListener("visibilitychange", async () => { if (!document.hidden && path() === "/app" && s.acct) { await refresh(); render(); } });
+document.addEventListener("visibilitychange", async () => { if (!document.hidden && path().startsWith("/app/bot/") && s.acct) { await refresh(); render(); } });
 setInterval(() => {
   s.now = Math.floor(Date.now() / 1000);
-  if (!document.hidden && path() === "/app" && s.acct && document.activeElement?.tagName !== "SELECT") render();
+  if (!document.hidden && path().startsWith("/app/bot/") && s.acct && document.activeElement?.tagName !== "SELECT") render();
 }, 60000);
 
 // What the house holds. A failed read leaves it unknown, and then nothing is said about it.
@@ -260,7 +260,7 @@ const actions: Record<string, (el: HTMLElement) => any> = {
   fill: (el) => {
     s.ticket = (el.dataset.kind as State["ticket"]) || "perp";
     delete draft["o-action"]; draft["o-asset"] = el.dataset.asset || "";
-    go("/app");
+    go(s.bot ? `/app/bot/${encodeURIComponent(s.bot.id)}` : "/app");
   },
   order: () => act(async () => {
     const q: Record<string, string> = { action: draft["o-action"] || "", asset: (draft["o-asset"] || "").trim(), usd: draft["o-usd"] || "", by: "you" };
@@ -423,10 +423,11 @@ function screen(): string {
   if (p === "/app/board") return board(s);
   const wait = gate();
   if (wait !== null) return wait;
-  if (p === "/app/bots") return bots(s);
   if (p === "/app/ranks") return ranks(s);
   if (p === "/app/funded") return funded(s);
-  return dashboard(s);
+  // A bot's own page. /app, /app/bots and anything else is the list of bots to choose from.
+  if (p.startsWith("/app/bot/") && decodeURIComponent(p.slice(9)) === s.bot?.id) return dashboard(s);
+  return bots(s);
 }
 
 function render() {

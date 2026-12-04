@@ -43,11 +43,11 @@ export const cents = (v: number) => Math.round(v * 100) + "c";
 export const upDown = (v: number) => `color: ${v >= 0 ? "#2F6B4F" : "#A8402D"}`;
 export const clock = (ts: number) => new Date(ts * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 export const day = (ts: number) => new Date(ts * 1000).toLocaleDateString([], { month: "short", day: "numeric" }).toLowerCase();
-// "1 day 6 hours 12 minutes"
-export function span(seconds: number) {
+// "1 day 6 hours 12 minutes", or its first `parts` parts: "1 day 6 hours"
+export function span(seconds: number, parts = 3) {
   const s = Math.max(0, Math.floor(seconds)), d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
   const part = (n: number, w: string) => (n ? `${n} ${w}${n === 1 ? "" : "s"}` : "");
-  return [part(d, "day"), part(h, "hour"), part(m, "minute")].filter(Boolean).join(" ") || "under a minute";
+  return [part(d, "day"), part(h, "hour"), part(m, "minute")].filter(Boolean).slice(0, parts).join(" ") || "under a minute";
 }
 
 // A ranked bot climbs its rank one step per win: gold 1, gold 2, gold 3. The third win moves it up a rank.
@@ -78,10 +78,10 @@ export function kindTag(kind: string) {
 export const BTN = "display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; background: #1E1B22; color: #F3F0EA; font: 500 14px 'Funnel Display', system-ui, sans-serif; text-decoration: none; border: 1px solid #1E1B22; border-radius: 0; cursor: pointer; box-sizing: border-box";
 export const BTN2 = "display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; background: transparent; color: #1E1B22; font: 500 14px 'Funnel Display', system-ui, sans-serif; text-decoration: none; border: 1px solid #1E1B22; border-radius: 0; cursor: pointer; box-sizing: border-box";
 
-// The signed-in header. `here` is the current screen: dashboard | bots | markets | ranks | board | "" (setup screens).
+// The signed-in header. `here` is the current screen: dashboard | ranks | funded | board | "" (setup screens, markets, profiles).
 export function header(s: State, here: string) {
   const link = (id: string, label: string, href: string) => `<a href="${href}" data-nav style="display: flex; align-items: center; min-height: 44px; font-size: 13px; text-decoration: none; color: ${here === id ? "#1E1B22" : "#67636B"}; ${here === id ? "box-shadow: inset 0 -1px 0 #1E1B22" : ""}">${label}</a>`;
-  const nav = s.bot ? link("dashboard", "dashboard", "/app") + link("bots", "bots", "/app/bots") + link("markets", "markets", "/app/markets") + link("ranks", "ranks", "/app/ranks") + link("funded", "funded", "/app/funded") + link("board", "leaderboard", "/app/board") : "";
+  const nav = s.bot ? link("dashboard", "dashboard", "/app") + link("ranks", "ranks", "/app/ranks") + link("funded", "funded", "/app/funded") + link("board", "leaderboard", "/app/board") : "";
   const right = s.x ? `<span style="display: inline-flex; align-items: center; gap: 10px; font-family: ${MONO}; font-size: 12px">${s.acct ? rankChip(s.acct.rank, s.acct.mode === "ranked" && !s.acct.stage ? s.acct.wins : undefined) : ""}@${esc(s.x.handle)}</span>` : "";
   const out = s.user ? `<a href="#" data-act="signout" style="font-size: 13px; color: #67636B; text-decoration: none">sign out</a>` : "";
   return `<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; min-height: 72px">

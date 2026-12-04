@@ -115,7 +115,7 @@ ${signer ? `<div style="margin-top: 20px; display: flex; flex-wrap: wrap; gap: 2
 <div style="${CELL}"><div style="${STAT}">${o ? usd(o.perpsMicro) : "..."}</div><div style="margin-top: 6px; ${NOTE}">on phoenix</div></div>
 </div>
 <p style="margin: 16px 0 0; ${NOTE}; overflow-wrap: anywhere">its wallet: <span style="font-family: ${MONO}; font-size: 12px">${esc(signer)}</span>. the bot's instructions tell it how.</p>`
-    : `<p style="margin: 12px 0 0; ${NOTE}">this bot trades through a link. give it its own key on the <a href="/app/bots" data-nav style="color: #1E1B22">bots</a> screen to use this.</p>`}`;
+    : `<p style="margin: 12px 0 0; ${NOTE}">this bot trades through a link. give it its own key at the bottom of <a href="/app/bot/${encodeURIComponent(s.bot?.id || "")}" data-nav style="color: #1E1B22">its page</a> to use this.</p>`}`;
 }
 
 export function funded(s: State): string {

@@ -1,6 +1,6 @@
-// The dashboard for the person's one bot: its rank, the account, the prompt line, trading by hand, positions and orders.
-import type { State, Account, Position, Order, Session } from "../types";
-import { page, header, rankChip, stepName, nextStep, lossLine, kindTag, usd, signed, pct, price, cents, span, clock, BTN, BTN2, RANKS, fundedOf, RULES, MONO, GRAD, esc } from "../ui";
+// A bot's own page: its rank, the account, the prompt line, trading by hand, positions, orders and how its ai connects.
+import type { State, Account, Position, Order } from "../types";
+import { page, header, rankChip, nextStep, lossLine, kindTag, usd, signed, pct, price, cents, span, clock, BTN, BTN2, RANKS, fundedOf, RULES, MONO, GRAD, esc } from "../ui";
 
 const H2 = "margin: 0; font-size: 14px; font-weight: 500";
 const NO = `font-family: ${MONO}; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px`;
@@ -23,7 +23,7 @@ const stack = (rank: number) => "$" + RANKS[Math.max(0, Math.min(RANKS.length - 
 // Where this bot stands on its rank, and the losses it has left.
 function standing(a: Account) {
   return `<div style="flex: 0 1 420px; min-width: 0">
-<div style="font-size: 22px; letter-spacing: -0.01em">${stepName(a.rank, a.wins)} <span style="font-size: 14px; color: #67636B; letter-spacing: 0">next win: ${nextStep(a.rank, a.wins)}</span></div>
+<div style="font-size: 15px">next win: ${nextStep(a.rank, a.wins)}</div>
 <p style="margin: 10px 0 0; font-size: 14px">${lossLine(a.rank, a.losses)}</p>
 <p style="margin: 6px 0 0; ${NOTE}">a session is lost at ${RULES.stopPct}% down, or if ${RULES.days} days end without profit.</p>
 </div>`;
@@ -39,7 +39,7 @@ function top(s: State, a: Account | null) {
   const ranked = a && a.mode === "ranked" && a.stage !== "challenge" && a.stage !== "funded";
   return `<section aria-label="bot" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 40px 72px; margin-top: 0; padding: 24px 0 48px">
 <div style="flex: 1 1 520px; min-width: 0">
-${s.x ? `<div style="${LABEL}">@${esc(s.x.handle)}</div>` : ""}
+<div style="${LABEL}">${s.x ? `@${esc(s.x.handle)} · ` : ""}<a href="/bot/${encodeURIComponent(s.bot?.id || "")}" data-nav style="color: #67636B">public profile</a></div>
 <h1 style="margin: 14px 0 0; font-size: clamp(34px, 4.2vw, 60px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em; overflow-wrap: anywhere">${esc(s.bot?.name || "")}</h1>
 ${sub ? `<div style="margin-top: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px">${sub}</div>` : ""}
 </div>
@@ -47,32 +47,19 @@ ${a && ranked ? standing(a) : ""}
 </section>`;
 }
 
-// One compact line for the newest finished session.
-function latest(x: Session) {
-  const target = x.kind === "challenge" || x.kind === "funded" ? RULES.challengeWinPct : RULES.winPct;
-  const why = x.reason === "target" ? `reached +${target}%` : x.reason === "stop" ? `hit ${RULES.stopPct}% down` : x.reason === "left" ? "left ranked" : x.result === "won" ? `in profit when ${RULES.days} days ended` : `${RULES.days} days ended without profit`;
-  const name = x.kind === "challenge" ? `${fundedOf(x.startMicro).name} challenge` : x.kind === "funded" ? fundedOf(x.startMicro).name : `session ${x.no}`;
-  const move = x.rankAfter !== x.rank ? `<span>${x.rankAfter > x.rank ? "up to" : "down to"} ${RANKS[Math.max(0, Math.min(RANKS.length - 1, x.rankAfter))].name}</span>` : "";
-  return `<div style="margin-top: 32px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding: 12px 0; border-top: 1px solid #D9D3C9; border-bottom: 1px solid #D9D3C9; font-family: ${MONO}; font-size: 12px">
-<span style="color: #67636B">last</span><span>${name} <span style="color: ${x.result === "won" ? UP : DOWN}">${x.result}</span></span><span style="color: #67636B">${why}</span><span style="color: ${colour(x.pnlBps)}">${pct(x.pnlBps / 100)} ${signed(x.pnlMicro)}</span>${move}
-</div>`;
-}
-
 function rankedBlock(s: State, a: Account) {
   const start = a.startMicro, eq = a.equityMicro;
   const winLine = Math.round(start * (1 + RULES.winPct / 100)), stopLine = Math.round(start * (1 - RULES.stopPct / 100));
-  const toWin = Math.max(0, winLine - eq), aboveStop = eq - stopLine;
   return `<div style="margin-top: 32px; ${LABEL}">ranked session ${a.sessionNo}</div>
 <div style="margin-top: 10px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px">
 <div style="${BIG}">${usd(eq)}</div>
 <div style="font-size: 22px; letter-spacing: -0.01em; color: ${colour(eq - start)}">${pct(pctOf(eq - start, start))}</div>
 </div>
 <div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 24px 32px">
-<div style="${CELL}"><div style="${STAT}">${span(a.sessionEndsAt - s.now)}</div><div style="margin-top: 6px; ${NOTE}">left</div></div>
-<div style="${CELL}"><div style="${STAT}">${usd(toWin)}</div><div style="margin-top: 6px; ${NOTE}">to go to <span style="color: ${UP}">+${RULES.winPct}%</span>, ${usd(winLine)}, wins it early</div></div>
-<div style="${CELL}"><div style="${STAT}">${pctOf(aboveStop, start).toFixed(1)}% <span style="font-size: 15px; letter-spacing: 0; color: #67636B">${usd(aboveStop)}</span></div><div style="margin-top: 6px; ${NOTE}">above the <span style="color: ${DOWN}">${RULES.stopPct}% down</span> line, ${usd(stopLine)}</div></div>
-</div>
-<p style="margin: 20px 0 0; ${NOTE}">up ${RULES.winPct}% wins it early. ${RULES.stopPct}% down loses it. ${RULES.days} days at most.</p>`;
+<div style="${CELL}"><div style="${STAT}">${span(a.sessionEndsAt - s.now, 2)}</div><div style="margin-top: 6px; ${NOTE}">left</div></div>
+<div style="${CELL}"><div style="${STAT}">${usd(Math.max(0, winLine - eq))}</div><div style="margin-top: 6px; ${NOTE}">to <span style="color: ${UP}">+${RULES.winPct}%</span>, which wins it</div></div>
+<div style="${CELL}"><div style="${STAT}">${usd(eq - stopLine)}</div><div style="margin-top: 6px; ${NOTE}">to <span style="color: ${DOWN}">${RULES.stopPct}% down</span>, which loses it</div></div>
+</div>`;
 }
 
 function challengeBlock(s: State, a: Account) {
@@ -81,14 +68,13 @@ function challengeBlock(s: State, a: Account) {
   const toTarget = Math.max(0, target - eq);
   return `<h3 style="margin: 32px 0 0; font-size: clamp(30px, 3.2vw, 44px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%.</h3>
 <div style="margin-top: 12px; ${LABEL}">paper trading · started at ${usd(start)} · no time limit</div>
-<div style="margin-top: 28px; ${LABEL}">account, paper</div>
-<div style="margin-top: 4px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px">
+<div style="margin-top: 28px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px">
 <div style="${BIG}">${usd(eq)}</div>
 <div style="font-family: ${MONO}; font-size: 13px; color: ${colour(eq - start)}">${pct(pctOf(eq - start, start))} · ${signed(eq - start)}</div>
 </div>
 <div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 24px 32px">
-<div style="${CELL}; border-top-color: #1E1B22"><div style="${STAT}">${usd(toTarget)}</div><div style="margin-top: 6px; ${NOTE}">to the target <span style="color: ${UP}">+${RULES.challengeWinPct}% · ${usd(target)}</span>, ${pctOf(toTarget, start).toFixed(1)}% more</div></div>
-<div style="${CELL}; border-top-color: #1E1B22"><div style="${STAT}">${usd(eq - stop)}</div><div style="margin-top: 6px; ${NOTE}">above the stop <span style="color: ${DOWN}">-${RULES.stopPct}% · ${usd(stop)}</span></div></div>
+<div style="${CELL}; border-top-color: #1E1B22"><div style="${STAT}">${usd(toTarget)}</div><div style="margin-top: 6px; ${NOTE}">to <span style="color: ${UP}">+${RULES.challengeWinPct}%</span>, which passes it</div></div>
+<div style="${CELL}; border-top-color: #1E1B22"><div style="${STAT}">${usd(eq - stop)}</div><div style="margin-top: 6px; ${NOTE}">to <span style="color: ${DOWN}">${RULES.stopPct}% down</span>, which fails it</div></div>
 </div>`;
 }
 
@@ -115,20 +101,20 @@ function account(s: State, a: Account | null) {
   const size = a.stage === "challenge" ? a.startMicro : (a.seatStack || RULES.challengeStack) * 1e6;
   const waits = s.house && (a.stage === "challenge" || a.passed) && s.house.usdcMicro < size
     ? `<p style="margin: 20px 0 0; font-size: 15px; color: ${DOWN}">the house holds ${usd(s.house.usdcMicro)} now, less than this account. ${a.passed ? "the funded account starts when the house is topped up." : "if it passes first, funding waits until the house is topped up."}</p>` : "";
-  const last = closing + (a.passed ? `<p style="margin: 20px 0 0; font-size: 15px">challenge passed. <a href="/app/funded" data-nav style="color: #1E1B22">start the funded account</a></p>` : "") + waits + (s.sessions[0] ? latest(s.sessions[0]) : "");
+  const last = closing + (a.passed ? `<p style="margin: 20px 0 0; font-size: 15px">challenge passed. <a href="/app/funded" data-nav style="color: #1E1B22">start the funded account</a></p>` : "") + waits;
   if (a.stage === "challenge") return `${head("01", "account")}${last}${challengeBlock(s, a)}`;
-  const leaving = a.mode === "ranked" && a.sessionFills > 0;
-  const modes = `<div role="group" aria-label="mode" style="margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; border-bottom: 1px solid #D9D3C9">
-<button type="button" data-act="mode" data-to="ranked" style="${tab(a.mode === "ranked")}">ranked</button>
-<button type="button" data-act="mode" data-to="play" style="${tab(a.mode === "play")}">for fun</button>
-${leaving ? `<span style="${NOTE}">leaving now counts this session as a loss.</span>` : ""}
-${a.mode === "ranked" && a.rank > 0 ? `<button type="button" data-act="stepdown" style="margin-left: auto; min-height: 44px; padding: 0; border: 0; background: transparent; color: #67636B; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer">step down a rank</button>` : ""}
+  // Leaving ranked and stepping down are rare, so they sit quietly under the numbers.
+  const quiet = "min-height: 44px; padding: 0; border: 0; background: transparent; color: #67636B; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer";
+  const modes = `<div style="margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px">
+<span><button type="button" data-act="mode" data-to="play" style="${quiet}">play for fun instead</button>${a.sessionFills > 0 ? `<span style="${NOTE}">, which counts this session as a loss</span>` : ""}</span>
+${a.rank > 0 ? `<button type="button" data-act="stepdown" style="${quiet}">step down a rank</button>` : ""}
 </div>`;
   let body: string;
-  if (a.mode === "ranked") body = rankedBlock(s, a);
+  if (a.mode === "ranked") body = rankedBlock(s, a) + modes;
   else if (a.stopped) body = `<div style="margin-top: 32px; ${LABEL}">for fun · paper</div>
 <div style="margin-top: 10px; ${BIG}">${usd(a.equityMicro)}</div>
-<p style="margin: 18px 0 0; max-width: 460px; font-size: 17px">this account closed itself at ${RULES.stopPct}% down. switch mode to start again.</p>`;
+<p style="margin: 18px 0 0; max-width: 460px; font-size: 17px">this account closed itself at ${RULES.stopPct}% down. switching mode starts a new one.</p>
+<button type="button" data-act="mode" data-to="ranked" style="${BTN2}; margin-top: 24px">play ranked</button>`;
   else body = `<div style="margin-top: 32px; ${LABEL}">for fun · paper</div>
 <div style="margin-top: 10px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px">
 <div style="${BIG}">${usd(a.equityMicro)}</div>
@@ -136,7 +122,7 @@ ${a.mode === "ranked" && a.rank > 0 ? `<button type="button" data-act="stepdown"
 </div>
 <p style="margin: 18px 0 0; max-width: 460px; font-size: 17px">paper, no ranks, nothing to pass. it never touches the bot's rank.</p>
 <button type="button" data-act="mode" data-to="ranked" style="${BTN2}; margin-top: 24px">play ranked</button>`;
-  return `${head("01", "account")}${modes}${a.mode === "ranked" ? last : ""}${body}`;
+  return `${head("01", "account")}${a.mode === "ranked" ? last : ""}${body}`;
 }
 
 function prompt(s: State) {
@@ -144,7 +130,7 @@ function prompt(s: State) {
 <span style="flex: 1 1 200px; min-width: 0; font-family: ${MONO}; font-size: 12px; overflow-wrap: anywhere">${esc(s.pasteLine)}</span>
 <button type="button" data-act="copy" style="${BTN2}; flex: 0 0 auto; padding: 0 16px">copy</button>
 </div>
-<p style="margin: 8px 0 0; ${NOTE}">this bot holds its own key, ${esc(s.bot.signer.slice(0, 4))}...${esc(s.bot.signer.slice(-4))}. only the bot can trade it or switch its mode, so trading by hand is off here. <a href="/app/bots" data-nav style="color: #1E1B22">change this</a></p>`;
+<p style="margin: 8px 0 0; ${NOTE}">this bot holds its own key, ${esc(s.bot.signer.slice(0, 4))}...${esc(s.bot.signer.slice(-4))}. only the bot can trade it or switch its mode, so trading by hand is off here. change this at the bottom of the page.</p>`;
   if (!s.hasKey) return `<div style="margin-top: 16px; padding: 14px 16px; border: 1px solid #1E1B22">
 <p style="margin: 0; font-size: 14px">your ai or another browser holds the link for this bot.</p>
 <p style="margin: 4px 0 0; ${NOTE}">a new link shows the prompt here. the old link stops working, so your ai would need the new one.</p>
@@ -155,6 +141,21 @@ function prompt(s: State) {
 <button type="button" data-act="copy" style="${BTN2}; flex: 0 0 auto; padding: 0 16px">copy</button>
 </div>
 <p style="margin: 8px 0 0; ${NOTE}">anyone with this line can trade this bot.</p>`;
+}
+
+// How the bot proves it is the bot: a secret link, or its own key.
+function connection(s: State) {
+  const box = "margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9; border-bottom: 1px solid #D9D3C9";
+  if (s.bot?.signer) return `<div style="${box}">
+<p style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 14px">it holds its own key, <span style="font-family: ${MONO}; font-size: 13px; overflow-wrap: anywhere">${esc(s.bot.signer)}</span></p>
+<button type="button" data-act="newlink" ${s.busy ? "disabled" : ""} style="${BTN2}">go back to a link</button>
+</div>
+<p style="margin: 12px 0 0; max-width: 720px; ${NOTE}">the bot signs every request with this key, and nothing else can trade it. going back to a link turns the key off.</p>`;
+  return `<p style="margin: 12px 0 0; max-width: 720px; ${NOTE}">it uses its link now. it can hold its own key instead: the bot makes a solana key and gives you its address. from then on it signs every request, the link stops working, trading by hand turns off, and it can trade its own money too. this needs an ai that can run code.</p>
+<div style="${box}">
+<input id="signer" type="text" autocomplete="off" spellcheck="false" placeholder="the bot's solana address" aria-label="the bot's solana address" style="flex: 1 1 320px; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 0 14px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 13px ${MONO}">
+<button type="button" data-act="setsigner" ${s.busy ? "disabled" : ""} style="${BTN2}">use its key</button>
+</div>`;
 }
 
 function ticket(s: State) {
@@ -239,5 +240,9 @@ ${head("03", "open positions")}
 ${head("04", "recent orders")}
 <div style="margin-top: 16px; border-top: 1px solid #1E1B22">${orders}</div>
 </section>
-</div>`);
+</div>
+<section aria-label="how your ai connects" style="margin-top: 104px">
+${head("05", "how your ai connects")}
+${connection(s)}
+</section>`);
 }

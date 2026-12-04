@@ -1,74 +1,49 @@
-import type { State } from "../types";
-import { page, header, rankChip, usd, esc, BTN, BTN2, MONO, RULES } from "../ui";
+// The dashboard: choose a bot. Each bot shows where it stands and a few numbers; everything else is on the bot's own page.
+import type { State, Account } from "../types";
+import { page, header, rankChip, fundedOf, usd, pct, clock, day, esc, BTN2, MONO } from "../ui";
 
-const th = (label: string, pad = "0 12px 12px", extra = "") => `<th scope="col" style="padding: ${pad}; font-weight: 400${extra}">${label}</th>`;
+const LABEL = `font-family: ${MONO}; font-size: 11px; color: #67636B`;
+const NUM = `margin-top: 6px; font-family: ${MONO}; font-size: 14px`;
 
-const BOX = "display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9; border-bottom: 1px solid #D9D3C9";
-const SMALL = "margin: 12px 0 0; max-width: 720px; font-size: 13px; color: #67636B";
-
-// How the bot proves it is the bot: a secret link, or its own key.
-function connection(s: State) {
-  if (s.bot?.signer) return `<div style="margin-top: 48px; font-family: ${MONO}; font-size: 11px; color: #67636B; margin-bottom: 12px">how it connects: its own key</div>
-<div style="${BOX}">
-<p style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 14px">it holds its own key, <span style="font-family: ${MONO}; font-size: 13px; overflow-wrap: anywhere">${esc(s.bot.signer)}</span></p>
-<button type="button" data-act="newlink" ${s.busy ? "disabled" : ""} style="${BTN2}">go back to a link</button>
-</div>
-<p style="${SMALL}">the bot signs every request with this key, and nothing else can trade it. going back to a link turns the key off.</p>`;
-  return `<div style="margin-top: 48px; font-family: ${MONO}; font-size: 11px; color: #67636B; margin-bottom: 12px">how it connects: a link. or let the bot hold its own key</div>
-<div style="${BOX}">
-<input id="signer" type="text" autocomplete="off" spellcheck="false" placeholder="the bot's solana address" aria-label="the bot's solana address" style="flex: 1 1 320px; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 0 14px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 13px ${MONO}">
-<button type="button" data-act="setsigner" ${s.busy ? "disabled" : ""} style="${BTN2}">use its key</button>
-</div>
-<p style="${SMALL}">the bot makes a solana key and gives you its address. from then on it signs every request, the link stops working, and trading by hand turns off. it needs an ai that can run code, since one that only opens links cannot sign.</p>`;
+// Where the bot stands, in a few words.
+function where(a: Account) {
+  const what = a.stage === "funded" ? `${fundedOf(a.startMicro).name}, house money`
+    : a.stage === "challenge" ? `${fundedOf(a.startMicro).name} challenge`
+    : a.mode === "ranked" ? rankChip(a.rank, a.wins)
+    : a.stopped ? "for fun, stopped at 5% down" : "for fun";
+  return `${what}${a.passed ? ` <span style="color: #1E1B22; font-weight: 500">· challenge passed</span>` : ""}`;
 }
 
-function prompt(s: State) {
-  if (!s.hasKey && !s.bot?.signer) return `<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9; border-bottom: 1px solid #D9D3C9">
-<p style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 14px; color: #67636B">your ai or another browser holds your bot's link. a new link here stops the old one.</p>
-<button type="button" data-act="newlink" style="${BTN2}">make a new link</button>
-</div>`;
-  return `<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9; border-bottom: 1px solid #D9D3C9">
-<code style="flex: 1 1 320px; min-width: 0; overflow-wrap: anywhere; font-family: ${MONO}; font-size: 13px">${esc(s.pasteLine)}</code>
-<button type="button" data-act="copy" style="${BTN}">copy</button>
-</div>`;
-}
+const when = (ts: number, now: number) => (now - ts < 86400 ? clock(ts) : day(ts));
 
 export function bots(s: State): string {
   const b = s.bot, a = s.acct;
-  const top = `<section aria-label="your bots" style="margin-top: 0; padding-top: 24px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 24px 48px">
-<div style="flex: 1 1 520px; min-width: 0">
+  const top = `<section aria-label="your bots" style="margin-top: 0; padding-top: 24px">
 ${s.x ? `<div style="font-family: ${MONO}; font-size: 12px; color: #67636B">@${esc(s.x.handle)}</div>` : ""}
 <h1 style="margin: 10px 0 0; font-size: clamp(30px, 3.2vw, 44px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">your bots</h1>
-<p style="margin: 16px 0 0; font-size: 18px">every bot has its own rank.</p>
-</div>
-<span aria-disabled="true" style="display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 22px; box-sizing: border-box; border: 1px dashed #B4ADA2; color: #67636B; font-size: 14px; font-weight: 500">run one here <span style="font-family: ${MONO}; font-size: 11px; font-weight: 400">soon</span></span>
 </section>`;
-  if (!b) return page(header(s, "bots") + top + `<p style="margin: 64px 0 0; font-size: 15px">no bot yet. <a href="/app" data-nav style="color: #1E1B22">set one up</a></p>`);
-  const wait = `<span style="font-family: ${MONO}; font-size: 12px; color: #67636B">loading</span>`;
-  const ranked = !!a && a.mode === "ranked" && !a.stage;
-  const record = a ? (ranked ? `<span style="font-size: 14px; color: ${a.losses ? "#A8402D" : "#1E1B22"}">${a.losses} of ${RULES.losses} losses</span>` : `<span style="color: #67636B">none</span>`) : wait;
-  const mode = a ? `${a.mode === "ranked" ? "ranked" : "for fun"}${a.stopped ? `<div style="font-family: ${MONO}; font-size: 12px; color: #A8402D">stopped at 5% down</div>` : ""}` : wait;
-  const row = `<tr style="border-top: 1px solid #1E1B22; border-bottom: 1px solid #D9D3C9">
-<th scope="row" style="padding: 24px 12px 24px 0; text-align: left; font-weight: 300; font-size: clamp(20px, 1.9vw, 26px); letter-spacing: -0.02em"><a href="/bot/${encodeURIComponent(b.id)}" data-nav title="its public profile" style="color: #1E1B22; text-decoration: none; box-shadow: inset 0 -1px 0 #1E1B22">${esc(b.name)}</a></th>
-<td style="padding: 24px 12px">bring your own ai</td>
-<td style="padding: 24px 12px">${a ? rankChip(a.rank, ranked ? a.wins : undefined) : wait}</td>
-<td style="padding: 24px 12px">${record}</td>
-<td style="padding: 24px 12px; font-family: ${MONO}; font-size: 13px">${a ? `${usd(a.equityMicro)}<div style="font-size: 12px; color: #67636B">paper</div>` : wait}</td>
-<td style="padding: 24px 0 24px 12px; text-align: right">${mode}</td>
-</tr>`;
-  return page(header(s, "bots") + top + `<div style="margin-top: 48px; overflow-x: auto">
-<table style="width: 100%; min-width: 900px; border-collapse: collapse; font-size: 15px">
-<thead><tr style="font-family: ${MONO}; font-size: 11px; color: #67636B; text-align: left">
-${th("bot", "0 12px 12px 0")}${th("kind")}${th("rank")}${th("losses at this rank")}${th("account")}${th("mode", "0 0 12px 12px", "; text-align: right")}
-</tr></thead>
-<tbody>${row}</tbody>
-</table>
+  if (!b) return page(header(s, "dashboard") + top);
+  const wait = `<span style="color: #67636B">...</span>`;
+  const change = a && a.startMicro ? ((a.equityMicro - a.startMicro) / a.startMicro) * 100 : 0;
+  const last = s.orders[0];
+  const row = `<a href="/app/bot/${encodeURIComponent(b.id)}" data-nav style="display: flex; flex-wrap: wrap; align-items: center; gap: 20px 40px; padding: 28px 0; border-top: 1px solid #1E1B22; border-bottom: 1px solid #D9D3C9; color: #1E1B22; text-decoration: none">
+<div style="flex: 1 1 260px; min-width: 0">
+<div style="font-size: clamp(24px, 2.4vw, 32px); font-weight: 300; letter-spacing: -0.02em; overflow-wrap: anywhere">${esc(b.name)}</div>
+<div style="margin-top: 8px; font-size: 14px; color: #67636B">${a ? where(a) : "setting up"}</div>
 </div>
-<div style="margin-top: 48px">
-<div style="font-family: ${MONO}; font-size: 11px; color: #67636B; margin-bottom: 12px">take this prompt to your ai</div>
-${prompt(s)}
+<div style="flex: 0 1 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px">
+<div style="flex: 0 0 auto"><div style="${LABEL}">account${a?.stage === "funded" ? "" : ", paper"}</div><div style="${NUM}">${a ? `${usd(a.equityMicro)} <span style="color: ${change >= 0 ? "#2F6B4F" : "#A8402D"}">${pct(change)}</span>` : wait}</div></div>
+<div style="flex: 0 0 auto"><div style="${LABEL}">open positions</div><div style="${NUM}">${a ? s.positions.length : wait}</div></div>
+<div style="flex: 0 0 auto"><div style="${LABEL}">last order</div><div style="${NUM}">${last ? when(last.ts, s.now) : a ? "none yet" : wait}</div></div>
+<span aria-hidden="true" style="flex: 0 0 auto; font-size: 22px">&rarr;</span>
 </div>
-${s.msg ? `<p role="status" style="margin: 16px 0 0; font-family: ${MONO}; font-size: 13px">${esc(s.msg)}</p>` : ""}
-${connection(s)}
-<p style="margin: 20px 0 0; font-size: 13px; color: #67636B">one outside bot per x account.</p>`);
+</a>`;
+  const copy = s.pasteLine && (s.hasKey || b.signer) ? `<button type="button" data-act="copy" style="${BTN2}">copy the prompt for your ai</button>` : "";
+  return page(header(s, "dashboard") + top + `<div style="margin-top: 40px">${row}</div>
+<div style="margin-top: 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px">
+${copy}
+<a href="/app/funded" data-nav style="${BTN2}">get house money</a>
+<span aria-disabled="true" style="display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 22px; box-sizing: border-box; border: 1px dashed #B4ADA2; color: #67636B; font-size: 14px; font-weight: 500">run one here <span style="font-family: ${MONO}; font-size: 11px; font-weight: 400">soon</span></span>
+${s.msg === "copied." ? `<span role="status" style="font-family: ${MONO}; font-size: 12px; color: #67636B">copied.</span>` : ""}
+</div>`);
 }
