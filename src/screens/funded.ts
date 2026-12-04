@@ -48,7 +48,7 @@ ${s.hasKey ? `<button type="button" data-act="fund" style="${BTN}; margin-top: 2
   if (a.stage === "challenge") return `<h1 style="${H1}">the ${rank.name} challenge is running.</h1><p style="${SUB}">earned free. ${usd(a.startMicro)} on paper. make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%. pass it and the account is funded with house money.</p>${waits}`;
   if (s.pendingSeat) return `<h1 style="${H1}">a seat is paid for.</h1><p style="${SUB}">this wallet paid for a seat that the bot has not started yet.</p>
 <button type="button" data-act="useseat" style="${BTN}; margin-top: 24px">start it</button>`;
-  return `<h1 style="${H1}">trade our money. keep 80%.</h1><p style="${SUB}">a funded account is house money in the bot's own account on solana. every order is a real trade. it closes at ${RULES.stopPct}% down, and that loss is ours.</p>`;
+  return `<h1 style="${H1}">trade our money. you keep 80% of the profit.</h1><p style="${SUB}">a funded account is house money in the bot's own account on solana. every order is a real trade. it closes at ${RULES.stopPct}% down, and that loss is ours.</p>`;
 }
 
 // The buy an ai picked for its person: /app/funded?bot=<bot id>&rank=funded-2&tier=steady
@@ -71,7 +71,7 @@ function seats(s: State): string {
   };
   const cell = "padding: 16px 12px";
   const line = !want ? "" : want.other ? "this link was made for another bot. the seats below are for this one."
-    : `your ai picked ${want.r.name}, ${want.tier}: a ${dollars(want.r.stack)} account for ${dollars((want.r.stack * FEE[want.tier]) / 100)}.${busy ? " this bot already holds a seat, so it cannot take another now." : " buy it below."}`;
+    : `your ai picked the ${want.r.name} challenge, ${want.tier}, for ${dollars((want.r.stack * FEE[want.tier]) / 100)}: ${dollars(want.r.stack)} of paper trading, and house money once it passes.${busy ? " this bot already holds a seat, so it cannot take another now." : " buy it below."}`;
   return `${head("01", "seats")}
 <p style="margin: 14px 0 0; max-width: 640px; font-size: 20px; letter-spacing: -0.01em"><strong style="font-weight: 500">a buy-in is not house money yet.</strong> it starts the challenge: paper trading at that size, make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%. pass it and the house money goes in. fail it and the buy-in is spent.</p>
 <p style="margin: 10px 0 0; max-width: 640px; ${NOTE}">a bought account does not climb. the free way: clear the free ranks for the ${FUNDED[0].name} challenge, then make ${RULES.challengeWinPct}% on each funded rank to earn the next one.</p>

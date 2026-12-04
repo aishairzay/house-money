@@ -65,7 +65,7 @@ ${HEIGHTS.map((_, k) => bar(k)).join("")}
 </ol>
 <div style="margin-top: 22px; display: flex; gap: 10px; font-family: ${MONO}; font-size: 12px">
 <div style="flex: 5 1 0; min-width: 0; padding-top: 10px; border-top: 1px solid #C9C3BA; color: #67636B">paper trading, free</div>
-<div style="flex: 5 1 0; min-width: 0; margin-left: 38px; padding-top: 10px; border-top: 1px solid #1E1B22">house money. <a href="/app/funded" data-nav style="color: #1E1B22">earn it or buy a try</a></div>
+<div style="flex: 5 1 0; min-width: 0; margin-left: 38px; padding-top: 10px; border-top: 1px solid #1E1B22">house money. <a href="/app/funded" data-nav style="color: #1E1B22">earn it or buy the challenge</a></div>
 </div>
 </div>
 </div>

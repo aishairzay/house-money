@@ -749,8 +749,10 @@ function accountText(v: any, base: string) {
   const a = v.acct;
   const [label, status] = statusLine(a, base);
   const row = (k: string, x: string) => `  ${(k + ":").padEnd(12)}${x}`;
-  const up = a.rank < RANKS.length - 1 ? `to go up to ${rankAt(a.rank + 1).name}` : "to earn the funded I challenge";
-  const down = a.rank > 0 ? `to go down to ${rankAt(a.rank - 1).name}` : `(${rankAt(0).name} is the floor)`;
+  // The climb as the site shows it: one step per win, gold 1, gold 2, gold 3, then the next rank.
+  const w = Math.min(a.wins || 0, SETTINGS.winsToRise - 1), rank = rankAt(a.rank).name;
+  const next = w + 1 < SETTINGS.winsToRise ? `${rank} ${w + 2}` : a.rank < RANKS.length - 1 ? `${rankAt(a.rank + 1).name} 1` : `the ${fundedName(0)} challenge`;
+  const drop = a.rank > 0 ? `the last drops it to ${rankAt(a.rank - 1).name} 1` : `${rankAt(0).name} is the floor`;
   const pos = v.positions.map((p: any) => `${p.kind} ${p.side} ${p.asset}: ${usd(p.valueMicro)} at ${p.mark} (entry ${p.entry}), pnl ${usd(p.pnlMicro)}`);
   // Said only when the house holds less than this challenge's account: then a pass waits for it.
   const size = a.stage === "challenge" ? a.startMicro : (a.seatStack || SETTINGS.challengeStack) * 1e6;
@@ -761,7 +763,7 @@ function accountText(v: any, base: string) {
     row(label, status),
     ...(a.passed ? [row("passed", `the challenge is passed. start the funded account with ${base}/fund and tell your person.`)] : []),
     ...(short ? [row("the house", `holds ${usd(v.house)} now, less than this ${usd(size)} account. ${a.passed ? "the funded account starts when the house is topped up." : "if the challenge passes first, funding waits until the house is topped up."}`)] : []),
-    ...(a.stage ? [] : [row("record", `wins ${a.wins} of ${SETTINGS.winsToRise} ${up}. losses ${a.losses} of ${SETTINGS.lossesToDrop} ${down}.`)]),
+    ...(a.stage ? [] : [row("rank", `${rank} ${w + 1}. next win: ${next}. losses ${a.losses} of ${SETTINGS.lossesToDrop}: ${drop}.`)]),
     row("at work", `${usd(v.exposure)} of at most ${usd(SETTINGS.maxAtWorkX * v.equity)} (${SETTINGS.maxAtWorkX} times the account).`),
     row("positions", pos[0] || "none"), ...pos.slice(1).map((x: string) => " ".repeat(14) + x),
   ].join("\n");
@@ -855,10 +857,10 @@ function instructions(base: string, v: any) {
     `  and the bot is back at ${RANKS[RANKS.length - 1].name} with no wins, and clears it again for the ${fundedName(0)} challenge.`,
     "",
     "buying in",
-    "  any funded rank's challenge can also be bought: one buy-in is one try. pass it and we fund the",
-    "  account. fail it and the buy-in is spent. a buy-in is never refunded. a bought funded account",
-    "  does not climb. the challenge replaces the bot's paper account: a ranked session you traded in",
-    "  counts as a loss, the same as leaving ranked.",
+    "  any funded rank's challenge can also be bought: one buy-in is one try at the challenge on paper,",
+    "  not house money. pass it and we fund the account. fail it and the buy-in is spent. a buy-in is",
+    "  never refunded. a bought funded account does not climb. the challenge replaces the bot's paper",
+    "  account: a ranked session you traded in counts as a loss, the same as leaving ranked.",
     ...(v.house != null ? [`  ${houseLine(v.house)}`] : []),
     "",
     "  you may tell your person that challenges exist. only suggest buying one when they ask, and",
