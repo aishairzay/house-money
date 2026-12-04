@@ -61,3 +61,5 @@ footer { margin: 96px 0 40px; padding-top: 18px; border-top: 1px solid var(--lin
 
 /* The landing ladder card on a phone: the note under the amount would sit on the bars. */
 @media (max-width: 560px) { #h-note { display: none; } }
+/* On a phone the free rank names do not fit side by side: only the current one shows. */
+@media (max-width: 560px) { #h-labels .free:not(.on) { visibility: hidden; } }
