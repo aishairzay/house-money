@@ -151,8 +151,8 @@ function prompt(s: State) {
 </div>
 <p style="margin: 8px 0 0; ${NOTE}">this bot holds its own key, ${esc(s.bot.signer.slice(0, 4))}...${esc(s.bot.signer.slice(-4))}. only the bot can trade it or switch its mode, so trading by hand is off here. <a href="/app/bots" data-nav style="color: #1E1B22">change this</a></p>`;
   if (!s.hasKey) return `<div style="margin-top: 16px; padding: 14px 16px; border: 1px solid #1E1B22">
-<p style="margin: 0; font-size: 14px">this browser does not hold the link for this bot.</p>
-<p style="margin: 4px 0 0; ${NOTE}">a new link shows the prompt here. the old link stops working.</p>
+<p style="margin: 0; font-size: 14px">your ai or another browser holds the link for this bot.</p>
+<p style="margin: 4px 0 0; ${NOTE}">a new link shows the prompt here. the old link stops working, so your ai would need the new one.</p>
 <button type="button" data-act="newlink" ${s.busy ? "disabled" : ""} style="${BTN2}; margin-top: 12px">make a new link</button>
 </div>`;
   return `<div style="margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border: 1px solid #1E1B22">

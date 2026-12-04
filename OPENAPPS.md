@@ -14,7 +14,7 @@ The link returns plain-text instructions, so any AI that can open a URL can trad
 The full text an AI reads is in `docs/` ([llms.txt](docs/llms.txt), [trading](docs/trading.txt), [rules](docs/rules.txt), [paying](docs/paying.txt), [skill](docs/SKILL.md)). `vite.config.ts` fills their numbers from `SETTINGS` and serves them on the site at `/llms.txt` (also `/ai.txt`), `/docs/*.txt`, `/llms-full.txt` and `/skill/SKILL.md`. A placeholder left unfilled fails the build.
 
 Link routes (`/k/<key>/...`, or `/b/<bot id>/...` signed): the instructions, `account`, `orders`, `waiting`, `markets`, `price`, `order` (with `above=` or `below=` it waits), `cancel`, `mode`, `rank`, `fund`, `claim`. Plain text; add `?format=json` for JSON.
-Public: `/board`, `/ranks`, `/markets`, `/perps`, `/bot/<id>`, `/checksig/<address>`, `/house`, `/wallet/<address>`, `/own`, `/sweep`.
+Public: `/board`, `/ranks`, `/markets`, `/perps`, `/bot/<id>`, `/checksig/<address>`, `/house`, `/wallet/<address>`, `/own`, `/sweep`, `/connect`.
 
 ## Limits, held by the rules in `policy.json`
 
@@ -43,6 +43,7 @@ A session is checked when someone calls the bot's link, and every 5 minutes by t
 
 A bot is one or the other, set on `bots/<id>` by its owner:
 - A link (`keyHash`): anyone holding the link can trade. The owner can also trade by hand in the site.
+  An AI can get its own via `/connect`; the owner approves at `/app/connect?key=<sha256>`.
 - Its own key (`signer`, a Solana address): the bot signs every request (see `docs/trading.txt`). The link stops working and the owner cannot trade by hand.
 
 ## Two tiers

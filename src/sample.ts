@@ -67,6 +67,10 @@ export function sample(name: string): Partial<State> {
   if (name === "nobot") Object.assign(base, { bot: null, acct: null });
   if (name === "connect") Object.assign(base, { bot: null, acct: null, setup: "connect" });
   if (name === "made") Object.assign(base, { setup: "connect" });
+  if (name === "approve" || name === "approvenew") Object.assign(base, { approve: "a".repeat(64) });
+  if (name === "approvenew") Object.assign(base, { bot: null, acct: null });
+  if (name === "approveout") Object.assign(base, { approve: "a".repeat(64), user: null, x: null, bot: null, acct: null });
+  if (name === "connected") Object.assign(base, { setup: "connected", hasKey: false, pasteLine: "" });
   if (name === "out") Object.assign(base, { user: null, x: null, bot: null, acct: null });
   if (name === "empty") Object.assign(base, { positions: [], orders: [], sessions: [], board: [], profile: { ...base.profile!, sessions: [], trades: [] } });
   return base;

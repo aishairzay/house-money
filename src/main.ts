@@ -5,7 +5,7 @@ import landingHtml from "./landing.html?raw";
 
 import type { State, Position } from "./types";
 import { RANKS, FUNDED, RULES, GRAD, MONO, esc, rankAt, page, header, mark } from "./ui";
-import { signedOut, connectX, chooseAI, connectAI } from "./screens/setup";
+import { signedOut, connectX, chooseAI, connectAI, approveAI, connectedAI } from "./screens/setup";
 import { dashboard } from "./screens/dashboard";
 import { bots } from "./screens/bots";
 import { profile } from "./screens/profile";
@@ -18,7 +18,7 @@ const APP_ID = "66083f57734a8e03028f0c5b";
 const API = `https://functions.bounded.sh/apps/${APP_ID}/api`;
 
 const s: State = {
-  ready: false, known: false, user: null, x: null, xError: "", bot: null, setup: "", hasKey: false, pasteLine: "",
+  ready: false, known: false, user: null, x: null, xError: "", bot: null, setup: "", approve: "", hasKey: false, pasteLine: "",
   acct: null, positions: [], orders: [], sessions: [], board: [], markets: null, house: null, own: null, pendingSeat: "", profile: null, ticket: "perp", msg: "", busy: false,
   now: Math.floor(Date.now() / 1000),
 };
@@ -32,8 +32,13 @@ const draft: Record<string, string> = {}; // what is typed in the form inputs, k
 const INPUTS = ["botname", "signer", "o-action", "o-asset", "o-usd", "o-side"];
 
 const path = () => location.pathname.replace(/\/+$/, "") || "/";
+// An ai that set itself up sends its person to /app/connect?key=<hash of its key>. It is kept until the person
+// connects it or says not now, so signing in and connecting x on the way do not lose it.
+const asked = new URLSearchParams(location.search).get("key") || "";
+if (path() === "/app/connect" && /^[0-9a-f]{64}$/.test(asked)) localStorage.setItem("hm:approve", asked);
+s.approve = localStorage.getItem("hm:approve") || "";
 function go(to: string) {
-  if (s.bot && s.setup === "connect") s.setup = "";
+  if (s.bot && (s.setup === "connect" || s.setup === "connected")) s.setup = "";
   history.pushState(null, "", to); window.scrollTo(0, 0); render();
 }
 window.addEventListener("popstate", () => render());
@@ -215,6 +220,18 @@ const actions: Record<string, (el: HTMLElement) => any> = {
     delete draft.signer;
     setKey();
   }),
+  approve: () => act(async () => {
+    if (!s.bot || !/^[0-9a-f]{64}$/.test(s.approve)) return;
+    await sdk.set(`bots/${s.bot.id}`, { keyHash: s.approve, signer: "" });
+    localStorage.removeItem("botkey:" + s.bot.id);
+    localStorage.removeItem("hm:approve");
+    s.approve = "";
+    s.bot = { ...s.bot, signer: "" };
+    s.setup = "connected";
+    setKey();
+    history.replaceState(null, "", "/app");
+  }),
+  notnow: () => { localStorage.removeItem("hm:approve"); s.approve = ""; go("/app"); },
   newlink: () => act(async () => {
     if (!s.bot) return;
     const k = randomKey();
@@ -365,6 +382,8 @@ function gate(): string | null {
   if (!s.known) return "";
   if (!s.user) return signedOut(s);
   if (!s.x || s.xError) return connectX(s);
+  if (s.setup === "connected" && s.bot) return connectedAI(s);
+  if (s.approve) return s.bot ? approveAI(s) : connectAI(s);
   if (!s.bot) return s.setup === "connect" ? connectAI(s) : chooseAI(s);
   if (s.setup === "connect") return connectAI(s);
   return null;

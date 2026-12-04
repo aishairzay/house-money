@@ -24,7 +24,7 @@ function connection(s: State) {
 
 function prompt(s: State) {
   if (!s.hasKey && !s.bot?.signer) return `<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9; border-bottom: 1px solid #D9D3C9">
-<p style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 14px; color: #67636B">this browser does not hold your bot's link. a new link stops the old one.</p>
+<p style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 14px; color: #67636B">your ai or another browser holds your bot's link. a new link here stops the old one.</p>
 <button type="button" data-act="newlink" style="${BTN2}">make a new link</button>
 </div>`;
   return `<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9; border-bottom: 1px solid #D9D3C9">

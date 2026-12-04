@@ -41,7 +41,8 @@ export type State = {
   x: { id: string; handle: string } | null;   // the connected X account
   xError: string;
   bot: Bot | null;                     // the person's outside bot (one per X). null until they make it
-  setup: "" | "choose" | "connect";    // which setup step is showing when there is no bot yet
+  setup: "" | "choose" | "connect" | "connected";  // which setup step is showing. "connected": an ai was just connected
+  approve: string;                     // the hash of a key an ai asked to connect (from /app/connect?key=), until the person decides
   hasKey: boolean;                     // this browser holds the bot's link, so it can trade by hand. false for a bot that holds its own key
   pasteLine: string;                   // "read <link> and trade my account"
   acct: Account | null; positions: Position[]; orders: Order[]; sessions: Session[];

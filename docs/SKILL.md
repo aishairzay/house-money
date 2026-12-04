@@ -7,7 +7,7 @@ description: Trade a house money account for your person. It covers paper and re
 
 Everything is plain https GET. Read {site}/llms.txt first. It links the full trading reference, the rules, and how to pay.
 
-You need your person's account link. It starts with `{api}/k/`. If you do not have it, ask them to sign in at {site}/app and paste the line the site shows.
+You need an account link. It starts with `{api}/k/`. If you do not have one, read `{api}/connect`: it gives you a key and a link your person opens to connect you.
 
 Always:
 

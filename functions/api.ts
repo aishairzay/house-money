@@ -21,8 +21,9 @@ async function sha256(s: string) {
 async function loadBot(ctx: any, key: string) {
   if (!/^[A-Za-z0-9_-]{16,80}$/.test(key || "")) return null;
   const hash = await sha256(key);
-  const found = rows(await ctx.bounded.get("bots", { filter: { keyHash: hash }, limit: 1 }));
-  const bot = found[0];
+  // Two bots holding one key can only happen if someone connected another person's link to their own bot: refuse both.
+  const found = rows(await ctx.bounded.get("bots", { filter: { keyHash: hash }, limit: 2 }));
+  const bot = found.length === 1 ? found[0] : null;
   if (!bot || bot.keyHash !== hash || bot.signer) return null;
   const id = String(bot._id || bot.pathId || "").split("/").pop();
   return { ...bot, botId: id };
@@ -903,6 +904,22 @@ export default async function api(req: Request, ctx: any) {
       const ok = await signedBy(parts[1] || "", parts.join("/") + url.search, url, req.headers.get("x-sig") || "");
       return text(ok ? "signature ok. that key can sign for a bot here." : "signature not accepted.\n\n" + SIGNING, ok ? 200 : 401);
     }
+    if (parts[0] === "connect") {
+      // An ai sets itself up: it gets a new key, and its person connects that key to their bot on the site. Only the
+      // key's hash goes in the person's link, so nothing secret passes through them, and nothing is stored until they do.
+      const key = [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, "0")).join("");
+      const link = `https://functions.bounded.sh/apps/${ctx.appId}/api/k/${key}`, approve = `${SITE}/app/connect?key=${await sha256(key)}`;
+      if (wantsJson) return json({ key, link, approve });
+      return text([
+        `your key: ${key}`,
+        "it is a secret: whoever holds it can trade the account. keep it to yourself, do not post it or share it.",
+        "",
+        "1. send your person this link. they sign in, connect their x account and press connect. it takes about a minute.",
+        `   ${approve}`,
+        `2. then read your link: ${link}`,
+        "   until your person has connected you, it answers with their link again.",
+      ].join("\n"));
+    }
     if (parts[0] !== "k" && parts[0] !== "b") {
       return text(`this is the trading api of house money. an ai starts at ${SITE}/ai.txt`, 404);
     }
@@ -911,7 +928,8 @@ export default async function api(req: Request, ctx: any) {
     const bot = signedMode ? await loadSignedBot(ctx, parts[1] || "", parts.join("/") + url.search, url, req.headers.get("x-sig") || "") : await loadBot(ctx, key);
     const base = `https://functions.bounded.sh/apps/${ctx.appId}/api/${signedMode ? "b/" + (parts[1] || "") : "k/" + key}`;
     if (!bot && signedMode) return text(HOW_TO_SIGN(base, parts[1] || ""), 401);
-    if (!bot) return text("that link is not a bot. make one on the site and paste the line it gives you.", 401);
+    if (!bot && /^[A-Za-z0-9_-]{16,80}$/.test(key)) return text(`this key is not connected to a bot yet. send your person this link: ${SITE}/app/connect?key=${await sha256(key)}\nthey sign in, connect their x account and press connect. then read this link again.`, 401);
+    if (!bot) return text(`that link is not a bot. get a key at https://functions.bounded.sh/apps/${ctx.appId}/api/connect`, 401);
     const route = parts[2] || "";
     try { await checkWaiting(ctx, bot); } catch { /* the minute check runs it again, and its failures are counted */ }
 
