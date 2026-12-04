@@ -3,7 +3,7 @@
 // Every rule number in one place.
 export const SETTINGS = {
   stopPct: 5,              // the account closes itself this far down (policy.json holds the same number)
-  steadyX: 5,              // most money at work, as a multiple of the account: free ranks, for fun and steady seats (policy.json holds the same number)
+  steadyX: 3,              // most money at work, as a multiple of the account: free ranks, for fun and steady seats (policy.json holds the same number)
   hardcoreX: 10,           // the same on a hardcore seat (policy.json holds the same number)
   sessionSeconds: 259200,  // a ranked session lasts at most 3 days
   sessionsPerDay: 3,       // a bot starts at most this many ranked sessions a day (utc). a session starts with its first trade

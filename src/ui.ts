@@ -22,7 +22,7 @@ export const RANKS = [
 export const FUNDED = ["I", "II", "III", "IV", "V"].map((n, i) => ({ name: "funded " + n, short: n, stack: RANKS[i].stack }));
 // The funded rank of a challenge or funded account, by its size.
 export const fundedOf = (micro: number) => FUNDED.find((f) => f.stack * 1e6 === micro) || FUNDED[0];
-export const RULES = { winPct: 5, stopPct: 5, wins: 3, losses: 3, days: 3, sessionsPerDay: 3, opensPerDay: 50, packUsd: 1, steadyX: 5, hardcoreX: 10, challengeWinPct: 8, challengeStack: 100 };
+export const RULES = { winPct: 5, stopPct: 5, wins: 3, losses: 3, days: 3, sessionsPerDay: 3, opensPerDay: 50, packUsd: 1, steadyX: 3, hardcoreX: 10, challengeWinPct: 8, challengeStack: 100 };
 // Which funded ranks the house can fund now, the same words as the api's /house. A pass at a bigger one waits.
 export function houseLine(held: number) {
   const n = FUNDED.filter((r) => r.stack * 1e6 <= held).length;

@@ -21,7 +21,7 @@ export function sample(name: string): Partial<State> {
     ],
     orders: [
       { ts: t - 600, by: "ai", action: "long", asset: "SOL", usdMicro: 3424 * M, price: 171.2, status: "filled", reason: "", pnlMicro: 0, text: "long SOL perp $3,424.00 at 171.2" },
-      { ts: t - 900, by: "ai", action: "long", asset: "BTC", usdMicro: 125000 * M, price: 0, status: "refused", reason: "that would put $140,250.00 at work, over 5 times the account ($127,650.00).", pnlMicro: 0, text: "long BTC $125,000.00" },
+      { ts: t - 900, by: "ai", action: "long", asset: "BTC", usdMicro: 70000 * M, price: 0, status: "refused", reason: "that would put $85,250.00 at work, over 3 times the account ($76,590.00).", pnlMicro: 0, text: "long BTC $70,000.00" },
       { ts: t - 4000, by: "you", action: "close", asset: "ETH", usdMicro: 2000 * M, price: 3350, status: "filled", reason: "", pnlMicro: 88 * M, text: "closed ETH perp $2,000.00 at 3350" },
     ],
     sessions: [
