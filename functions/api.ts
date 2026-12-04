@@ -317,8 +317,7 @@ async function useSeat(ctx: any, seatId: string): Promise<{ ok: boolean; text: s
     return { ok: false, short, text: short ? `the house account holds ${usd(held)} and this seat needs ${usd(seat.stack)}. it will be funded when the house is topped up. try again later.` : `the house could not fund the seat yet: ${err}` };
   }
   const fresh = await ctx.bounded.get(`accounts/${botId}`);
-  if (!mine) await ctx.bounded.set(`spent/${seatId}`, { botId, at: t });
-  await ctx.bounded.setMany(freshWrites(botId, fresh, v.positions, "ranked", { stage: "funded", seat: seatId, seatStack: stack, tier: seat.tier === "wide" ? "wide" : "", passed: false, wins: 0, losses: 0 }, t).map((w: any) => w.path === `accounts/${botId}` ? { ...w, document: { ...w.document, sessionEndsAt: 0 } } : w));
+  await ctx.bounded.setMany([...(mine ? [] : [{ path: `spent/${seatId}`, document: { botId, at: t } }]), ...freshWrites(botId, fresh, v.positions, "ranked", { stage: "funded", seat: seatId, seatStack: stack, tier: seat.tier === "wide" ? "wide" : "", passed: false, wins: 0, losses: 0 }, t).map((w: any) => w.path === `accounts/${botId}` ? { ...w, document: { ...w.document, sessionEndsAt: 0 } } : w)]);
   return { ok: true, text: `funded. ${usd(seat.stack)} of house money is in this bot's account. it closes at ${SETTINGS.stopPct}% down. profit pays 80% to the owner's wallet.` };
 }
 
@@ -647,8 +646,11 @@ async function checkWaiting(ctx: any, bot: any) {
     let out: Out;
     try { out = await placeOrder(ctx, bot, new URLSearchParams(`${w.q}&via=waiting&nonce=${id}r${w.tries || 0}`)); }
     catch (e: any) { out = { ok: false, status: "error", text: String(e?.message || e).slice(0, 160) }; }
-    if (out.status === "error" && (w.tries || 0) < 2) { await ctx.bounded.set(`waiting/${id}`, { ...clean(w), tries: (w.tries || 0) + 1 }); continue; }
-    if (out.status === "error") await flag(ctx, "waiting", bot.botId, `a waiting order (${w.text}) was dropped after 3 tries: ${out.text}`);
+    // A close is done once it filled or its position is gone: a refused close (the book could not fill it, the chain
+    // said no) is a stop that did not happen, so it is tried again. An open that was refused is simply over.
+    const done = out.status === "filled" || (w.closes ? !(await openPositions(ctx, bot.botId)).some((x) => keyOf(x) === w.key) : out.status !== "error");
+    if (!done && (w.tries || 0) < 2) { await ctx.bounded.set(`waiting/${id}`, { ...clean(w), botId: w.botId, tries: (w.tries || 0) + 1 }); continue; }
+    if (!done) await flag(ctx, "waiting", bot.botId, `a waiting order (${w.text}) was dropped after 3 tries: ${out.text}`);
     await ctx.bounded.delete(`waiting/${id}`);
   }
 }
@@ -855,7 +857,8 @@ export default async function api(req: Request, ctx: any) {
     }
     if (parts[0] === "sweep" && url.searchParams.get("for") === "waiting") {
       // Every minute: one queued check for each account that holds waiting orders.
-      const ids = [...new Set(rows(await ctx.bounded.get("waiting", { limit: 200 })).map((w) => String(w.botId)))].slice(0, 25);
+      // A public call may queue at most 10 jobs, so past 10 accounts a random 10 are checked each minute.
+      const ids = [...new Set(rows(await ctx.bounded.get("waiting", { limit: 200 })).map((w) => String(w.botId)))].sort(() => Math.random() - 0.5).slice(0, 10);
       for (const botId of ids) await ctx.enqueue("settle", { botId });
       return json({ queued: ids.length });
     }
@@ -910,12 +913,13 @@ export default async function api(req: Request, ctx: any) {
     if (!bot && signedMode) return text(HOW_TO_SIGN(base, parts[1] || ""), 401);
     if (!bot) return text("that link is not a bot. make one on the site and paste the line it gives you.", 401);
     const route = parts[2] || "";
-    await checkWaiting(ctx, bot);
+    try { await checkWaiting(ctx, bot); } catch { /* the minute check runs it again, and its failures are counted */ }
 
     if (route === "" || route === "account") {
       const v = await view(ctx, bot);
       // House money: what the account really holds right now, read from the chain.
-      const held = route === "account" && isFunded(v.acct) ? await desk(ctx, v.acct.seat) : null;
+      const read = route === "account" && isFunded(v.acct) ? await desk(ctx, v.acct.seat) : null;
+      const held = read?.address ? read : null; // no address means the chain read failed
       if (wantsJson) return json({ account: { ...clean(v.acct), equityMicro: v.equity, exposureMicro: v.exposure }, positions: v.positions.map(clean), orders: v.orders.map(clean), note: v.note, ...(held ? { onChain: { usdcMicro: held.usdcMicro, phoenixMicro: held.perpsMicro, address: held.address } } : {}) });
       if (route === "") return text(instructions(base, v) + (signedMode ? "\n\n" + SIGNING + "\n\n" + OWN(ctx.appId, base.split("/b/")[0]) : ""));
       return text([
