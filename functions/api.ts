@@ -1042,12 +1042,12 @@ export default async function api(req: Request, ctx: any) {
       });
     }
     if (parts[0] === "sweep" && url.searchParams.get("for") === "waiting") {
-      // Every minute: one queued check for each house-money account holding positions, so its stop acts within a minute
-      // at up to 10 times the account, and for each account that holds waiting orders. A public call may queue at most
-      // 10 jobs: house money first, then a random pick of the rest.
-      const house = rows(await ctx.bounded.get("accounts", { filter: { mode: "ranked" }, limit: 200 })).filter((a) => isFunded(a) && a.exposureMicro > 0).map(posId);
+      // Every minute: one queued check for every house-money account holding positions, so its stop acts within a minute,
+      // and for a random pick of at most 10 accounts that hold waiting orders. The house's own money caps how many funded
+      // accounts there are, so a public call cannot queue more than that plus 10.
+      const house = rows(await ctx.bounded.get("accounts", { filter: { stage: "funded" }, limit: 200 })).filter((a) => a.exposureMicro > 0).map(posId);
       const waits = [...new Set(rows(await ctx.bounded.get("waiting", { limit: 200 })).map((w) => String(w.botId)))].sort(() => Math.random() - 0.5);
-      const ids = [...new Set([...house, ...waits])].slice(0, 10);
+      const ids = [...new Set([...house, ...waits.slice(0, 10)])];
       for (const botId of ids) await ctx.enqueue("settle", { botId });
       return json({ queued: ids.length });
     }
