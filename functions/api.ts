@@ -7,7 +7,7 @@ import { COINS, USDC, coin, isPredId, jupQuote, listed, marketsBoard, marks, min
 const CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET, POST, OPTIONS",
-  "access-control-allow-headers": "content-type, x-bot-key",
+  "access-control-allow-headers": "content-type, x-bot-key, x-sig",
 };
 const json = (o: any, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...CORS, "content-type": "application/json" } });
 const text = (s: string, status = 200) => new Response(s, { status, headers: { ...CORS, "content-type": "text/plain; charset=utf-8" } });
@@ -53,11 +53,30 @@ async function signedBy(address: string, signed: string, url: URL, sig: string) 
     return await crypto.subtle.verify({ name: "Ed25519" }, key, raw, new TextEncoder().encode(signed));
   } catch { return false; }
 }
-async function loadSignedBot(ctx: any, botId: string, signed: string, url: URL, sig: string) {
-  if (!/^[A-Za-z0-9_-]{1,40}$/.test(botId)) return null;
-  const bot = await ctx.bounded.get(`bots/${botId}`);
-  if (!bot?.signer || !(await signedBy(bot.signer, signed, url, sig))) return null;
-  return { ...bot, botId };
+// Who is calling a bot, and which bot. Every bot route goes through here. Its ai calls with the bot's link key (in the
+// path, k/<key>/..., or the x-bot-key header) or, for a bot that holds its own key, signed with that key (b/<id>/...).
+// Its owner calls from the site, signed with their wallet, the one kept on the bot (o/<id>/...).
+type Caller = { bot: any; by: "ai" | "owner"; base: string; route: string };
+async function whoCalls(ctx: any, req: Request, url: URL, parts: string[]): Promise<Caller | Response> {
+  const api = `https://functions.bounded.sh/apps/${ctx.appId}/api`;
+  if (parts[0] === "b" || parts[0] === "o") {
+    const botId = parts[1] || "", by = parts[0] === "o" ? "owner" : "ai", base = `${api}/${parts[0]}/${botId}`;
+    const bot = /^[A-Za-z0-9_-]{1,40}$/.test(botId) ? await ctx.bounded.get(`bots/${botId}`) : null;
+    if (!(await signedBy((by === "owner" ? bot?.wallet : bot?.signer) || "", parts.join("/") + url.search, url, req.headers.get("x-sig") || ""))) {
+      return by === "owner" ? text("that was not signed by this bot's owner. sign in on the site again and retry.", 401) : text(HOW_TO_SIGN(base, botId), 401);
+    }
+    return { bot: { ...bot, botId }, by, base, route: parts[2] || "" };
+  }
+  const header = req.headers.get("x-bot-key") || "";
+  const key = header || parts[1] || "";
+  const bot = await loadBot(ctx, key);
+  if (!bot && /^[A-Za-z0-9_-]{16,80}$/.test(key)) {
+    const approve = `${SITE}/app/connect?key=${await sha256(key)}`;
+    if (url.searchParams.get("format") === "json") return json({ connected: false, approve });
+    return text(`this key is not connected to a bot yet. send your person this link: ${approve}\nthey sign in, connect their x account and press connect. then read this link again.`); // 200: many ai fetch tools drop the text of an error
+  }
+  if (!bot) return text(`that link is not a bot. get a key at ${api}/connect`, 401);
+  return { bot, by: "ai", base: `${api}/${header ? "k" : "k/" + key}`, route: (header && parts[1] !== header ? parts[1] : parts[2]) || "" };
 }
 
 async function ensureAccount(ctx: any, bot: any) {
@@ -405,7 +424,7 @@ async function fund(ctx: any, bot: any, base: string): Promise<{ ok: boolean; st
 }
 
 // Pay out profit: the USDC the seat holds above what it started with. The rules split it 80 to the owner's wallet, 20 to the house.
-async function claim(ctx: any, bot: any): Promise<{ ok: boolean; text: string }> {
+async function claim(ctx: any, bot: any, by: Caller["by"]): Promise<{ ok: boolean; text: string }> {
   const v = await view(ctx, bot);
   const acct = v.acct;
   if (!isFunded(acct)) return { ok: false, text: "only a funded account pays out." };
@@ -422,7 +441,7 @@ async function claim(ctx: any, bot: any): Promise<{ ok: boolean; text: string }>
   const off = Math.max(0, Math.min(profit, fresh.equityMicro - fresh.startMicro));
   await ctx.bounded.setMany([
     { path: `accounts/${bot.botId}`, document: { ...clean(fresh), seq: fresh.seq + 1, cashMicro: fresh.cashMicro - off, equityMicro: fresh.equityMicro - off, paidMicro: (fresh.paidMicro || 0) + paid, claimedMicro: (fresh.claimedMicro || 0) + off, updatedAt: t } },
-    { path: `accounts/${bot.botId}/orders/${t}-payout`, document: { ts: t, by: "you", action: "payout", asset: "usdc", usdMicro: paid, price: 1, status: "filled", reason: "", pnlMicro: 0, text: `paid out ${usd(paid)} to the owner's wallet (80% of ${usd(profit)})` } },
+    { path: `accounts/${bot.botId}/orders/${t}-payout`, document: { ts: t, by: by === "owner" ? "you" : "ai", action: "payout", asset: "usdc", usdMicro: paid, price: 1, status: "filled", reason: "", pnlMicro: 0, text: `paid out ${usd(paid)} to the owner's wallet (80% of ${usd(profit)})` } },
   ]);
   return { ok: true, text: `paid out ${usd(paid)} to the owner's wallet. that is 80% of ${usd(profit)} in profit. the house keeps the rest.` };
 }
@@ -1088,22 +1107,15 @@ export default async function api(req: Request, ctx: any) {
         "   until your person has connected you, it answers with their link again.",
       ].join("\n"));
     }
-    if (parts[0] !== "k" && parts[0] !== "b") {
+    if (parts[0] !== "k" && parts[0] !== "b" && parts[0] !== "o") {
       return text(`this is the trading api of house money. an ai starts at ${SITE}/ai.txt`, 404);
     }
+    const who = await whoCalls(ctx, req, url, parts);
+    if (who instanceof Response) return who;
+    const { bot, by, base, route } = who;
     const signedMode = parts[0] === "b";
-    const header = signedMode ? "" : req.headers.get("x-bot-key") || "";
-    const key = signedMode ? "" : header || parts[1] || "";
-    const bot = signedMode ? await loadSignedBot(ctx, parts[1] || "", parts.join("/") + url.search, url, req.headers.get("x-sig") || "") : await loadBot(ctx, key);
-    const base = `https://functions.bounded.sh/apps/${ctx.appId}/api/${signedMode ? "b/" + (parts[1] || "") : header ? "k" : "k/" + key}`;
-    if (!bot && signedMode) return text(HOW_TO_SIGN(base, parts[1] || ""), 401);
-    if (!bot && /^[A-Za-z0-9_-]{16,80}$/.test(key)) {
-      const approve = `${SITE}/app/connect?key=${await sha256(key)}`;
-      if (wantsJson) return json({ connected: false, approve });
-      return text(`this key is not connected to a bot yet. send your person this link: ${approve}\nthey sign in, connect their x account and press connect. then read this link again.`); // 200: many ai fetch tools drop the text of an error
-    }
-    if (!bot) return text(`that link is not a bot. get a key at https://functions.bounded.sh/apps/${ctx.appId}/api/connect`, 401);
-    const route = (header && parts[1] !== header ? parts[1] : parts[2]) || "";
+    // Only the ai trades. The owner switches mode, steps down, starts the funded account and pays out.
+    if (by === "owner" && (route === "order" || route === "cancel" || route === "move")) return text("only the ai trades this bot.", 403);
     try { await checkWaiting(ctx, bot); } catch { /* the minute check runs it again, and its failures are counted */ }
 
     if (route === "" || route === "account") {
@@ -1203,7 +1215,7 @@ export default async function api(req: Request, ctx: any) {
       return wantsJson ? json(out, out.status) : text(out.text, out.status);
     }
     if (route === "claim") {
-      const out = await claim(ctx, bot);
+      const out = await claim(ctx, bot, by);
       return wantsJson ? json(out) : text(out.text);
     }
     if (route === "mode") {

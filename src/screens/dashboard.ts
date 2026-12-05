@@ -140,7 +140,7 @@ function prompt(s: State) {
 <span style="flex: 1 1 200px; min-width: 0; font-family: ${MONO}; font-size: 12px; overflow-wrap: anywhere">${esc(s.pasteLine)}</span>
 <button type="button" data-act="copy" style="${BTN2}; flex: 0 0 auto; padding: 0 16px">copy</button>
 </div>
-<p style="margin: 8px 0 0; ${NOTE}">this bot holds its own key, ${esc(s.bot.signer.slice(0, 4))}...${esc(s.bot.signer.slice(-4))}. only the bot can trade it or switch its mode. change this on <a href="/app/funded" data-nav style="color: #1E1B22">funded</a>.</p>`;
+<p style="margin: 8px 0 0; ${NOTE}">this bot holds its own key, ${esc(s.bot.signer.slice(0, 4))}...${esc(s.bot.signer.slice(-4))}. only the bot can trade it. change this on <a href="/app/funded" data-nav style="color: #1E1B22">funded</a>.</p>`;
   if (!s.hasKey) return `<div style="margin-top: 16px; padding: 14px 16px; border: 1px solid #1E1B22">
 <p style="margin: 0; font-size: 14px">your ai or another browser holds the link for this bot.</p>
 <p style="margin: 4px 0 0; ${NOTE}">a new link shows the prompt here. the old link stops working, so your ai would need the new one.</p>

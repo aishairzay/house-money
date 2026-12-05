@@ -177,9 +177,13 @@ async function act(fn: () => Promise<any>) {
   try { await fn(); } catch (e: any) { s.msg = String(e?.message || e); }
   s.busy = false; render();
 }
+// The owner's own actions go to the api signed by their wallet, the one kept on the bot, so they work in any browser
+// whether or not it holds the bot's link. The wallet shows its approve card for each one.
 const call = async (route: string, q: Record<string, string>) => {
-  if (s.bot?.signer) { s.msg = "this bot holds its own key. only the bot can trade it."; return; }
-  s.msg = await (await fetch(`${API}/k/${key()}/${route}?${new URLSearchParams({ ...q, nonce: nonce() })}`)).text();
+  if (!s.bot) return;
+  const signed = `o/${s.bot.id}/${route}?${new URLSearchParams({ ...q, nonce: nonce(), ts: String(Math.floor(Date.now() / 1000)) })}`;
+  const sig = await sdk.signMessage(signed);
+  s.msg = await (await fetch(`${API}/${signed}`, { headers: { "x-sig": sig } })).text();
   await refresh();
 };
 

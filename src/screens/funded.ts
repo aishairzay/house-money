@@ -43,7 +43,7 @@ ${next ? `<div style="${CELL}"><div style="${STAT}">${usd(Math.max(0, climb - a.
   if (a.passed && a.seat) return `<h1 style="${H1}">challenge passed.</h1>${waits || `<p style="${SUB}">the ${size} account is ready. starting it moves ${size} of house money into the bot's account.</p>`}
 <button type="button" data-act="useseat" style="${BTN}; margin-top: 24px">start the funded account</button>`;
   if (a.passed) return `<h1 style="${H1}">${esc(s.bot?.name || "the bot")} earned ${rank.name}.</h1><p style="${SUB}">it passed the ${rank.name} challenge.${short ? "" : ` starting it moves ${usd(rank.stack * 1e6)} of house money into the bot's account. it costs nothing.`}</p>${waits}
-${s.hasKey ? `<button type="button" data-act="fund" style="${BTN}; margin-top: 24px">start the funded account</button>` : `<p style="${SUB}">your ai starts it from its link, with /fund.</p>`}`;
+<button type="button" data-act="fund" style="${BTN}; margin-top: 24px">start the funded account</button>`;
   if (a.stage === "challenge" && a.seat) return `<h1 style="${H1}">the ${rank.name} challenge is running.</h1><p style="${SUB}">${size} on paper. make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%. pass it and the account is funded with house money. lose it and the buy-in is spent.</p>${waits}`;
   if (a.stage === "challenge") return `<h1 style="${H1}">the ${rank.name} challenge is running.</h1><p style="${SUB}">earned free. ${usd(a.startMicro)} on paper. make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%. pass it and the account is funded with house money.</p>${waits}`;
   if (s.pendingSeat) return `<h1 style="${H1}">a seat is paid for.</h1><p style="${SUB}">this wallet paid for a seat that the bot has not started yet.</p>
