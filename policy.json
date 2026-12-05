@@ -67,6 +67,20 @@
       "delete": "false"
     }
   },
+  "bots/$botId/asks/$askId": {
+    "fields": {
+      "route": "String!",
+      "q": "String!",
+      "at": "UInt!",
+      "used": "Bool"
+    },
+    "rules": {
+      "read": "@def.engine",
+      "create": "@def.person && get(/bots/$botId).ownerId == @user.id && @newData.used == false && @newData.at >= @time.now - 120 && @newData.at <= @time.now + 120",
+      "update": "@def.engine && @data.used == false && @newData.used == true",
+      "delete": "false"
+    }
+  },
   "accounts/$botId": {
     "fields": {
       "ownerId": "String!",

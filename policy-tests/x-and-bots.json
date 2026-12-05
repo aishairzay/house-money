@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "name": "one x per account, bots need a linked x, only the engine writes accounts",
+  "name": "one x per account, bots need a linked x, only the engine writes accounts, only the owner asks for their bot and an ask works once",
   "actors": {
     "Xavi": {
       "id": "xavi",
@@ -204,6 +204,92 @@
     {
       "op": "expect",
       "expr": "get(/bots/111).ownerId == 'xavi'"
+    },
+    {
+      "op": "setTime",
+      "epoch": 1800000000
+    },
+    {
+      "op": "as",
+      "who": "Mallory"
+    },
+    {
+      "op": "set",
+      "path": "bots/111/asks/m1",
+      "data": {
+        "route": "mode",
+        "q": "to=play&nonce=n1",
+        "at": 1800000000,
+        "used": false
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "as",
+      "who": "Engine"
+    },
+    {
+      "op": "set",
+      "path": "bots/111/asks/e1",
+      "data": {
+        "route": "mode",
+        "q": "to=play&nonce=n1",
+        "at": 1800000000,
+        "used": false
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "as",
+      "who": "Xavi"
+    },
+    {
+      "op": "set",
+      "path": "bots/111/asks/old",
+      "data": {
+        "route": "mode",
+        "q": "to=play&nonce=n1",
+        "at": 1799999500,
+        "used": false
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "bots/111/asks/a1",
+      "data": {
+        "route": "mode",
+        "q": "to=play&nonce=n1",
+        "at": 1800000000,
+        "used": false
+      }
+    },
+    {
+      "op": "set",
+      "path": "bots/111/asks/a1",
+      "data": {
+        "used": true
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "as",
+      "who": "Engine"
+    },
+    {
+      "op": "set",
+      "path": "bots/111/asks/a1",
+      "data": {
+        "used": true
+      }
+    },
+    {
+      "op": "set",
+      "path": "bots/111/asks/a1",
+      "data": {
+        "used": true
+      },
+      "shouldFail": true
     }
   ]
 }

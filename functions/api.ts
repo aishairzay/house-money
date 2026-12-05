@@ -7,7 +7,7 @@ import { COINS, USDC, coin, isPredId, jupQuote, listed, marketsBoard, marks, min
 const CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "GET, POST, OPTIONS",
-  "access-control-allow-headers": "content-type, x-bot-key, x-sig",
+  "access-control-allow-headers": "content-type, x-bot-key",
 };
 const json = (o: any, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...CORS, "content-type": "application/json" } });
 const text = (s: string, status = 200) => new Response(s, { status, headers: { ...CORS, "content-type": "text/plain; charset=utf-8" } });
@@ -55,17 +55,21 @@ async function signedBy(address: string, signed: string, url: URL, sig: string) 
 }
 // Who is calling a bot, and which bot. Every bot route goes through here. Its ai calls with the bot's link key (in the
 // path, k/<key>/..., or the x-bot-key header) or, for a bot that holds its own key, signed with that key (b/<id>/...).
-// Its owner calls from the site, signed with their wallet, the one kept on the bot (o/<id>/...).
+// Its owner calls from the site (o/<id>/...&ask=<id>): the site first writes bots/<id>/asks/<ask> as the signed-in
+// person, which the app's rules allow only for the bot's owner, naming this exact request. Each ask works once.
 type Caller = { bot: any; by: "ai" | "owner"; base: string; route: string };
 async function whoCalls(ctx: any, req: Request, url: URL, parts: string[]): Promise<Caller | Response> {
   const api = `https://functions.bounded.sh/apps/${ctx.appId}/api`;
   if (parts[0] === "b" || parts[0] === "o") {
-    const botId = parts[1] || "", by = parts[0] === "o" ? "owner" : "ai", base = `${api}/${parts[0]}/${botId}`;
+    const botId = parts[1] || "", base = `${api}/${parts[0]}/${botId}`, route = parts[2] || "";
     const bot = /^[A-Za-z0-9_-]{1,40}$/.test(botId) ? await ctx.bounded.get(`bots/${botId}`) : null;
-    if (!(await signedBy((by === "owner" ? bot?.wallet : bot?.signer) || "", parts.join("/") + url.search, url, req.headers.get("x-sig") || ""))) {
-      return by === "owner" ? text("that was not signed by this bot's owner. sign in on the site again and retry.", 401) : text(HOW_TO_SIGN(base, botId), 401);
-    }
-    return { bot: { ...bot, botId }, by, base, route: parts[2] || "" };
+    if (parts[0] === "b") return (await signedBy(bot?.signer || "", parts.join("/") + url.search, url, req.headers.get("x-sig") || "")) ? { bot: { ...bot, botId }, by: "ai", base, route } : text(HOW_TO_SIGN(base, botId), 401);
+    const askId = url.searchParams.get("ask") || "", path = `bots/${botId}/asks/${askId}`;
+    const ask = bot && /^[A-Za-z0-9]{1,40}$/.test(askId) ? await ctx.bounded.get(path) : null;
+    const fresh = ask && !ask.used && ask.route === route && `?${ask.q}&ask=${askId}` === url.search && Math.abs(now() - ask.at) <= SETTINGS.signedWindowSeconds;
+    // Marking it used is what makes it work once: the rules refuse a second mark.
+    if (!fresh || !(await ctx.bounded.set(path, { used: true }).then(() => true, () => false))) return text("that did not come from this bot's owner. sign in on the site again and retry.", 401);
+    return { bot: { ...bot, botId }, by: "owner", base, route };
   }
   const header = req.headers.get("x-bot-key") || "";
   const key = header || parts[1] || "";

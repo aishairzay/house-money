@@ -177,13 +177,13 @@ async function act(fn: () => Promise<any>) {
   try { await fn(); } catch (e: any) { s.msg = String(e?.message || e); }
   s.busy = false; render();
 }
-// The owner's own actions go to the api signed by their wallet, the one kept on the bot, so they work in any browser
-// whether or not it holds the bot's link. The wallet shows its approve card for each one.
-const call = async (route: string, q: Record<string, string>) => {
+// The owner's own actions: the site writes an ask as the signed-in person, which the app's rules allow only for the
+// bot's owner, then calls the api with it. So they work in any browser, whether or not it holds the bot's link.
+const call = async (route: string, args: Record<string, string>) => {
   if (!s.bot) return;
-  const signed = `o/${s.bot.id}/${route}?${new URLSearchParams({ ...q, nonce: nonce(), ts: String(Math.floor(Date.now() / 1000)) })}`;
-  const sig = await sdk.signMessage(signed);
-  s.msg = await (await fetch(`${API}/${signed}`, { headers: { "x-sig": sig } })).text();
+  const q = String(new URLSearchParams({ ...args, nonce: nonce() })), ask = nonce();
+  await sdk.set(`bots/${s.bot.id}/asks/${ask}`, { route, q, at: Math.floor(Date.now() / 1000), used: false });
+  s.msg = await (await fetch(`${API}/o/${s.bot.id}/${route}?${q}&ask=${ask}`)).text();
   await refresh();
 };
 
