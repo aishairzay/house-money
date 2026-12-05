@@ -177,13 +177,10 @@ async function act(fn: () => Promise<any>) {
   try { await fn(); } catch (e: any) { s.msg = String(e?.message || e); }
   s.busy = false; render();
 }
-// The owner's own actions: the site writes an ask as the signed-in person, which the app's rules allow only for the
-// bot's owner, then calls the api with it. So they work in any browser, whether or not it holds the bot's link.
+// The owner's own actions, as the signed-in person. The app's rules let only the bot's owner call this function.
 const call = async (route: string, args: Record<string, string>) => {
   if (!s.bot) return;
-  const q = String(new URLSearchParams({ ...args, nonce: nonce() })), ask = nonce();
-  await sdk.set(`bots/${s.bot.id}/asks/${ask}`, { route, q, at: sdk.serverTimestamp(), used: false });
-  s.msg = await (await fetch(`${API}/o/${s.bot.id}/${route}?${q}&ask=${ask}`)).text();
+  s.msg = (await sdk.functions.invoke("owner", { bot: s.bot.id, route, ...args, nonce: nonce() })).text;
   await refresh();
 };
 

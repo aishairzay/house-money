@@ -55,20 +55,15 @@ async function signedBy(address: string, signed: string, url: URL, sig: string) 
 }
 // Who is calling a bot, and which bot. Every bot route goes through here. Its ai calls with the bot's link key (in the
 // path, k/<key>/..., or the x-bot-key header) or, for a bot that holds its own key, signed with that key (b/<id>/...).
-// Its owner calls from the site (o/<id>/...&ask=<id>): the site first writes bots/<id>/asks/<ask> as the signed-in
-// person, which the app's rules allow only for the bot's owner, naming this exact request. Each ask works once.
+// Its owner calls from the site through the `owner` function (functions/owner.ts), which names the bot it let in.
 type Caller = { bot: any; by: "ai" | "owner"; base: string; route: string };
-async function whoCalls(ctx: any, req: Request, url: URL, parts: string[]): Promise<Caller | Response> {
+async function whoCalls(ctx: any, req: Request, url: URL, parts: string[], ownerOf: string): Promise<Caller | Response> {
   const api = `https://functions.bounded.sh/apps/${ctx.appId}/api`;
   if (parts[0] === "b" || parts[0] === "o") {
     const botId = parts[1] || "", base = `${api}/${parts[0]}/${botId}`, route = parts[2] || "";
     const bot = /^[A-Za-z0-9_-]{1,40}$/.test(botId) ? await ctx.bounded.get(`bots/${botId}`) : null;
     if (parts[0] === "b") return (await signedBy(bot?.signer || "", parts.join("/") + url.search, url, req.headers.get("x-sig") || "")) ? { bot: { ...bot, botId }, by: "ai", base, route } : text(HOW_TO_SIGN(base, botId), 401);
-    const askId = url.searchParams.get("ask") || "", path = `bots/${botId}/asks/${askId}`;
-    const ask = bot && /^[A-Za-z0-9]{1,40}$/.test(askId) ? await ctx.bounded.get(path) : null;
-    const fresh = ask && !ask.used && ask.route === route && `?${ask.q}&ask=${askId}` === url.search && Math.abs(now() - ask.at) <= SETTINGS.signedWindowSeconds;
-    // Marking it used is what makes it work once: the rules refuse a second mark.
-    if (!fresh || !(await ctx.bounded.set(path, { used: true }).then(() => true, () => false))) return text("that did not come from this bot's owner. sign in on the site again and retry.", 401);
+    if (!bot || ownerOf !== botId) return text("that did not come from this bot's owner.", 401);
     return { bot: { ...bot, botId }, by: "owner", base, route };
   }
   const header = req.headers.get("x-bot-key") || "";
@@ -1016,7 +1011,9 @@ const HOW_TO_SIGN = (base: string, id: string) => [
 ].join("\n");
 
 // ---------- router ----------
-export default async function api(req: Request, ctx: any) {
+export default (req: Request, ctx: any) => serve(req, ctx, "");
+// `ownerOf` is the bot whose signed-in owner is calling, set only by the `owner` function. The public api passes none.
+export async function serve(req: Request, ctx: any, ownerOf: string) {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   const url = new URL(req.url);
   const parts = url.pathname.split("/").filter(Boolean);
@@ -1124,7 +1121,7 @@ export default async function api(req: Request, ctx: any) {
     if (parts[0] !== "k" && parts[0] !== "b" && parts[0] !== "o") {
       return text(`this is the trading api of house money. an ai starts at ${SITE}/ai.txt`, 404);
     }
-    const who = await whoCalls(ctx, req, url, parts);
+    const who = await whoCalls(ctx, req, url, parts, ownerOf);
     if (who instanceof Response) return who;
     const { bot, by, base, route } = who;
     const signedMode = parts[0] === "b";

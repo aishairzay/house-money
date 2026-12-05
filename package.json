@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "test:policy": "openapps tests run",
-    "build:chain": "esbuild chain-src/chain.ts --bundle --splitting --format=esm --platform=browser --conditions=worker,browser --minify --chunk-names=part-[hash] --out-extension:.js=.mjs --outdir=functions/chainfn && esbuild functions/api.ts functions/settle.ts --bundle --splitting --format=esm --platform=browser --conditions=worker,browser --minify --chunk-names=part-[hash] --out-extension:.js=.mjs --outdir=functions/apifn && node scripts/strip-request-options.mjs"
+    "build:chain": "esbuild chain-src/chain.ts --bundle --splitting --format=esm --platform=browser --conditions=worker,browser --minify --chunk-names=part-[hash] --out-extension:.js=.mjs --outdir=functions/chainfn && esbuild functions/api.ts functions/settle.ts functions/owner.ts --bundle --splitting --format=esm --platform=browser --conditions=worker,browser --minify --chunk-names=part-[hash] --out-extension:.js=.mjs --outdir=functions/apifn && node scripts/strip-request-options.mjs"
   },
   "keywords": [],
   "author": "",

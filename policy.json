@@ -30,7 +30,7 @@
     ]
   },
   "defs": {
-    "engine": "@user.id == @const.BOUNDED_PUBLIC_PRINCIPAL_API",
+    "engine": "@user.id == @const.BOUNDED_PUBLIC_PRINCIPAL_API || @user.id == @const.OWNER_DESK",
     "person": "@user.id != null && @user.id != @const.BOUNDED_PUBLIC_PRINCIPAL_API"
   },
   "xclaims/$xId": {
@@ -64,20 +64,6 @@
       "read": "@user.id != null && (@data.ownerId == @user.id || @def.engine)",
       "create": "@def.person && @newData.ownerId == @user.id && get(/xclaims/@newData.xId).ownerId == @user.id && @newData.xId == get(/__connections__/@user.id).xId && @newData.xHandle == get(/__connections__/@user.id).xHandle && $botId == @newData.xId",
       "update": "@def.person && @data.ownerId == @user.id && (@newData.wallet == @data.wallet || @newData.wallet == @user.address)",
-      "delete": "false"
-    }
-  },
-  "bots/$botId/asks/$askId": {
-    "fields": {
-      "route": "String!",
-      "q": "String!",
-      "at": "UInt!",
-      "used": "Bool"
-    },
-    "rules": {
-      "read": "@def.engine",
-      "create": "@def.person && get(/bots/$botId).ownerId == @user.id && @newData.used == false && @newData.at >= @time.now - 120 && @newData.at <= @time.now + 120",
-      "update": "@def.engine && @data.used == false && @newData.used == true",
       "delete": "false"
     }
   },
@@ -322,6 +308,18 @@
         "RPC_URL"
       ]
     },
+    "owner": {
+      "auth": "@def.person && get(/bots/@args.bot).ownerId == @user.id",
+      "actAs": "7kf6yKHeaUiXf8K9SLiqz4uzDT8iisrpparUiG51nAHn",
+      "entry": "functions/apifn/owner.mjs",
+      "timeout": 60,
+      "secrets": [
+        "COINGECKO_API_KEY",
+        "ENGINE_KEY",
+        "CHAIN",
+        "RPC_URL"
+      ]
+    },
     "sweep": {
       "auth": "@user.id == @const.BOUNDED_PUBLIC_PRINCIPAL_API",
       "entry": "functions/sweep.ts",
@@ -357,6 +355,7 @@
       "auth": "@user.id == @const.BOUNDED_PUBLIC_PRINCIPAL_API",
       "entry": "functions/alarm.ts",
       "publicQueueCallable": true,
+      "queueCallable": true,
       "timeout": 10
     },
     "waitsweep": {
@@ -366,7 +365,8 @@
     }
   },
   "constants": {
-    "ENGINE": "FNHG4ydoArMsXhFYMztnQECsmZ3CzTjs2HvLD84eZzgM"
+    "ENGINE": "FNHG4ydoArMsXhFYMztnQECsmZ3CzTjs2HvLD84eZzgM",
+    "OWNER_DESK": "7kf6yKHeaUiXf8K9SLiqz4uzDT8iisrpparUiG51nAHn"
   },
   "seats/$seatId": {
     "description": "A person's wallet takes a seat for one bot: it pays the entry fee into the house account and becomes the only wallet that seat's profits can be paid to. standard (shown as steady) costs 7% of the account, wide (shown as hardcore) 12%. A seat with no fee is an earned seat: the person's wallet can take the funded I one, the engine takes any of them for the person, and the engine funds it only after the bot passed that rank's challenge.",
