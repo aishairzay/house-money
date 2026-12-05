@@ -1,6 +1,6 @@
 // The bot API. One public HTTP function that an AI (or the dashboard) drives with a bot key.
 // Every write goes through the app's rules: the size limit and the stop are in policy.json, not here.
-import { SETTINGS, RANKS, rankAt, fundedName, tierName, capX, now, rows, usd } from "./lib";
+import { SETTINGS, RANKS, rankAt, fundedName, tierName, capX, levX, now, rows, usd } from "./lib";
 import { chainGet, chainQuery, desk, engineAddress, engineState, perpsValue, phoenixSignup, send } from "./chain";
 import { COINS, USDC, coin, isPredId, jupQuote, listed, marketsBoard, marks, mintOf, perpBook, perpMarkets, perpCoins, predMarket, walk } from "./venues";
 
@@ -647,6 +647,8 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
     if (margin > m.equity) return refuse(`phoenix allows ${name} at most ${lev[name]}x. your perps would need ${usd(margin)} of margin, over the account's ${usd(m.equity)}.`);
   }
   const nextMarked = next.open ? m.marked[m.marked.length - 1] : { ...next, qty: 0, valueMicro: 0, pnlMicro: 0, mark: price };
+  // An order that opens says how leveraged its position now is. A swap holds the coin itself, so it is 1x.
+  if (opens) say += `, ${market ? levX(nextMarked.valueMicro, m.equity) : "1x"}`;
   const order = { path: `accounts/${bot.botId}/orders/${t}-${nonce}`, document: { ts: t, by: "ai", action, asset: next.asset, usdMicro: sizeMicro, price, status: "filled", reason: "", pnlMicro, text: say, ...real } };
   const account = { ...clean(acct), seq: acct.seq + 1, cashMicro: cash, equityMicro: m.equity, exposureMicro: m.exposure, fills: acct.fills + 1, sessionFills: (acct.sessionFills || 0) + 1, updatedAt: t,
     day: today, dayOpens: opensToday + (opens ? 1 : 0), dayStarts: startsToday + (starts ? 1 : 0), dayPacks: packs,

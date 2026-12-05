@@ -34,6 +34,8 @@ export const SHORT = "#A8402D"; // the dashboard's loss red, for what the house 
 
 // Most money at work, as a multiple of the account, by its tier.
 export const capX = (a: { tier?: string } | null) => (a?.tier === "wide" ? RULES.hardcoreX : RULES.steadyX);
+// How leveraged a position is: its size over the account. A position smaller than the account is 1x, the same as a swap.
+export const levX = (size: number, equity: number) => { const x = Math.max(1, size / equity); return (x >= 10 ? x.toFixed(0) : x.toFixed(1).replace(/\.0$/, "")) + "x"; };
 export const rankAt = (i: number) => RANKS[Math.max(0, Math.min(RANKS.length - 1, i || 0))];
 export const esc = (v: any) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));
 export const usd = (micro: number) => (micro < 0 ? "-$" : "$") + (Math.abs(micro || 0) / 1e6).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });

@@ -44,6 +44,9 @@ export const tierName = (t: string) => (t === "wide" ? "hardcore" : "steady");
 // Most money at work, as a multiple of the account, by its tier.
 export const capX = (a: any) => (a?.tier === "wide" ? SETTINGS.hardcoreX : SETTINGS.steadyX);
 
+// How leveraged a position is: its size over the account. A position smaller than the account is 1x, the same as a swap.
+export const levX = (size: number, equity: number) => { const x = Math.max(1, size / equity); return (x >= 10 ? x.toFixed(0) : x.toFixed(1).replace(/\.0$/, "")) + "x"; };
+
 export const now = () => Math.floor(Date.now() / 1000);
 export const rows = (x: any): any[] => (Array.isArray(x) ? x : Array.isArray(x?.data) ? x.data : []);
 export const usd = (micro: number) =>

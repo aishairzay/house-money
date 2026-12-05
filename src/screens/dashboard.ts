@@ -1,6 +1,6 @@
 // A bot's own page: its rank, the account, the prompt line, positions and orders. Only its ai trades it.
 import type { State, Account, Position, Order } from "../types";
-import { page, header, capX, rankChip, nextStep, lossLine, kindTag, usd, signed, pct, price, cents, span, clock, BTN2, RANKS, fundedOf, RULES, MONO, GRAD, esc } from "../ui";
+import { page, header, capX, levX, rankChip, nextStep, lossLine, kindTag, usd, signed, pct, price, cents, span, clock, BTN2, RANKS, fundedOf, RULES, MONO, GRAD, esc } from "../ui";
 
 const H2 = "margin: 0; font-size: 14px; font-weight: 500";
 const NO = `font-family: ${MONO}; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px`;
@@ -153,12 +153,13 @@ function prompt(s: State) {
 <p style="margin: 8px 0 0; ${NOTE}">anyone with this line can trade this bot.</p>`;
 }
 
-function positionRow(p: Position, last: boolean) {
+function positionRow(p: Position, last: boolean, equityMicro: number) {
   const what = p.kind === "perp" ? `${esc(p.side)} ${esc(p.asset)} perp` : p.kind === "pred" ? `${esc(p.asset)} ${esc(p.side)}` : esc(p.asset);
+  const lev = p.kind === "perp" ? levX(p.valueMicro, equityMicro) : "1x";
   const at = p.kind === "pred" ? `at ${cents(p.entry)}, now ${cents(p.mark)}` : `at ${price(p.entry)}, now ${price(p.mark)}`;
   const m = `font-family: ${MONO}; font-size: 13px`;
   return `<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; padding: 14px 0; border-top: 1px solid #D9D3C9${last ? "; border-bottom: 1px solid #D9D3C9" : ""}">
-<span style="flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span>${kindTag(p.kind)}</span><span style="font-size: 16px; overflow-wrap: anywhere">${what}</span></span>
+<span style="flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span>${kindTag(p.kind)}</span><span style="font-size: 16px; overflow-wrap: anywhere">${what} ${lev}</span></span>
 <span style="${m}">${usd(p.valueMicro)}</span>
 <span style="${m}; color: #67636B">${at}</span>
 <span style="${m}; color: ${colour(p.pnlMicro)}">${signed(p.pnlMicro)}</span>
@@ -184,7 +185,7 @@ export function dashboard(s: State): string {
   const msg = s.msg ? `<div style="margin-top: 16px; padding: 12px 16px; border: 1px solid #1E1B22; font-family: ${MONO}; font-size: 13px; overflow-wrap: anywhere">${esc(s.msg)}</div>` : "";
   const limits = a ? `<p style="margin: 20px 0 0; font-family: ${MONO}; font-size: 12px; color: #67636B">money at work ${usd(a.exposureMicro)} of ${usd(a.equityMicro * capX(a))} allowed</p>` : "";
   const positions = s.positions.length
-    ? s.positions.map((p, i) => positionRow(p, i === s.positions.length - 1)).join("")
+    ? s.positions.map((p, i) => positionRow(p, i === s.positions.length - 1, a!.equityMicro)).join("")
     : `<p style="margin: 0; padding: 16px 0; ${NOTE}">no open positions.</p>`;
   const orders = s.orders.length
     ? `<ol style="list-style: none; margin: 0; padding: 0">${s.orders.map((o, i) => orderRow(o, i === s.orders.length - 1)).join("")}</ol>`
