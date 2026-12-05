@@ -36,7 +36,7 @@ function why(x: Session) {
 function trade(t: Trade) {
   const at = t.kind === "pred" ? cents : price;
   const what = t.kind === "pred" ? `${esc(t.side)} on "${esc(t.asset)}"` : `${esc(t.side)} ${esc(t.asset)}`;
-  const by = t.by === "stop" ? "the 5% stop" : t.by === "session" ? "session end" : t.by;
+  const by = t.by === "stop" ? "the 5% stop" : t.by === "session" ? "session end" : t.who || t.by;
   return `<tr style="border-top: 1px solid #D9D3C9">
 <td style="padding: 16px 12px 16px 0; font-family: ${MONO}; font-size: 12px; color: #67636B; white-space: nowrap">${day(t.ts)} · ${clock(t.ts)}</td>
 <td style="padding: 16px 12px; white-space: nowrap">${kindTag(t.kind)}</td>

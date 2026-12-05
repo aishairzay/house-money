@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "name": "one x per account, bots need a linked x, only the engine writes accounts",
+  "name": "one x per account, bots need a linked x, only the engine writes accounts, a bot's links belong to its owner",
   "actors": {
     "Xavi": {
       "id": "xavi",
@@ -204,6 +204,234 @@
     {
       "op": "expect",
       "expr": "get(/bots/111).ownerId == 'xavi'"
+    },
+    {
+      "op": "as",
+      "who": "Xavi"
+    },
+    {
+      "op": "set",
+      "path": "links/h1",
+      "data": {
+        "botId": "111",
+        "ownerId": "$Xavi",
+        "name": "claude",
+        "off": false,
+        "createdAt": 5
+      }
+    },
+    {
+      "op": "as",
+      "who": "Mallory"
+    },
+    {
+      "op": "set",
+      "path": "links/h2",
+      "data": {
+        "botId": "111",
+        "ownerId": "$Mallory",
+        "name": "evil",
+        "off": false,
+        "createdAt": 5
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "as",
+      "who": "Mallory"
+    },
+    {
+      "op": "set",
+      "path": "links/h3",
+      "data": {
+        "botId": "111",
+        "ownerId": "$Xavi",
+        "name": "evil",
+        "off": false,
+        "createdAt": 5
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "as",
+      "who": "Mallory"
+    },
+    {
+      "op": "set",
+      "path": "links/h1",
+      "data": {
+        "botId": "111",
+        "ownerId": "$Mallory",
+        "name": "evil",
+        "off": false,
+        "createdAt": 5
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "as",
+      "who": "Mallory"
+    },
+    {
+      "op": "set",
+      "path": "links/h1",
+      "data": {
+        "botId": "111",
+        "ownerId": "$Xavi",
+        "name": "claude",
+        "off": true,
+        "createdAt": 5
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "as",
+      "who": "Xavi"
+    },
+    {
+      "op": "set",
+      "path": "links/h1",
+      "data": {
+        "botId": "222",
+        "ownerId": "$Xavi",
+        "name": "claude",
+        "off": false,
+        "createdAt": 5
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "as",
+      "who": "Engine"
+    },
+    {
+      "op": "set",
+      "path": "links/h5",
+      "data": {
+        "botId": "111",
+        "ownerId": "$Xavi",
+        "name": "made-by-engine",
+        "off": false,
+        "createdAt": 5
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "as",
+      "who": "Engine"
+    },
+    {
+      "op": "set",
+      "path": "links/h1",
+      "data": {
+        "botId": "111",
+        "ownerId": "$Xavi",
+        "name": "renamed",
+        "off": false,
+        "createdAt": 5
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "as",
+      "who": "Xavi"
+    },
+    {
+      "op": "set",
+      "path": "links/h1",
+      "data": {
+        "botId": "111",
+        "ownerId": "$Xavi",
+        "name": "claude",
+        "off": true,
+        "createdAt": 5
+      }
+    },
+    {
+      "op": "as",
+      "who": "Engine"
+    },
+    {
+      "op": "set",
+      "path": "links/h1",
+      "data": {
+        "botId": "111",
+        "ownerId": "$Xavi",
+        "name": "claude",
+        "off": false,
+        "createdAt": 5
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "as",
+      "who": "Xavi"
+    },
+    {
+      "op": "set",
+      "path": "links/h4",
+      "data": {
+        "botId": "111",
+        "ownerId": "$Xavi",
+        "name": "",
+        "off": false,
+        "createdAt": 5
+      }
+    },
+    {
+      "op": "as",
+      "who": "Engine"
+    },
+    {
+      "op": "set",
+      "path": "links/h4",
+      "data": {
+        "botId": "111",
+        "ownerId": "$Xavi",
+        "name": "grok",
+        "off": true,
+        "createdAt": 5
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "as",
+      "who": "Engine"
+    },
+    {
+      "op": "set",
+      "path": "links/h4",
+      "data": {
+        "botId": "111",
+        "ownerId": "$Xavi",
+        "name": "grok",
+        "off": false,
+        "createdAt": 5
+      }
+    },
+    {
+      "op": "as",
+      "who": "Engine"
+    },
+    {
+      "op": "set",
+      "path": "links/h4",
+      "data": {
+        "botId": "111",
+        "ownerId": "$Xavi",
+        "name": "other",
+        "off": false,
+        "createdAt": 5
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "as",
+      "who": "Engine"
+    },
+    {
+      "op": "expect",
+      "expr": "get(/links/h1).off == true && get(/links/h4).name == 'grok'"
     }
   ]
 }

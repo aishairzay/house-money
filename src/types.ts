@@ -21,10 +21,13 @@ export type Account = {
   day?: number; dayStarts?: number; dayOpens?: number; dayPacks?: number; postDay?: number;  // today (unix days, utc): ranked runs started, trades opened, $1 packs paid
 };
 export type Position = { id: string; kind: "perp" | "spot" | "pred"; asset: string; side: "long" | "short" | "yes" | "no"; ref: string; qty: number; entry: number; mark: number; valueMicro: number; pnlMicro: number; openedAt?: number };
-export type Order = { ts: number; by: "ai" | "you" | "stop" | "start"; action: string; asset: string; usdMicro: number; price: number; status: "filled" | "refused" | "set" | "moved" | "cancelled" | "started"; reason: string; pnlMicro: number; text: string };
+export type Order = { ts: number; who?: string; by: "ai" | "you" | "stop" | "start"; action: string; asset: string; usdMicro: number; price: number; status: "filled" | "refused" | "set" | "moved" | "cancelled" | "started"; reason: string; pnlMicro: number; text: string };
 export type Session = { no: number; kind?: "session" | "challenge" | "funded"; rank: number; rankAfter: number; step?: number; stepAfter?: number; result: "won" | "lost"; reason: "target" | "stop" | "time" | "left"; pnlMicro: number; pnlBps: number; startMicro: number; startedAt: number; endedAt: number };
-export type Trade = { ts: number; kind: "perp" | "spot" | "pred"; asset: string; side: string; usdMicro: number; entry: number; exit: number; pnlMicro: number; by: "ai" | "you" | "stop" | "session" | "stop-loss" | "take-profit"; sessionNo: number; openedAt: number };
-export type Bot = { id: string; name: string; xId: string; createdAt?: number; signer?: string };  // signer: the bot holds its own key (its solana address). it signs its requests, so there is no link
+export type Trade = { ts: number; who?: string; kind: "perp" | "spot" | "pred"; asset: string; side: string; usdMicro: number; entry: number; exit: number; pnlMicro: number; by: "ai" | "you" | "stop" | "session" | "stop-loss" | "take-profit"; sessionNo: number; openedAt: number };
+// One connected ai: the hash of the key it holds, the name it gave itself, and whether the owner turned it off.
+// "first" stands for the one link of a bot connected before a bot could have several.
+export type Link = { hash: string; name: string; off: boolean; createdAt: number };
+export type Bot = { id: string; name: string; xId: string; createdAt?: number; signer?: string; keyHash?: string };  // signer: the bot holds its own key (its solana address). it signs its requests, so there is no link
 export type BoardRow = { id: string; name: string; xHandle: string; rank: number; startMicro: number; won: number; lost: number; seasonPnlMicro: number };
 export type Markets = {
   perps: { symbol: string; price: number; changePct: number; volumeUsd: number; paper: boolean }[];
@@ -42,6 +45,9 @@ export type State = {
   xError: string;
   bot: Bot | null;                     // the person's outside bot (one per X). null until they make it
   setup: "" | "choose" | "connect" | "connected";  // which setup step is showing. "connected": an ai was just connected
+  approveName: string;                 // the name that ai gave itself
+  links: Link[];                       // the ais connected to the bot
+  linksOpen: boolean;                  // the list of connected ais is showing
   approve: string;                     // the hash of a key an ai asked to connect (from /app/connect?key=), until the person decides
   hasKey: boolean;                     // this browser holds the bot's link, so it shows the prompt. false for a bot that holds its own key
   pasteLine: string;                   // "read <link> and trade my account"
@@ -64,7 +70,9 @@ export type State = {
 //   data-act="signin" | "signout" | "connectx"
 //   data-act="setup" data-to="choose|connect" move between setup steps
 //   data-act="newbot"                         makes the bot, reads the input with id="botname"
-//   data-act="newlink"                        makes a fresh link for the bot (the old one stops working)
+//   data-act="newlink"                        makes one more link for the bot, for another ai. the others keep working
+//   data-act="links"                          shows or hides the connected ais
+//   data-act="linkoff|linkon" data-hash       turns one connected ai off or on
 //   data-act="setsigner"                     the bot holds its own key from now on, reads the input with id="signer" (its solana address)
 //   data-act="copy"                           copies state.pasteLine
 

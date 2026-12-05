@@ -1,6 +1,6 @@
 // A bot's own page: its rank, the account, the prompt line, positions and orders. Only its ai trades it.
 import type { State, Account, Position, Order } from "../types";
-import { page, header, capX, levX, rankChip, nextStep, lossLine, ladder, stepName, FUNDED, kindTag, usd, signed, pct, price, cents, span, clock, BTN2, RANKS, fundedOf, RULES, MONO, GRAD, X_US, esc } from "../ui";
+import { page, header, capX, levX, rankChip, nextStep, lossLine, ladder, stepName, FUNDED, kindTag, usd, signed, pct, price, cents, span, clock, day, BTN2, RANKS, fundedOf, RULES, MONO, GRAD, X_US, esc } from "../ui";
 
 const H2 = "margin: 0; font-size: 14px; font-weight: 500";
 const NO = `font-family: ${MONO}; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px`;
@@ -137,14 +137,32 @@ function prompt(s: State) {
 <p style="margin: 8px 0 0; ${NOTE}">this bot holds its own key, ${esc(s.bot.signer.slice(0, 4))}...${esc(s.bot.signer.slice(-4))}. only the bot can trade it. change this on <a href="/app/funded" data-nav style="color: #1E1B22">funded</a>.</p>`;
   if (!s.hasKey) return `<div style="margin-top: 16px; padding: 14px 16px; border: 1px solid #1E1B22">
 <p style="margin: 0; font-size: 14px">your ai or another browser holds the link for this bot.</p>
-<p style="margin: 4px 0 0; ${NOTE}">a new link shows the prompt here. the old link stops working, so your ai would need the new one.</p>
-<button type="button" data-act="newlink" ${s.busy ? "disabled" : ""} style="${BTN2}; margin-top: 12px">make a new link</button>
+<p style="margin: 4px 0 0; ${NOTE}">one more link shows a prompt here, for another ai. the ais already connected keep working.</p>
+<button type="button" data-act="newlink" ${s.busy ? "disabled" : ""} style="${BTN2}; margin-top: 12px">make one more link</button>
 </div>`;
   return `<div style="margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border: 1px solid #1E1B22">
 <span style="flex: 1 1 200px; min-width: 0; font-family: ${MONO}; font-size: 12px; overflow-wrap: anywhere">${esc(s.pasteLine)}</span>
 <button type="button" data-act="copy" style="${BTN2}; flex: 0 0 auto; padding: 0 16px">copy</button>
 </div>
 <p style="margin: 8px 0 0; ${NOTE}">anyone with this line can trade this bot.</p>`;
+}
+
+// The ais connected to this bot: who they are, since when, and a switch for each. Any of them can trade the account.
+function ais(s: State) {
+  if (!s.bot || s.bot.signer) return "";
+  const all = [...(s.bot.keyHash ? [{ hash: "first", name: "", off: false, createdAt: s.bot.createdAt || 0 }] : []), ...s.links];
+  const live = all.filter((l) => !l.off).length;
+  const rowOf = (l: (typeof all)[number]) => `<li style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 0; border-top: 1px solid #D9D3C9; ${l.off ? "color: #67636B" : ""}">
+<span style="flex: 1 1 140px; min-width: 0; font-family: ${MONO}; font-size: 13px; overflow-wrap: anywhere">${esc(l.name || (l.hash === "first" ? "first ai" : "not named yet"))}</span>
+<span style="${NOTE}">${l.off ? "off" : l.createdAt ? "since " + day(l.createdAt) : ""}</span>
+<button type="button" data-act="${l.off ? "linkon" : "linkoff"}" data-hash="${esc(l.hash)}" ${s.busy ? "disabled" : ""} style="${BTN2}; min-height: 32px; padding: 0 12px; font-size: 13px">${l.off ? "turn on" : "turn off"}</button>
+</li>`;
+  return `<div style="margin-top: 14px">
+<button type="button" data-act="links" aria-expanded="${s.linksOpen}" style="padding: 0; border: 0; background: none; color: #1E1B22; font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">${live} ${live === 1 ? "ai" : "ais"} connected</button>
+${s.linksOpen ? `<ul style="list-style: none; margin: 10px 0 0; padding: 0; max-width: 520px; border-bottom: 1px solid #D9D3C9">${all.map(rowOf).join("")}</ul>
+<p style="margin: 10px 0 0; max-width: 520px; ${NOTE}">each one can trade this bot, and every order shows which one sent it. an ai that is turned off cannot read or trade the account.</p>
+<p style="margin: 10px 0 0; max-width: 520px; ${NOTE}">to add another ai, tell it: read ${location.origin}/ai.txt and trade my account. it names itself and sends you a link to connect it. or <a href="#" data-act="newlink" style="color: #1E1B22">make one more link here</a> and give it the prompt above. the others keep working.</p>` : ""}
+</div>`;
 }
 
 function positionRow(p: Position, last: boolean, equityMicro: number) {
@@ -173,7 +191,7 @@ function orderRow(o: Order, last: boolean) {
     : `<span style="color: #67636B">${esc(o.status)}</span>`;
   return `<li style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding: 14px 0; border-top: 1px solid #D9D3C9${last ? "; border-bottom: 1px solid #D9D3C9" : ""}">
 <span style="flex: 0 0 44px; font-family: ${MONO}; font-size: 12px; color: #67636B">${clock(o.ts)}</span>
-<span style="flex: 0 0 40px"><span style="display: inline-block; ${who}; font-family: ${MONO}; font-size: 11px">${esc(o.by)}</span></span>
+<span style="flex: 0 0 auto; min-width: 40px"><span style="display: inline-block; ${who}; font-family: ${MONO}; font-size: 11px">${esc(o.who || o.by)}</span></span>
 <span style="flex: 1 1 220px; min-width: 0; font-size: 16px; overflow-wrap: anywhere">${esc(o.text.replace(/^waiting order: /, ""))}</span>
 <span style="font-family: ${MONO}; font-size: 12px">${result}</span>
 </li>`;
@@ -193,7 +211,7 @@ export function dashboard(s: State): string {
 <section aria-label="account" style="flex: 1 1 620px; min-width: 0; margin-top: 0">${account(s, a)}</section>
 <aside aria-label="your ai" style="flex: 0 1 360px; min-width: 0">
 ${head("02", "your ai")}
-${prompt(s)}
+${prompt(s)}${ais(s)}
 ${limits}
 <a href="/app/markets" data-nav style="display: inline-block; margin-top: 8px; ${NOTE}">all markets</a>
 </aside>

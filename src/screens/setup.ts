@@ -81,8 +81,8 @@ export function connectAI(s: State): string {
     inner = `<div style="margin-top: 56px; padding-top: 18px; border-top: 1px solid #1E1B22">
 <div style="font-size: 22px; letter-spacing: -0.01em">${esc(bot.name)}</div>
 <p style="margin: 10px 0 0; max-width: 520px; font-size: 17px">this browser does not hold the link for this bot.</p>
-<p style="margin: 6px 0 0; max-width: 520px; ${NOTE}">make a new link to see the prompt here. the old link stops working, so your ai will need the new one.</p>
-<button type="button" data-act="newlink" ${s.busy ? "disabled" : ""} style="${BTN2}; margin-top: 20px">make a new link</button>
+<p style="margin: 6px 0 0; max-width: 520px; ${NOTE}">make one more link to see a prompt here, for another ai. the ais already connected keep working.</p>
+<button type="button" data-act="newlink" ${s.busy ? "disabled" : ""} style="${BTN2}; margin-top: 20px">make one more link</button>
 </div>
 <a href="/app" data-nav style="${BTN}; margin-top: 48px">open your dashboard</a>`;
   } else {
@@ -116,12 +116,12 @@ export function approveAI(s: State): string {
   return page(header(s, "") + `<main style="padding: 48px 0 120px">
 <section aria-label="connect your ai" style="max-width: 760px; min-width: 0">
 <h1 style="${H1}">connect your ai</h1>
-<p style="${LEAD}">an ai asked to trade ${name} for you. connect it only if you just asked your own ai to set this up.</p>
+<p style="${LEAD}">an ai${s.approveName ? ` that calls itself "${esc(s.approveName)}"` : ""} asked to trade ${name} for you. connect it only if you just asked your own ai to set this up.</p>
 <div style="margin-top: 40px; display: flex; flex-wrap: wrap; gap: 12px">
 <button type="button" data-act="approve" ${s.busy ? "disabled" : ""} style="${BTN}">connect it</button>
 <button type="button" data-act="notnow" ${s.busy ? "disabled" : ""} style="${BTN2}">not now</button>
 </div>
-<p style="margin: 14px 0 0; max-width: 520px; ${NOTE}">it can trade ${name} from then on. whatever connected ${name} before stops working.</p>
+<p style="margin: 14px 0 0; max-width: 520px; ${NOTE}">it can trade ${name} from then on. ${s.bot!.signer ? `${name} holds its own key now. connecting this ai ends that, and ${name} goes back to links.` : `ais already connected to ${name} keep working. you can turn any of them off on the bot's page.`}</p>
 </section>
 </main>`);
 }

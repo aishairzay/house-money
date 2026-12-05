@@ -68,6 +68,26 @@
       "delete": "false"
     }
   },
+  "links/$hash": {
+    "description": "One connected ai. The id is the hash of the key that ai holds, so a key belongs to one bot. The owner of the bot creates it and can turn it off or on. The engine reads it on every call, and may set the name once, when the ai names itself.",
+    "fields": {
+      "botId": "String!",
+      "ownerId": "String!",
+      "name": "String",
+      "off": "Bool",
+      "createdAt": "UInt"
+    },
+    "indexes": [
+      "botId",
+      "ownerId"
+    ],
+    "rules": {
+      "read": "@user.id != null && (@data.ownerId == @user.id || @def.engine)",
+      "create": "@def.person && @newData.ownerId == @user.id && get(/bots/@newData.botId).ownerId == @user.id",
+      "update": "(@def.person && @data.ownerId == @user.id) || (@def.engine && @data.name == \"\" && @newData.off == @data.off)",
+      "delete": "false"
+    }
+  },
   "accounts/$botId": {
     "fields": {
       "ownerId": "String!",
@@ -153,6 +173,7 @@
     "fields": {
       "ts": "UInt",
       "by": "String",
+      "who": "String?",
       "action": "String",
       "asset": "String",
       "usdMicro": "Int",
@@ -240,6 +261,7 @@
       "exit": "Float",
       "pnlMicro": "Int",
       "by": "String",
+      "who": "String?",
       "sessionNo": "UInt",
       "openedAt": "UInt"
     },
@@ -280,7 +302,8 @@
       "below": "Float",
       "at": "UInt",
       "tries": "UInt",
-      "text": "String"
+      "text": "String",
+      "who": "String?"
     },
     "indexes": [
       "botId"

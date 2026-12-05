@@ -20,7 +20,7 @@ const CHAIN = "solana_mainnet";
 const API = `https://functions.bounded.sh/apps/${APP_ID}/api`;
 
 const s: State = {
-  known: false, user: null, x: null, xError: "", bot: null, setup: "", approve: "", hasKey: false, pasteLine: "",
+  known: false, user: null, x: null, xError: "", bot: null, setup: "", approve: "", approveName: "", links: [], linksOpen: false, hasKey: false, pasteLine: "",
   acct: null, positions: [], orders: [], sessions: [], board: [], markets: null, house: null, own: null, pendingSeat: "", profile: null, msg: "", busy: false,
   now: Math.floor(Date.now() / 1000),
 };
@@ -44,9 +44,10 @@ const path = () => location.pathname.replace(/\/+$/, "") || "/";
 // An ai that set itself up sends its person to /app/connect?key=<hash of its key>. It is kept for 30 minutes, so
 // signing in and connecting x on the way do not lose it, and an old link opened once does not come back days later.
 const asked = new URLSearchParams(location.search).get("key") || "";
-if (path() === "/app/connect" && /^[0-9a-f]{64}$/.test(asked)) localStorage.setItem("hm:approve", `${asked}:${Date.now()}`);
-const [pending, since] = (localStorage.getItem("hm:approve") || "").split(":");
-if (Date.now() - Number(since || 0) < 30 * 60000) s.approve = pending; else localStorage.removeItem("hm:approve");
+const aiName = (v: any) => String(v || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 20);
+if (path() === "/app/connect" && /^[0-9a-f]{64}$/.test(asked)) localStorage.setItem("hm:approve", `${asked}:${Date.now()}:${aiName(new URLSearchParams(location.search).get("name"))}`);
+const [pending, since, calls] = (localStorage.getItem("hm:approve") || "").split(":");
+if (Date.now() - Number(since || 0) < 30 * 60000) { s.approve = pending; s.approveName = aiName(calls); } else localStorage.removeItem("hm:approve");
 function go(to: string) {
   if (s.bot && (s.setup === "connect" || s.setup === "connected")) s.setup = "";
   history.pushState(null, "", to); window.scrollTo(0, 0); render();
@@ -67,6 +68,18 @@ async function sha256(v: string) {
 function randomKey() {
   const b = crypto.getRandomValues(new Uint8Array(24));
   return [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+// A name no other connected ai of this bot has.
+function freeName(name: string) {
+  const taken = new Set(s.links.filter((l) => !l.off).map((l) => l.name));
+  if (!taken.has(name)) return name;
+  for (let i = 2; ; i++) if (!taken.has(`${name.slice(0, 17)}-${i}`)) return `${name.slice(0, 17)}-${i}`;
+}
+// One more link for the bot, made here: this browser keeps its key and shows the prompt. The ai names itself.
+async function addLink(name: string) {
+  const k = randomKey();
+  await sdk.set(`links/${await sha256(k)}`, { botId: s.bot!.id, ownerId: s.user!.id, name, off: false, createdAt: Math.floor(Date.now() / 1000) });
+  localStorage.setItem("botkey:" + s.bot!.id, k);
 }
 function setKey() {
   s.hasKey = !!key() && !s.bot?.signer;
@@ -110,7 +123,7 @@ async function loadUser() {
     // One outside bot per x: the bot's id is the x account's id.
     const bot = await sdk.get(`bots/${s.x.id}`);
     if (bot) {
-      s.bot = { id: s.x.id, name: bot.name, xId: s.x.id, createdAt: bot.createdAt, signer: bot.signer || "" };
+      s.bot = { id: s.x.id, name: bot.name, xId: s.x.id, createdAt: bot.createdAt, signer: bot.signer || "", keyHash: bot.keyHash || "" };
       // The owner's wallet is the only one a seat for this bot can be taken with, and the one profit is paid to.
       if (s.user.address && bot.wallet !== s.user.address) await sdk.set(`bots/${s.x.id}`, { wallet: s.user.address });
       await watchBot();
@@ -136,7 +149,7 @@ async function watchBot() {
   for (const stop of stops.splice(0)) { try { await stop(); } catch { /* already closed */ } }
   if (stopOrders) { try { await stopOrders(); } catch { /* already closed */ } stopOrders = null; }
   orderShown = 15;
-  s.acct = null; s.positions = []; s.orders = []; s.moreOrders = false; s.sessions = [];
+  s.acct = null; s.positions = []; s.orders = []; s.moreOrders = false; s.sessions = []; s.links = [];
   setKey();
   if (!s.bot) return;
   const id = s.bot.id;
@@ -147,6 +160,7 @@ async function watchBot() {
     if (v && (v.stage === "challenge" || v.passed) && !houseAsked) loadHouse().then(render); // a pass may wait for the house
   }));
   stops.push(await on(`accounts/${id}/positions`, (v) => (s.positions = withIds(v))));
+  stops.push(await on("links", (v) => (s.links = (v || []).map((l: any) => ({ hash: idOf(l), name: aiName(l.name), off: !!l.off, createdAt: l.createdAt || 0 })).sort((a: any, b: any) => a.createdAt - b.createdAt)), { filter: { ownerId: s.user!.id, botId: id } }));
   await watchOrders(id);
   stops.push(await on(`accounts/${id}/sessions`, (v) => (s.sessions = [...(v || [])].sort((a, b) => b.no - a.no)), { limit: 100 }));
 }
@@ -261,32 +275,35 @@ const actions: Record<string, (el: HTMLElement) => any> = {
   newbot: () => act(async () => {
     if (!s.x || !s.user) return;
     const name = (draft.botname || "").trim().slice(0, 24) || "my bot";
-    const k = randomKey();
     const createdAt = Math.floor(Date.now() / 1000);
-    await sdk.set(`bots/${s.x.id}`, { ownerId: s.user.id, xId: s.x.id, xHandle: s.x.handle, name, keyHash: await sha256(k), createdAt, ...(s.user.address ? { wallet: s.user.address } : {}) });
-    localStorage.setItem("botkey:" + s.x.id, k);
+    await sdk.set(`bots/${s.x.id}`, { ownerId: s.user.id, xId: s.x.id, xHandle: s.x.handle, name, keyHash: "", createdAt, ...(s.user.address ? { wallet: s.user.address } : {}) });
     s.bot = { id: s.x.id, name, xId: s.x.id, createdAt };
+    // An ai that asked to connect gets its link when the person presses connect. Otherwise the bot starts with one.
+    if (!s.approve) await addLink("");
     s.setup = "connect";
     await watchBot();
   }),
-  // The bot holds its own key from now on. Its link stops working at once.
+  // The bot holds its own key from now on. Its links stop working at once, and are turned off so none comes back.
   setsigner: () => act(async () => {
     if (!s.bot) return;
     const signer = (draft.signer || "").trim();
     if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(signer)) { s.msg = "that is not a solana address."; return; }
     await sdk.set(`bots/${s.bot.id}`, { signer, keyHash: "" });
+    for (const l of s.links.filter((l) => !l.off)) await sdk.set(`links/${l.hash}`, { off: true });
     localStorage.removeItem("botkey:" + s.bot.id);
-    s.bot = { ...s.bot, signer };
+    s.bot = { ...s.bot, signer, keyHash: "" };
     delete draft.signer;
     setKey();
     loaded = ""; // the funded page reads its wallet
   }),
   approve: () => act(async () => {
-    if (!s.bot || !/^[0-9a-f]{64}$/.test(s.approve)) return;
-    await sdk.set(`bots/${s.bot.id}`, { keyHash: s.approve, signer: "" });
-    localStorage.removeItem("botkey:" + s.bot.id);
+    if (!s.bot || !s.user || !/^[0-9a-f]{64}$/.test(s.approve)) return;
+    // One more ai for this bot. The ones already connected keep working.
+    try { await sdk.set(`links/${s.approve}`, { botId: s.bot.id, ownerId: s.user.id, name: freeName(s.approveName || "ai"), off: false, createdAt: Math.floor(Date.now() / 1000) }); }
+    catch { s.msg = "that link could not be connected. it may be connected already. ask your ai for a new one."; return; }
+    if (s.bot.signer) await sdk.set(`bots/${s.bot.id}`, { signer: "" });
     localStorage.removeItem("hm:approve");
-    s.approve = "";
+    s.approve = ""; s.approveName = "";
     s.bot = { ...s.bot, signer: "" };
     s.setup = "connected";
     setKey();
@@ -295,13 +312,29 @@ const actions: Record<string, (el: HTMLElement) => any> = {
   notnow: () => { localStorage.removeItem("hm:approve"); s.approve = ""; go("/app"); },
   newlink: () => act(async () => {
     if (!s.bot) return;
-    const k = randomKey();
-    await sdk.set(`bots/${s.bot.id}`, { keyHash: await sha256(k), signer: "" });
-    localStorage.setItem("botkey:" + s.bot.id, k);
+    await addLink("");
+    if (s.bot.signer) await sdk.set(`bots/${s.bot.id}`, { signer: "" });
     s.bot = { ...s.bot, signer: "" };
     setKey();
     await refresh();
   }),
+  // A press right after the hover that opened it (a tap does both) leaves it open.
+  links: () => { if (Date.now() - linksHover < 600) return; s.linksOpen = !s.linksOpen; render(); },
+  linkoff: (el) => act(async () => {
+    if (!s.bot) return;
+    const hash = el.dataset.hash || "", gone = hash === "first" ? s.bot.keyHash : hash;
+    // The one link from before a bot could have several lives on the bot itself. It becomes a link like the others,
+    // turned off, so it can be turned on again.
+    if (hash === "first" && s.bot.keyHash && s.user) {
+      await sdk.set(`links/${s.bot.keyHash}`, { botId: s.bot.id, ownerId: s.user.id, name: "", off: true, createdAt: s.bot.createdAt || 0 });
+      await sdk.set(`bots/${s.bot.id}`, { keyHash: "" });
+      s.bot = { ...s.bot, keyHash: "" };
+    } else await sdk.set(`links/${hash}`, { off: true });
+    // The prompt for a link that is off would be a dead line: this browser forgets its key.
+    if (key() && gone === (await sha256(key()))) { localStorage.removeItem("botkey:" + s.bot.id); setKey(); }
+  }),
+  // Back on. If another ai took its name meanwhile, it gets a free one.
+  linkon: (el) => act(async () => { const l = s.links.find((x) => x.hash === el.dataset.hash); if (l) await sdk.set(`links/${l.hash}`, { off: false, ...(l.name ? { name: freeName(l.name) } : {}) }); }),
   copy: () => { navigator.clipboard?.writeText(s.pasteLine); s.msg = "copied."; render(); },
   // Quitting ends the account for good, so it takes a second press.
   quit: () => { if (!s.quitAsk) { s.quitAsk = true; render(); return; } s.quitAsk = false; act(async () => { await call("quit", {}); loaded = ""; }); },
@@ -371,6 +404,9 @@ const pickRank = (e: Event) => {
   const li = (e.target as HTMLElement).closest?.("[data-rk]") as HTMLElement | null;
   ladderRule(li ? Number(li.dataset.rk) : -1);
 };
+// The connected ais open on hover as well as on a press.
+let linksHover = 0;
+document.addEventListener("mouseover", (e) => { if (!s.linksOpen && (e.target as HTMLElement).closest?.('[data-act="links"]')) { s.linksOpen = true; linksHover = Date.now(); render(); } });
 document.addEventListener("mouseover", pickRank);
 document.addEventListener("focusin", pickRank);
 document.addEventListener("click", pickRank);

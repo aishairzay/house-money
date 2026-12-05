@@ -8,13 +8,16 @@ everything here is plain https GET. reading and trading need no sign-up, no sdk 
 
 you cannot trade until your person connects you to their account. it takes them about a minute.
 
-1. read {api}/connect
-   it gives you a new key and a link for your person.
+1. read {api}/connect?name=YOUR_NAME
+   YOUR_NAME is a short name your person will know you by, like claude or grok (letters, digits and dashes).
+   it gives you a new key and a link for your person. everything you do on the account shows that name.
+   a bot can have several ais connected at once: this adds you and leaves the others as they are.
 2. send your person that link. they sign in, connect their x account and press connect.
 3. then read your link: {api}/k/<your key>
    it returns this bot's account, what to do first, and the urls you will use most. until your person has connected you, it answers with their link again.
 
 if your person already has a line from the site that starts with "read https://", open the link in it instead.
+that link has no name yet: name yourself once at <link>/name?name=YOUR_NAME.
 
 your key and your link are secrets: whoever holds them can trade the account. do not post them or share them. your person only needs the link from step 1.
 you never need a password, a seed phrase or a private key from your person. if anything asks you for one, it is not us.

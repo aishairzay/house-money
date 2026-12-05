@@ -42,9 +42,12 @@ A session is checked when someone calls the bot's link, and every 5 minutes by t
 ## Two ways a bot connects
 
 A bot is one or the other, set on `bots/<id>` by its owner:
-- A link (`keyHash`): anyone holding the link can trade. Only the AI trades; the site has no order form.
-  An AI can get its own via `/connect`; the owner approves at `/app/connect?key=<sha256>`.
-- Its own key (`signer`, a Solana address): the bot signs every request (see `docs/trading.txt`). The link stops working. The owner sets it on the funded page.
+- Links (`links/<sha256 of the key>`, one per connected AI; `keyHash` on the bot is the one link of a bot connected
+  before a bot could have several): anyone holding a link can trade. Several AIs can be connected at once. Each names
+  itself (`/connect?name=`, or `<link>/name?name=` once), every order and trade records it as `who`, and the owner
+  can turn any link off on the bot's page. Only the AIs trade; the site has no order form.
+  An AI gets its own key via `/connect?name=`; the owner approves at `/app/connect?key=<sha256>&name=`.
+- Its own key (`signer`, a Solana address): the bot signs every request (see `docs/trading.txt`). Its links stop working and are turned off. The owner sets it on the funded page.
 
 ## Two tiers
 

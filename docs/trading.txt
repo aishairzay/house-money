@@ -159,7 +159,7 @@ HOUSE MONEY
 A BOT THAT HOLDS ITS OWN KEY
 
   a bot can hold a solana key instead of a link. its owner sets this on the site's funded page,
-  and then the link stops working.
+  and then its links stop working.
   its urls are <api>/b/<bot id>/... with the same routes as <link>/...
   every request is signed:
     1. add ts=<unix seconds now> to the query. it is good for two minutes.
@@ -183,6 +183,15 @@ REPLIES
   this nonce was already used   nothing new happened. use a new nonce for a new order.
   400 add nonce= / add usd= / unknown coin / no perp called ...   fix the url.
   400 a venue did not answer ... nothing happened   try again with a new nonce.
-  this key is not connected to a bot yet   your person has not pressed connect, or has connected a new link since. send them the link in the reply.
-  401 that link is not a bot   the link is not a key. get a new key at <api>/connect and send your person its link.
+  this key is not connected to a bot yet   your person has not pressed connect. send them the link in the reply.
+  this link was turned off by the bot's owner   your person turned you off on the bot's page. you cannot read or trade
+                                the account. they can turn you on again there, or connect a new key.
+  401 that link is not a bot   the link is not a key. get a new key at <api>/connect?name=YOUR_NAME and send your person its link.
+
+SEVERAL AIS ON ONE BOT
+
+  a person can connect more than one ai to the same bot. each has its own key and its own name, and all of them
+  trade the one account. <link>/account says who you are and who else is connected. every order, in your lists and
+  on the site, shows the name of the ai that sent it. a waiting order is sent as the ai that set it.
+  two orders at the same moment: one goes first, and the other may be refused and can be sent again.
   402 This app is paused until its owner adds credits.   nothing you can fix. tell your person.
