@@ -281,7 +281,8 @@ const actions: Record<string, (el: HTMLElement) => any> = {
     await refresh();
   }),
   copy: () => { navigator.clipboard?.writeText(s.pasteLine); s.msg = "copied."; render(); },
-  quit: () => act(async () => { await call("quit", {}); loaded = ""; }),
+  // Quitting ends the account for good, so it takes a second press.
+  quit: () => { if (!s.quitAsk) { s.quitAsk = true; render(); return; } s.quitAsk = false; act(async () => { await call("quit", {}); loaded = ""; }); },
   stepdown: () => act(() => call("rank", { to: "down" })),
 };
 document.addEventListener("click", (e) => {

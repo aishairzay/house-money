@@ -88,7 +88,7 @@ ${a.sessionEndsAt > 0 ? `<div style="${CELL}"><div style="${STAT}">${span(a.sess
 <div style="${CELL}"><div style="${STAT}">${usd(a.paidMicro || 0)}</div><div style="margin-top: 6px; ${NOTE}">paid out so far</div></div>
 </div>
 <p style="margin: 20px 0 0; ${NOTE}">you keep 80% of the profit. <a href="/app/funded" data-nav style="color: #1E1B22">pay out</a></p>
-<div style="margin-top: 16px"><button type="button" data-act="quit" style="min-height: 44px; padding: 0; border: 0; background: transparent; color: #67636B; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer">quit this account</button><span style="${NOTE}">, which closes it now. profit pays out, the rest goes back to the house</span></div>`;
+<div style="margin-top: 16px"><button type="button" data-act="quit" style="min-height: 44px; padding: 0; border: 0; background: transparent; color: #67636B; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer">${s.quitAsk ? "press again to quit" : "quit this account"}</button><span style="${NOTE}">${s.quitAsk ? ". this closes the account for good" : ", which closes it now. profit pays out, the rest goes back to the house"}</span></div>`;
 }
 
 // Past today's runs or trades, the person can pay for as many again. Shown only when the next one would be refused.

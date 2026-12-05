@@ -341,8 +341,8 @@ async function runWind(ctx: any, botId: string) {
       st.tries = (st.tries || 0) + 1;
       note = `${st.c}: ${err}`;
       if (st.tries < 3) break;
-      // One position that cannot be closed must not keep the rest of the money in the seat. What it leaves on Phoenix
-      // is caught when the money goes home; a coin it leaves is named here.
+      // One position that cannot be closed must not stop the others from closing. What it leaves on Phoenix keeps the
+      // close open when the money goes home (the seat's USDC stays put until Phoenix is empty); a coin it leaves is named here.
       await flag(ctx, "close", botId, `seat ${w.seat}: a position could not be closed after 3 tries and was left. ${note}`);
       note = "";
     }
@@ -1138,11 +1138,11 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
     if (parts[0] === "sweep") {
       // Judge ranked accounts nobody is calling, so a quiet bot cannot sit on a loss. Safe for anyone to trigger.
       // House money first, and all of it: accounts being closed whose next try is due, and funded ones that hold
-      // positions or ran out of time. The house's own money caps how many there are. Then a random 10 of the paper
-      // accounts that are due, so no bot is always left for later.
+      // positions or ran out of time. The house's own money caps how many there are. Then a random pick of the paper
+      // accounts that are due, up to 10 jobs in all, so no bot is always left for later.
       const t = now(), list = async (filter: any) => rows(await ctx.bounded.get("accounts", { filter, limit: 200 }));
       const house = [...(await list({ closing: true })).filter((a) => a.wind && windDue(JSON.parse(a.wind), t)), ...(await list({ stage: "funded" })).filter((a) => a.exposureMicro > 0 || (a.sessionEndsAt > 0 && a.sessionEndsAt <= t))];
-      const due = (await list({ mode: "ranked" })).filter((a) => a.stage !== "funded" && !a.wind && (a.exposureMicro > 0 || (a.stage !== "challenge" && a.sessionFills > 0 && a.sessionEndsAt <= t))).sort(() => Math.random() - 0.5).slice(0, 10);
+      const due = (await list({ mode: "ranked" })).filter((a) => a.stage !== "funded" && !a.wind && (a.exposureMicro > 0 || (a.stage !== "challenge" && a.sessionFills > 0 && a.sessionEndsAt <= t))).sort(() => Math.random() - 0.5).slice(0, Math.max(0, 10 - house.length));
       const ids = [...new Set([...house, ...due].map(posId))];
       if (ctx.enqueue) { for (const botId of ids) await ctx.enqueue("settle", { botId }); return json({ queued: ids.length }); }
       let ended = 0;

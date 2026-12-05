@@ -52,6 +52,7 @@ export type State = {
   own: { usdcMicro: number; perpsMicro: number } | null;  // what a key-holding bot's own wallet holds, read live
   pendingSeat: string;                 // a seat this browser paid for that the bot does not hold yet
   profile: Profile | null;             // the public profile being viewed, null while loading
+  quitAsk?: boolean;                    // the quit button was pressed once and waits for the second press
   msg: string;                         // last result line from the backend, shown once
   busy: boolean;
   now: number;                         // unix seconds, refreshed every second for timers
