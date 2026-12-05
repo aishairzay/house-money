@@ -7,8 +7,7 @@
   "policy": "policy.json",
   "sourcePush": true,
   "account": {
-    "keySource": "web",
-    "loginHint": "amit@poof.new"
+    "keySource": "web"
   },
   "build": {
     "command": "npm run build",
