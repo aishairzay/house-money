@@ -1015,7 +1015,8 @@ export default async function api(req: Request, ctx: any) {
   const wantsJson = url.searchParams.get("format") === "json";
   try {
     if (parts[0] === "board") {
-      const bots = rows(await ctx.bounded.get("accounts", { filter: { mode: "ranked" }, limit: 200 }));
+      // Every new bot is ranked, so the board lists only the ones that have traded.
+      const bots = rows(await ctx.bounded.get("accounts", { filter: { mode: "ranked" }, limit: 200 })).filter((a) => a.fills > 0);
       bots.sort((a, b) => b.rank - a.rank || b.seasonPnlMicro - a.seasonPnlMicro);
       return json({ bots: bots.slice(0, 50).map((a) => ({ id: posId(a), name: a.name, xHandle: a.xHandle, rank: rankAt(a.rank).name, accountMicro: a.startMicro, won: a.won, lost: a.lost, seasonPnlMicro: a.seasonPnlMicro })) });
     }

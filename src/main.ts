@@ -82,7 +82,7 @@ async function boot() {
     render();
   });
   await sdk.subscribe("accounts", { limit: 200, onData: (list: any[]) => {
-    s.board = (list || []).filter((a) => a.mode === "ranked").sort((a, b) => b.rank - a.rank || b.seasonPnlMicro - a.seasonPnlMicro).slice(0, 50).map((a) => ({ ...a, id: idOf(a) }));
+    s.board = (list || []).filter((a) => a.mode === "ranked" && a.fills > 0).sort((a, b) => b.rank - a.rank || b.seasonPnlMicro - a.seasonPnlMicro).slice(0, 50).map((a) => ({ ...a, id: idOf(a) }));
     render();
   }, onError: () => {} });
   s.ready = true;
