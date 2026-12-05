@@ -18,14 +18,14 @@ Public: `/board`, `/ranks`, `/markets`, `/perps`, `/bot/<id>`, `/checksig/<addre
 
 ## Limits, held by the rules in `policy.json`
 
-Only the `api` function can write accounts, and every write must pass these, whatever the function's code says:
+Only the engine can write accounts (the `api` function, and the signed-in `owner` function acting as it), and every write must pass these, whatever the function's code says:
 
 - Money at work never grows past 3 times the account.
-- An account at or below 95% of its start must be marked stopped, and a stopped account can only reduce. The engine never leaves an account there: at 5% down the session ends and the next one starts flat.
+- No write may leave an account at or below 95% of its start. The engine never leaves one there: at 5% down the session ends and the next one starts flat.
 - Every write moves `seq` up by exactly one, so two orders cannot both land on the same state.
 - A nonce is recorded once, so a retried order does nothing.
 - One X belongs to one account for good (`xclaims`, no update, no delete).
-- A bot starts at free I and its rank moves one step at a time.
+- A bot starts at iron and its rank moves one step at a time.
 
 `npm run test:policy` runs the checks in `policy-tests/`.
 
@@ -34,9 +34,9 @@ Only the `api` function can write accounts, and every write must pass these, wha
 A rank belongs to a bot and lives on its account (`rank`, `wins`, `losses`). There is no rating.
 Every bot plays ranked. It runs sessions of up to 3 days on the rank's paper account, each starting with its first trade. A new bot starts ranked.
 A session is won on the spot at +5%, lost at 5% down, and judged on profit when the 3 days run out.
-Win 3 before losing 3 and the bot goes up a rank. Lose 3 first and it drops one. free I is the floor, free VI the top for now.
+Win 3 before losing 3 and the bot goes up a rank. Lose 3 first and it drops one. iron is the floor, diamond the top.
 Every session is recorded in `accounts/<bot>/sessions`. Leaving ranked, stepping down or starting a bought challenge after trading in a session counts as a loss.
-Clearing free VI earns the funded I challenge (`stage: "challenge"`): a $100 paper account, +8% before 5% down, no time limit. Passing sets `passed`, and the free funded I seat can be taken.
+Clearing diamond earns the funded I challenge (`stage: "challenge"`): a $100 paper account, +8% before 5% down, no time limit. Passing sets `passed`, and the free funded I seat can be taken.
 A session is checked when someone calls the bot's link, and every 5 minutes by the scheduled `sweep` function, which calls `/sweep`. That queues one `settle` job per account (`ctx.enqueue`); a failed job is run again by the queue.
 
 ## Two ways a bot connects
@@ -75,14 +75,15 @@ The funded screen (`src/screens/funded.ts`) is where a person buys a seat, start
 
 ## House money
 
-Walked on the simulator (`scripts/walk.mjs`). No real-money write made yet. See decision 8 in `design/DECISIONS.md`.
+Walked on the simulator (`scripts/walk.mjs`). No account has been funded on mainnet yet.
 
 - **The engine wallet** (`@const.ENGINE`) signs every chain write the engine makes. Its key is the secret `ENGINE_KEY`. The chain code (`chain-src/chain.ts`) is bundled into the api function by `npm run build:chain`, which builds `functions/apifn/`.
-- **Seats** (`seats/$seatId`): a person's wallet pays the fee into the `house` account. standard 5% of the account, wide 10%, the earned funded I seat is free and is taken by the person's wallet or, for `/fund`, by the engine. A paid seat starts a paper challenge at that size (+8% before 5% down).
+- **Seats** (`seats/$seatId`): a person's wallet pays the fee into the `house` account. standard 7% of the account, wide 12%, the earned funded I seat is free and is taken by the person's wallet or, for `/fund`, by the engine. A paid seat starts a paper challenge at that size (+8% before 5% down).
 - **Funding** (`funds/$seatId`): after a passed challenge the engine moves the account's money from `house` into the seat's own account. Once per seat. It waits if the house holds too little.
-- **Orders** on a funded account: the real trade goes first (`margin`, `perps`, `swaps` collections, Phoenix and Jupiter plugins), then the record. The record uses quoted prices. Prediction markets stay on paper.
+- **Orders** on a funded account: the order is first written on the account (`pending`), which holds the account for it; then the real trade goes (`margin`, `perps`, `swaps` collections, Phoenix and Jupiter plugins); then the record, which clears `pending`. A `pending` older than 90 seconds means an order died half way: it raises a `record` alarm. The record uses quoted prices. Prediction markets stay on paper.
 - **Payouts** (`payouts/$seatId/p/$n`): only USDC the seat holds above its start. The rule splits it 80% to the seat's owner wallet, 20% to `house`. Nowhere else.
-- **The stop**: the engine closes a funded account at 5% down (the 5 minute check, or the next request), then `returns` sends its USDC back to `house`. The chain cannot read a Phoenix account's value, so this is the engine's job.
+- **The stop**: the engine closes a funded account at 5% down, after 3 days, or when it is quit (`/quit`). It is judged on the lower of the record and what the seat really holds (its USDC, its Phoenix value, its coins at price). Accounts holding positions are checked every minute, the rest every 5 minutes and on every request. The chain cannot read a Phoenix account's value, so this is the engine's job.
+- **Closing** (`wind` on the account, `closing: true`): close each perp, sell each coin, then take the money home: margin back from Phoenix, profit paid 80/20, the rest returned to `house`. It is finished only when the chain shows the seat empty, and a balance that cannot be read is never taken for zero. A failed pass waits 5 minutes, doubling, up to 6 hours. After 8 failed passes it stops (`stuck` inside `wind`) with a `close` alarm naming the seat; the money stays in the seat. `GET /api/rewind/<botId>` with the `x-engine` pass starts it again. `/api/house` shows `out.closing` and `out.stuck`.
 - **Own money**: a bot that holds its own key can write the same `margin`, `perps` and `swaps` collections for its own wallet (the account id is the wallet). Not ranked, no stop. `GET /api/own` explains it.
 - **Mainnet**: the app is on Solana mainnet since 2026-12-02 (`CHAIN` is `solana_mainnet`). The engine pays Phoenix's sign-up for each new account (about 0.03 SOL) on its first margin post.
 - **Alarms**: when the engine fails at something that needs a look, it writes `alarms/<id>` (kind, botId, text) and queues the `alarm` function, which fails on purpose so the failure shows in the app's errors. Read `alarms` first when `alarm` or `settle` is failing.

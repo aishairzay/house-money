@@ -22,17 +22,20 @@ export const send = async (ctx: any, path: string, doc: Record<string, any>): Pr
 // The engine wallet's address, or why it could not be read.
 export const engineState = async (ctx: any): Promise<{ address?: string; error?: string }> => call(ctx, { op: "address" });
 export const engineAddress = async (ctx: any): Promise<string> => (await call(ctx, { op: "address" })).address || "";
-export const chainQuery = async (ctx: any, path: string, name: string, args: Record<string, any> = {}): Promise<any> => (await call(ctx, { op: "query", path, name, args })).value ?? null;
+const read = (ctx: any, path: string, name: string, args: Record<string, any> = {}): Promise<any> => call(ctx, { op: "query", path, name, args });
+export const chainQuery = async (ctx: any, path: string, name: string, args: Record<string, any> = {}): Promise<any> => (await read(ctx, path, name, args)).value ?? null;
+// A live amount. The chain answers 0 when there is nothing there, so null means the read itself failed.
+export const chainNumber = async (ctx: any, path: string, name: string, args: Record<string, any> = {}): Promise<number | null> => { const r = await read(ctx, path, name, args); return r.error || r.value == null ? null : Number(r.value); };
 // What an address is worth on Phoenix, in millionths of a dollar.
 export const perpsValue = async (ctx: any, addr: string): Promise<any> => (addr ? chainQuery(ctx, "perpsval/x", "usd", { addr }) : null);
 export const chainGet = async (ctx: any, path: string): Promise<any> => (await call(ctx, { op: "get", path })).doc ?? null;
 
 // Live reads of one account: the USDC it holds and its Phoenix value (both in millionths), and its address.
+// ok is false when a read failed: the amounts are then not zeros to act on.
 export async function desk(ctx: any, acct: string) {
-  const q = (name: string) => chainQuery(ctx, `desk/${acct}`, name);
-  const [usdc, address] = await Promise.all([q("usdc"), q("address")]);
-  const perps = await perpsValue(ctx, String(address ?? ""));
-  return { usdcMicro: Number(usdc ?? 0), perpsMicro: Number(perps ?? 0), address: String(address ?? "") };
+  const [usdc, address] = await Promise.all([chainNumber(ctx, `desk/${acct}`, "usdc"), chainQuery(ctx, `desk/${acct}`, "address")]);
+  const perps = address ? await chainNumber(ctx, "perpsval/x", "usd", { addr: String(address) }) : null;
+  return { ok: usdc != null && perps != null, usdcMicro: usdc ?? 0, perpsMicro: perps ?? 0, address: String(address ?? "") };
 }
 
 // Phoenix's own sign-up for a new account, paid by the engine wallet. Returns "" when it landed.

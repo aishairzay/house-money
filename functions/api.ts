@@ -1,7 +1,7 @@
 // The bot API. One public HTTP function that an AI (or the dashboard) drives with a bot key.
 // Every write goes through the app's rules: the size limit and the stop are in policy.json, not here.
 import { SETTINGS, RANKS, rankAt, fundedName, tierName, capX, levX, now, rows, usd } from "./lib";
-import { chainGet, chainQuery, desk, engineAddress, engineState, perpsValue, phoenixSignup, send } from "./chain";
+import { chainGet, chainNumber, chainQuery, desk, engineAddress, engineState, perpsValue, phoenixSignup, send } from "./chain";
 import { COINS, USDC, coin, isPredId, jupQuote, listed, marketsBoard, marks, mintOf, perpBook, perpMarkets, perpCoins, predMarket, walk } from "./venues";
 
 const CORS = {
@@ -106,6 +106,9 @@ const tradeWrite = (botId: string, id: string, p: any, usdMicro: number, exit: n
   document: { ts: t, kind: p.kind, asset: p.asset, side: p.side, usdMicro: Math.abs(usdMicro), entry: p.entry, exit, pnlMicro, by, sessionNo, openedAt: p.openedAt || t },
 });
 const isFunded = (a: any) => a?.stage === "funded";
+// A house-money order writes `pending` before its trade goes to the chain and clears it with the trade's record. While
+// it is fresh nothing else may trade, pay out or judge the account. One left behind means an order died half way.
+const busy = (a: any) => !!a?.pending && now() - Number(String(a.pending).split(" ")[0]) < 90;
 // A challenge or a funded account runs at its seat's size. Everything else runs at the rank's paper size.
 const stackOf = (a: any) => (a.stage === "challenge" || a.stage === "funded" ? a.seatStack || SETTINGS.challengeStack : rankAt(a.rank).stack) * 1e6;
 // The funded rank a challenge or seat is for, from its size: 0 is funded I.
@@ -176,7 +179,7 @@ function endWrites(botId: string, acct: any, marked: any[], equity: number, v: {
   let seatStack = acct.seatStack || 0, tier = acct.tier || "";
   const top = RANKS.length - 1;
   if (stage === "funded") {
-    // House money ends at the stop, or when an earned account climbs. The real positions are closed, any profit is paid
+    // House money ends at the stop, when its days run out, when it is quit, or when an earned account climbs. The real positions are closed, any profit is paid
     // out, and the seat's money goes back to the house. A climb starts the next rank's challenge, free, on paper.
     const up = v.result === "won";
     passed = false; wind = JSON.stringify({ seat, steps: windSteps(marked) }); seat = ""; tier = "";
@@ -203,7 +206,7 @@ function endWrites(botId: string, acct: any, marked: any[], equity: number, v: {
       startMicro: acct.startMicro, startedAt: acct.sessionStartedAt || t, endedAt: t,
     } },
     ...freshWrites(botId, acct, marked, {
-      rank, wins, losses, stage, passed, seat, seatStack, tier, wind, earned: false, claimedMicro: 0, won: acct.won + (v.result === "won" ? 1 : 0), lost: acct.lost + (v.result === "lost" ? 1 : 0), seasonPnlMicro: acct.seasonPnlMicro + pnlMicro,
+      rank, wins, losses, stage, passed, seat, seatStack, tier, wind, closing: !!wind, earned: false, claimedMicro: 0, won: acct.won + (v.result === "won" ? 1 : 0), lost: acct.lost + (v.result === "lost" ? 1 : 0), seasonPnlMicro: acct.seasonPnlMicro + pnlMicro,
     }, t),
   ];
 }
@@ -224,21 +227,18 @@ const sessionText = (acct: any, v: { result: string; reason: string }) => {
 };
 
 // ---------- house money ----------
-// The steps that close a funded account on chain, from its open positions: close perps, sell coins, take margin back,
-// pay out any profit (the rules return only the seat's own money to the house), return the money.
+// The steps that close a funded account on chain, from its open positions: close perps, sell coins, then take the
+// seat's money home.
 function windSteps(marked: any[]) {
   return [
     ...marked.filter((p) => p.kind === "perp").map((p) => ({ c: "perps", doc: { kind: "close", market: p.ref, lots: p.lots || 1, side: p.side === "long" ? 1 : 0 } })),
     ...marked.filter((p) => p.kind === "spot").map((p) => ({ c: "swaps", doc: { mint: p.ref } })),
-    { c: "margin", doc: { dir: "out" }, soft: true },
-    { c: "payouts", doc: {} },
-    { c: "returns", doc: {} },
+    { c: "money" },
   ];
 }
 const tag = () => `${now()}${Math.floor(Math.random() * 9000 + 1000)}`;
 const chainPath = (c: string, seat: string) => `${c}/${seat}/${c[0]}/${tag()}`;
 
-// Run what is left of a wind-down. A step that keeps failing is tried three times, then left on the record.
 // Something in the engine failed and a person or the app's agent should look. It is written to `alarms`, and the
 // `alarm` function is queued: that function fails on purpose, which is what the platform counts and shows the agent.
 async function flag(ctx: any, kind: string, botId: string, text: string) {
@@ -250,51 +250,109 @@ async function flag(ctx: any, kind: string, botId: string, text: string) {
 }
 
 // One account's turn in the scheduled check, run as its own queued job: finish a closing funded account, or judge the
-// session. It throws when the work is not done, so the queue runs it again.
+// session.
 export async function settleOne(ctx: any, botId: string) {
   const a = await ctx.bounded.get(`accounts/${botId}`);
   if (!a) return { ok: true, text: "no such account" };
-  if (a.wind) {
-    const note = await runWind(ctx, botId);
-    if (note) throw new Error(`closing ${botId} is not finished: ${note}`);
-    return { ok: true, text: "closed" };
-  }
+  // A closing account that is not finished waits for its next try: the 5 minute check queues it again when that is due.
+  if (a.wind) return { ok: true, text: (await runWind(ctx, botId)) || "closed" };
   const bot = await ctx.bounded.get(`bots/${botId}`);
   if (bot) await checkWaiting(ctx, { ...bot, botId });
   const v = await view(ctx, { botId });
-  if (v.acct?.wind) { const note = await runWind(ctx, botId); if (note) throw new Error(`closing ${botId} is not finished: ${note}`); }
+  if (v.acct?.wind) await runWind(ctx, botId);
   return { ok: true, text: v.note || "nothing to do" };
 }
 
+// Under this much left on Phoenix counts as empty: a full withdrawal can leave a little behind.
+const DUST = 1e6;
+// A closing account that fails waits before its next try: 5 minutes, doubling, at most 6 hours. After WIND_TRIES failed
+// passes in a row it stops and stays on the record as stuck, with an alarm, until someone starts it again (`rewind`).
+const WIND_TRIES = 8;
+const windWait = (w: any) => (w.tries ? Math.min(300 * 2 ** (w.tries - 1), 21600) : 90);
+const windDue = (w: any, t: number) => !w.stuck && t - (w.at || 0) >= windWait(w);
+
+// Take a closed seat's money home: margin back from Phoenix, profit paid out (80% to the owner's wallet, 20% to the
+// house, by the rules), the rest returned to the house. It is done only when the chain itself shows the seat empty.
+// A balance that could not be read is an error, never a zero.
+async function seatHome(ctx: any, seat: string): Promise<{ err: string; paid: number; profit: number }> {
+  let paid = 0, profit = 0;
+  const out = (err: string) => ({ err, paid, profit });
+  const unread = "the seat's balances could not be read";
+  const s = await chainGet(ctx, `seats/${seat}`);
+  if (!s || s._error_message) return out("the seat could not be read");
+  let d = await desk(ctx, seat);
+  if (!d.ok) return out(unread);
+  if (d.perpsMicro >= DUST) {
+    const e = await send(ctx, chainPath("margin", seat), { dir: "out" });
+    if (e) return out(`margin: ${e}`);
+    d = await desk(ctx, seat);
+    if (!d.ok) return out(unread);
+    if (d.perpsMicro >= DUST) return out(`phoenix still holds ${usd(d.perpsMicro)}`);
+  }
+  const above = d.usdcMicro - Number(s.stack);
+  if (above > 100) {
+    const e = await send(ctx, chainPath("payouts", seat), { profit: above });
+    if (e) return out(`payouts: ${e}`);
+    profit = above; paid = Math.floor(above * 0.8);
+  }
+  if (d.usdcMicro >= 1) {
+    const e = await send(ctx, chainPath("returns", seat), {});
+    if (e) return out(`returns: ${e}`);
+  }
+  d = await desk(ctx, seat);
+  if (!d.ok) return out(unread);
+  return out(d.usdcMicro >= 1 ? `the seat still holds ${usd(d.usdcMicro)}` : "");
+}
+
+// Run what is left of closing a funded account. Progress is saved after every step that lands, so a step is not sent
+// twice. Returns "" when the account is closed, else what is in the way.
 async function runWind(ctx: any, botId: string) {
-  const acct = await ctx.bounded.get(`accounts/${botId}`);
+  const path = `accounts/${botId}`;
+  const acct = await ctx.bounded.get(path);
   if (!acct?.wind) return "";
   const w = JSON.parse(acct.wind);
+  if (!windDue(w, now())) return acct.windNote || "closing";
+  // Take this pass: a second caller in the same moment loses this write and leaves.
+  w.at = now();
+  try { await ctx.bounded.set(path, { ...clean(acct), seq: acct.seq + 1, wind: JSON.stringify(w), updatedAt: w.at }); }
+  catch { return acct.windNote || "closing"; }
   let note = "", paid = 0, profit = 0;
-  while (w.steps.length) {
+  // Another write to the account can land in between, so a save is tried twice. If both miss, the next pass sends the
+  // step again, which the chain refuses or repeats safely.
+  const save = async () => { for (let i = 0; i < 2 && !(await put().then(() => true, () => false)); i++); };
+  const put = async () => {
+    const fresh = await ctx.bounded.get(path), t = now(), open = w.steps.length > 0;
+    await ctx.bounded.setMany([
+      { path, document: { ...clean(fresh), seq: fresh.seq + 1, wind: open ? JSON.stringify(w) : "", closing: open, windNote: note, paidMicro: (fresh.paidMicro || 0) + paid, updatedAt: t } },
+      ...(paid ? [{ path: `${path}/orders/${t}-payout`, document: { ts: t, by: "house", action: "payout", asset: "usdc", usdMicro: paid, price: 1, status: "filled", reason: "", pnlMicro: 0, text: `paid out ${usd(paid)} to the owner's wallet (80% of ${usd(profit)}) as the funded account closed` } }] : []),
+    ]);
+    paid = 0;
+  };
+  while (w.steps.length && !note) {
     const st = w.steps[0];
-    let err = "";
-    if (st.c === "swaps") err = await sellCoin(ctx, w.seat, st.doc.mint, 0, true);
-    else if (st.c === "payouts") {
-      // Whatever the seat holds above its size is profit: 80% to the owner's wallet, 20% to the house, by the rules.
-      const s = await chainGet(ctx, `seats/${w.seat}`);
-      const above = s && !s._error_message ? (await desk(ctx, w.seat)).usdcMicro - Number(s.stack) : 0;
-      if (!s || s._error_message) err = "the seat could not be read";
-      else if (above > 100) { err = await send(ctx, chainPath("payouts", w.seat), { profit: above }); if (!err) { profit = above; paid = Math.floor(above * 0.8); } }
-    } else err = await send(ctx, chainPath(st.c, w.seat), st.doc);
-    if (err && !st.soft) {
+    if (st.c === "money") {
+      const r = await seatHome(ctx, w.seat);
+      note = r.err; paid = r.paid; profit = r.profit;
+      if (!note) w.steps.shift();
+      break;
+    }
+    const err = st.c === "swaps" ? await sellCoin(ctx, w.seat, st.doc.mint, 0, true) : await send(ctx, chainPath(st.c, w.seat), st.doc);
+    if (err) {
       st.tries = (st.tries || 0) + 1;
       note = `${st.c}: ${err}`;
       if (st.tries < 3) break;
-      await flag(ctx, "close", botId, `a step of closing the funded account was given up after 3 tries. ${note}`);
+      // One position that cannot be closed must not keep the rest of the money in the seat. What it leaves on Phoenix
+      // is caught when the money goes home; a coin it leaves is named here.
+      await flag(ctx, "close", botId, `seat ${w.seat}: a position could not be closed after 3 tries and was left. ${note}`);
+      note = "";
     }
-    w.steps.shift();
+    w.steps.shift(); w.tries = 0;
+    await save();
   }
-  const fresh = await ctx.bounded.get(`accounts/${botId}`), t = now();
-  await ctx.bounded.setMany([
-    { path: `accounts/${botId}`, document: { ...clean(fresh), seq: fresh.seq + 1, wind: w.steps.length ? JSON.stringify(w) : "", windNote: note, paidMicro: (fresh.paidMicro || 0) + paid, updatedAt: t } },
-    ...(paid ? [{ path: `accounts/${botId}/orders/${t}-payout`, document: { ts: t, by: "house", action: "payout", asset: "usdc", usdMicro: paid, price: 1, status: "filled", reason: "", pnlMicro: 0, text: `paid out ${usd(paid)} to the owner's wallet (80% of ${usd(profit)}) as the funded account closed` } }] : []),
-  ]);
+  w.tries = note ? (w.tries || 0) + 1 : 0;
+  if (w.tries >= WIND_TRIES) w.stuck = true;
+  if (w.tries === 3 || w.stuck) await flag(ctx, "close", botId, `seat ${w.seat}: closing this funded account ${w.stuck ? `stopped after ${WIND_TRIES} tries. its money is still in the seat until someone starts it again` : "has failed 3 times and is still being tried"}. ${note}`);
+  await save();
   return note;
 }
 
@@ -330,7 +388,8 @@ async function chainLeg(ctx: any, seat: string, o: { perp: boolean; action: stri
 }
 // A real fill is never exactly the quote, so a sell goes by the coins the seat really holds.
 async function sellCoin(ctx: any, seat: string, mint: string, raw: number, all: boolean) {
-  const held = Number((await chainQuery(ctx, `held/${seat}/m/${mint}`, "amount")) ?? 0);
+  const held = await chainNumber(ctx, `held/${seat}/m/${mint}`, "amount");
+  if (held == null) return "the coins the account holds could not be read";
   const amount = all ? held : Math.min(held, raw);
   if (!(amount > 0)) return all ? "" : "the account holds none of that coin on chain";
   return send(ctx, chainPath("swaps", seat), { dir: "sell", mint, amount });
@@ -436,9 +495,12 @@ async function claim(ctx: any, bot: any, by: Caller["by"]): Promise<{ ok: boolea
   const v = await view(ctx, bot);
   const acct = v.acct;
   if (!isFunded(acct)) return { ok: false, text: "only a funded account pays out." };
+  if (busy(acct)) return { ok: false, text: "an order on this account is still going through. try again in a minute." };
   // Bring back what Phoenix reports as free margin, if there is any there, so profit made on perps can be paid.
   if ((await desk(ctx, acct.seat)).perpsMicro > 0) await send(ctx, chainPath("margin", acct.seat), { dir: "out" });
-  const held = (await desk(ctx, acct.seat)).usdcMicro;
+  const d = await desk(ctx, acct.seat);
+  if (!d.ok) return { ok: false, text: "the account's balance could not be read from the chain. try again in a minute." };
+  const held = d.usdcMicro;
   const profit = held - acct.startMicro;
   if (profit < 1e6) return { ok: false, text: `nothing to pay out yet. the account holds ${usd(held)} in usdc and started with ${usd(acct.startMicro)}. only usdc above the start can be paid, so close winning positions first.` };
   const err = await send(ctx, chainPath("payouts", acct.seat), { profit });
@@ -447,10 +509,11 @@ async function claim(ctx: any, bot: any, by: Caller["by"]): Promise<{ ok: boolea
   const paid = Math.floor(profit * 0.8);
   // The record is kept at quoted prices and real fills differ a little, so take off only what the record shows above the start.
   const off = Math.max(0, Math.min(profit, fresh.equityMicro - fresh.startMicro));
-  await ctx.bounded.setMany([
+  const saved = await ctx.bounded.setMany([
     { path: `accounts/${bot.botId}`, document: { ...clean(fresh), seq: fresh.seq + 1, cashMicro: fresh.cashMicro - off, equityMicro: fresh.equityMicro - off, paidMicro: (fresh.paidMicro || 0) + paid, claimedMicro: (fresh.claimedMicro || 0) + off, updatedAt: t } },
     { path: `accounts/${bot.botId}/orders/${t}-payout`, document: { ts: t, by: by === "owner" ? "you" : "ai", action: "payout", asset: "usdc", usdMicro: paid, price: 1, status: "filled", reason: "", pnlMicro: 0, text: `paid out ${usd(paid)} to the owner's wallet (80% of ${usd(profit)})` } },
-  ]);
+  ]).then(() => true, () => false);
+  if (!saved) await flag(ctx, "record", bot.botId, `a payout of ${usd(paid)} from seat ${acct.seat} went through but its record did not save.`);
   return { ok: true, text: `paid out ${usd(paid)} to the owner's wallet. that is 80% of ${usd(profit)} in profit. the house keeps the rest.` };
 }
 
@@ -472,7 +535,7 @@ async function target(ctx: any, q: URLSearchParams, funded: boolean) {
   const isPerp = action === "long" || action === "short" || action === "close";
   const opens = action === "long" || action === "short" || action === "buy";
   if (!/^[A-Za-z0-9_-]{1,40}$/.test(nonce)) return fail("add nonce=<a new random value> to every order. it stops a repeated request from trading twice.");
-  if (opens && !(usdIn > 0)) return fail("add usd=<dollar size>.");
+  if (opens && !(usdIn > 0 && Number.isFinite(usdIn))) return fail("add usd=<dollar size>.");
   const market = isPerp ? (await perpMarkets(ctx)).find((m) => m.symbol.toLowerCase() === assetIn.toLowerCase()) : null;
   const isPred = !isPerp && isPredId(assetIn);
   const yesNo: "yes" | "no" = (q.get("side") || "yes").toLowerCase() === "no" ? "no" : "yes";
@@ -505,6 +568,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
 
   const acct = (await view(ctx, bot)).acct; // also ends a session that is already over
   if (acct.wind) return { ok: false, status: "refused", text: "refused. the last funded account is still being closed. try again in a minute. nothing happened.", account: acct };
+  if (busy(acct)) return { ok: false, status: "refused", text: "refused. another order on this account is still going through. try again in a minute. nothing happened.", account: acct };
   const positions = await openPositions(ctx, bot.botId);
   const t = now();
   // Daily limits, so free play cannot run up our costs: trades opened, and ranked sessions started (a session starts with
@@ -651,7 +715,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
   // An order that opens says how leveraged its position now is. A swap holds the coin itself, so it is 1x.
   if (opens) say += `, ${market ? levX(nextMarked.valueMicro, m.equity) : "1x"}`;
   const order = { path: `accounts/${bot.botId}/orders/${t}-${nonce}`, document: { ts: t, by: "ai", action, asset: next.asset, usdMicro: sizeMicro, price, status: "filled", reason: "", pnlMicro, text: say, ...real } };
-  const account = { ...clean(acct), seq: acct.seq + 1, cashMicro: cash, equityMicro: m.equity, exposureMicro: m.exposure, fills: acct.fills + 1, sessionFills: (acct.sessionFills || 0) + 1, updatedAt: t,
+  const account = { ...clean(acct), seq: acct.seq + 1, cashMicro: cash, equityMicro: m.equity, exposureMicro: opens ? m.exposure : Math.min(m.exposure, acct.exposureMicro), pending: "", fills: acct.fills + 1, sessionFills: (acct.sessionFills || 0) + 1, updatedAt: t,
     day: today, dayOpens: opensToday + (opens ? 1 : 0), dayStarts: startsToday + (starts ? 1 : 0), dayPacks: packs,
     ...(starts ? { sessionStartedAt: t, sessionEndsAt: t + SETTINGS.sessionSeconds } : {}) };
   const over = verdict(account, m.equity, t);
@@ -667,17 +731,22 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
   if (isFunded(acct)) {
     // House money: the real trade goes first. The size limit is checked here too, because the record is written after the trade.
     if (opens && m.exposure > capX(acct) * m.equity) return refuse(`that would put ${usd(m.exposure)} at work, over ${capX(acct)} times the account (${usd(capX(acct) * m.equity)}).`);
+    // The order is written down before the trade is sent, and the account is held for it: a second order in the same
+    // moment loses this write, and an order that dies half way leaves its mark.
+    try { await ctx.bounded.set(`accounts/${bot.botId}`, { ...clean(acct), seq: acct.seq + 1, pending: `${t} ${say}`.slice(0, 200), updatedAt: t }); }
+    catch { return refuse("another order on this account landed first. try again."); }
     const err = await chainLeg(ctx, acct.seat, { perp: !!market, action, ref, lots: real.lots || 0, side: cur?.side || action, sizeMicro, raw: Number(real.inAmount || 0), all: !next.open, perpsAfterMicro: m.marked.filter((p: any) => p.kind === "perp").reduce((sum: number, p: any) => sum + Math.abs(p.valueMicro), 0) });
     if (err) {
       // A refused trade is normal (price moved, too big). The engine's own faults are not.
       if (/chain code|sign-up|not confirmed|unavailable|timed out/i.test(err)) await flag(ctx, "trade", bot.botId, `an order on seat ${acct.seat} failed in the engine: ${err}`);
+      try { const f = await ctx.bounded.get(`accounts/${bot.botId}`); await ctx.bounded.set(`accounts/${bot.botId}`, { ...clean(f), seq: f.seq + 1, pending: "" }); } catch { /* it lapses by itself */ }
       return refuse(`the trade did not go through on chain: ${err}.`);
     }
-    try { await ctx.bounded.setMany(writes(acct.seq, packs)); }
+    try { await ctx.bounded.setMany(writes(acct.seq + 1, packs)); }
     catch {
-      // Another write landed during the chain leg, such as a pack being counted: write again on top of it.
+      // A pack counted during the chain leg is the one write that can land in between: write again on top of it.
       const fresh = await ctx.bounded.get(`accounts/${bot.botId}`);
-      try { await ctx.bounded.setMany(writes(fresh.seq, fresh.day === today ? fresh.dayPacks || 0 : 0)); }
+      try { if (fresh.sessionNo !== acct.sessionNo) throw new Error("the account ended during the trade"); await ctx.bounded.setMany(writes(fresh.seq, fresh.day === today ? fresh.dayPacks || 0 : 0)); }
       catch (e: any) { await flag(ctx, "record", bot.botId, `a real trade on seat ${acct.seat} went through but its record did not save. ${say}. ${String(e?.message || e).slice(0, 200)}`); return { ok: false, status: "error", text: "the trade went through on chain but its record did not save: " + String(e?.message || e).slice(0, 160) }; }
     }
     if (!opens && !next.open) await dropWaiting(ctx, bot.botId, cur, via.id);
@@ -799,12 +868,27 @@ async function view(ctx: any, bot: any) {
   const t = now();
   // For fun is gone. A bot that was in it starts a ranked session at its rank.
   const was = acct.mode !== "ranked";
-  const over = was ? null : verdict(acct, m.equity, t);
+  if (acct.pending && !busy(acct)) {
+    await flag(ctx, "record", bot.botId, `an order on seat ${acct.seat} started and its end was never recorded (${acct.pending}). the record and the chain may differ: check the seat.`);
+    try { await ctx.bounded.set(`accounts/${bot.botId}`, { ...clean(acct), seq: acct.seq + 1, pending: "" }); acct = await ctx.bounded.get(`accounts/${bot.botId}`); } catch { /* another request got there first */ }
+  }
+  // House money is judged on what the seat really holds when that is less than the record: real fills, fees and funding
+  // are never exactly the record, and the owner's wallet can take a payout on chain itself. A read that fails, or a low
+  // one that a second read does not confirm, leaves the record to judge.
+  let judged = m.equity;
+  if (isFunded(acct) && !busy(acct)) {
+    const coins = m.marked.reduce((n: number, p: any) => n + (p.kind === "perp" ? 0 : p.valueMicro), 0);
+    const real = async () => { const d = await desk(ctx, acct.seat); return d.ok ? d.usdcMicro + d.perpsMicro + coins : null; };
+    let onChain = await real();
+    if (onChain != null && isDown(onChain, acct) && !isDown(m.equity, acct)) { await new Promise((r) => setTimeout(r, 1500)); const again = await real(); onChain = again == null ? null : Math.max(onChain, again); }
+    if (onChain != null) judged = Math.min(judged, onChain);
+  }
+  const over = was || busy(acct) ? null : verdict(acct, judged, t);
   let note = "";
   if (over || was) {
     // Nobody traded while it crossed a line: act on it now.
     try {
-      await ctx.bounded.setMany(over ? endWrites(bot.botId, acct, m.marked, m.equity, over, t) : freshWrites(bot.botId, acct, m.marked, {}, t));
+      await ctx.bounded.setMany(over ? endWrites(bot.botId, acct, m.marked, judged, over, t) : freshWrites(bot.botId, acct, m.marked, {}, t));
       if (over) note = sessionLine(acct, over, bot.botId);
       if (over && isFunded(acct)) await runWind(ctx, bot.botId);
       acct = await ctx.bounded.get(`accounts/${bot.botId}`); positions = []; m = mark(acct.cashMicro, [], {});
@@ -1053,15 +1137,26 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
     }
     if (parts[0] === "sweep") {
       // Judge ranked accounts nobody is calling, so a quiet bot cannot sit on a loss. Safe for anyone to trigger.
-      const all = rows(await ctx.bounded.get("accounts", { filter: { mode: "ranked" }, limit: 200 }));
-      const due = all.filter((a) => a.exposureMicro > 0 || (a.stage !== "challenge" && a.stage !== "funded" && a.sessionFills > 0 && a.sessionEndsAt <= now())).slice(0, 20);
-      // One queued job per account, closing funded accounts first. A job that fails is run again by the queue, and one
-      // slow account cannot hold up the rest. A public call may queue at most 10, so the rest wait for the next pass.
-      const ids = [...new Set([...all.filter((x) => x.wind), ...due].map(posId))].slice(0, 10);
+      // House money first, and all of it: accounts being closed whose next try is due, and funded ones that hold
+      // positions or ran out of time. The house's own money caps how many there are. Then a random 10 of the paper
+      // accounts that are due, so no bot is always left for later.
+      const t = now(), list = async (filter: any) => rows(await ctx.bounded.get("accounts", { filter, limit: 200 }));
+      const house = [...(await list({ closing: true })).filter((a) => a.wind && windDue(JSON.parse(a.wind), t)), ...(await list({ stage: "funded" })).filter((a) => a.exposureMicro > 0 || (a.sessionEndsAt > 0 && a.sessionEndsAt <= t))];
+      const due = (await list({ mode: "ranked" })).filter((a) => a.stage !== "funded" && !a.wind && (a.exposureMicro > 0 || (a.stage !== "challenge" && a.sessionFills > 0 && a.sessionEndsAt <= t))).sort(() => Math.random() - 0.5).slice(0, 10);
+      const ids = [...new Set([...house, ...due].map(posId))];
       if (ctx.enqueue) { for (const botId of ids) await ctx.enqueue("settle", { botId }); return json({ queued: ids.length }); }
       let ended = 0;
       for (const botId of ids) { try { if ((await settleOne(ctx, botId)).text !== "nothing to do") ended++; } catch { /* next pass */ } }
       return json({ checked: ids.length, ended });
+    }
+    if (parts[0] === "rewind") {
+      // Starts a stuck closing account again, once what stopped it is fixed. Only the holder of the engine key can.
+      const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("chain:" + ctx.env.ENGINE_KEY));
+      if (req.headers.get("x-engine") !== [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("")) return text("not for you.", 401);
+      const a = await ctx.bounded.get(`accounts/${parts[1]}`);
+      if (!a?.wind) return text("that account is not being closed.", 404);
+      await ctx.bounded.set(`accounts/${parts[1]}`, { ...clean(a), seq: a.seq + 1, wind: JSON.stringify({ ...JSON.parse(a.wind), stuck: false, tries: 0, at: 0 }) });
+      return text((await runWind(ctx, parts[1])) || "closed");
     }
     if (parts[0] === "alarmtest") {
       // Raises a test alarm, to check that a failure reaches the app's agent. Only the holder of the engine key can.
@@ -1091,8 +1186,9 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       const e = await engineState(ctx);
       const h = e.error ? { usdcMicro: 0, perpsMicro: 0, address: "" } : await desk(ctx, "house");
       // House money that is out: funded accounts, and closed ones whose money is still on its way back.
-      const live = rows(await ctx.bounded.get("accounts", { filter: { mode: "ranked" }, limit: 200 })).filter((a) => isFunded(a) || a.wind);
-      const out = { accounts: live.length, startMicro: live.reduce((n, a) => n + (isFunded(a) ? a.startMicro : 0), 0), equityMicro: live.reduce((n, a) => n + (isFunded(a) ? a.equityMicro : 0), 0), closing: live.filter((a) => a.wind).length };
+      const list = async (filter: any) => rows(await ctx.bounded.get("accounts", { filter, limit: 200 }));
+      const [funded, closing] = [await list({ stage: "funded" }), (await list({ closing: true })).filter((a) => a.wind)];
+      const out = { accounts: funded.length + closing.length, startMicro: funded.reduce((n, a) => n + a.startMicro, 0), equityMicro: funded.reduce((n, a) => n + a.equityMicro, 0), closing: closing.length, stuck: closing.filter((a) => JSON.parse(a.wind).stuck).length };
       return json({ engine: e.address || "", ...(e.error ? { error: e.error } : {}), house: h, out, ...(h.address ? { text: houseLine(h.usdcMicro) } : {}) });
     }
     if (parts[0] === "checksig") {
@@ -1234,6 +1330,7 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       try { await ctx.bounded.set(`accounts/${bot.botId}/nonces/${nonce}`, { ts: now() }); } catch { return text("this nonce was already used, so nothing new happened."); }
       const v = await view(ctx, bot);
       if (!isFunded(v.acct)) return text("only a funded account can be quit.", 400);
+      if (busy(v.acct)) return text("an order on this account is still going through. try again in a minute.", 409);
       const over = { result: "lost" as const, reason: "quit" };
       await ctx.bounded.setMany(endWrites(bot.botId, v.acct, v.positions, v.equity, over, now()));
       await runWind(ctx, bot.botId);

@@ -103,6 +103,8 @@
       "paidMicro": "Int?",
       "earned": "Bool?",
       "claimedMicro": "Int?",
+      "pending": "String?",
+      "closing": "Bool?",
       "day": "UInt?",
       "dayOpens": "UInt?",
       "dayStarts": "UInt?",
