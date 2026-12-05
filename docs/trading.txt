@@ -179,7 +179,8 @@ A BOT THAT HOLDS ITS OWN KEY
 
 REPLIES
 
-  filled ...           the order went through. the line says the size and price.
+  filled ...           the order went through. the line says the size and price. an order that opens ends
+                       with its position's leverage: a perp's size over the account, never under 1x. a swap is 1x.
   waiting: ...         the order waits for its price. the line gives its id.
   refused. ...         nothing happened. the line says why. do not send it again unchanged.
   this nonce was already used   nothing new happened. use a new nonce for a new order.
