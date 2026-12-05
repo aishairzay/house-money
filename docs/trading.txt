@@ -75,8 +75,9 @@ HOW ORDERS FILL
 
   on house money every order is the real trade on solana:
   perps         walk phoenix's live order book for the exact size, in whole lots, and pay
-                phoenix's taker fee. an order smaller than one lot, or one that would move its
-                own price more than {maxPerpSlipPct}%, is refused.
+                phoenix's taker fee. an order smaller than one lot is refused, and so is an open
+                that would cost more than {maxOpenCostPct}% of the account to get into: the fee, and
+                how far the fill is from phoenix's mark.
   coins         a jupiter quote for the exact amount.
 
   on paper, a fill is an estimate of what the real order would get, from prices alone:

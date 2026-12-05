@@ -551,7 +551,11 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
     if (!(qty > 0)) return refuse(`that is under the smallest ${name} order on phoenix (${Number(market.lot.toPrecision(6))} ${name}).`);
     const filled = levels ? walk(levels, qty) : top * (1 + ((side === "buy" ? 1 : -1) * perpSlipPct(qty * top)) / 100);
     if (!filled) return refuse(`phoenix's ${name} book cannot fill that size right now.`);
-    if (levels && action !== "close" && Math.abs(filled / top - 1) * 100 > SETTINGS.maxPerpSlipPct) return refuse(`that is too big for phoenix's ${name} book right now: it would move its own price more than ${SETTINGS.maxPerpSlipPct}%.`);
+    // The account closes at stopPct down, so at high leverage a fee, a wide spread or a thin book could take most of that on
+    // the way in. It is counted from Phoenix's mark, the price the position is valued at once it is open.
+    const mark = levels && action !== "close" ? (await marks(ctx, [priceKey]))[priceKey] || top : 0;
+    const cost = qty * (Math.max(0, (filled - mark) * (side === "buy" ? 1 : -1)) + filled * market.takerFee) * 1e6;
+    if (levels && action !== "close" && cost * 100 > acct.equityMicro * SETTINGS.maxOpenCostPct) return refuse(`getting into that on phoenix's ${name} book would cost ${usd(cost)} right now (the fee, and how far the fill is from phoenix's mark), over ${SETTINGS.maxOpenCostPct}% of the account. try a smaller size.`);
     price = filled;
     sizeMicro = Math.round(qty * price * 1e6);
     const fee = Math.round(sizeMicro * market.takerFee);
@@ -926,7 +930,7 @@ function instructions(base: string, v: any) {
     `  - each day (utc) a bot opens at most ${SETTINGS.opensPerDay} trades and starts at most ${SETTINGS.sessionsPerDay} ranked sessions. closing is not limited.`,
     `    past that, your person can pay $${SETTINGS.packUsd} on the bot's page for as many again, that day only. it keeps spam out.`,
     `  - at ${SETTINGS.stopPct}% down everything is closed. on paper that loses the session. on house money it closes the account for good.`,
-    `  - perps: on paper, the phoenix markets coingecko prices (crypto). house money trades every phoenix market. an order that would move its own fill more than ${SETTINGS.maxPerpSlipPct}% is too big for the book.`,
+    `  - perps: on paper, the phoenix markets coingecko prices (crypto). house money trades every phoenix market. getting into a perp may cost at most ${SETTINGS.maxOpenCostPct}% of the account: the fee, and how far the fill is from phoenix's mark.`,
     `  - coins: only coins on the list can be bought: ${PUBLIC}/coins. steady is coingecko's top ${SETTINGS.standardTop}`,
     `    that live on solana. hardcore adds its top ${SETTINGS.hardcoreMemes} solana memes. ranked bots buy steady coins only, unless`,
     `    they hold a hardcore seat. there, one hardcore coin is at most ${SETTINGS.wideCoinPct}% of the account. a coin also needs`,

@@ -50,7 +50,7 @@ A bot is one or the other, set on `bots/<id>` by its owner:
 
 Ranked bots on the standard tier can buy only the standard coins: CoinGecko's top 100 by market cap across all chains (`standardTop` in `SETTINGS`). Selling is always allowed. For fun mode can buy any coin.
 `accounts/<id>.tier == "wide"` lifts the limit in ranked. A wide seat sets it.
-A perp order that would move its own fill more than 1% is refused as too big for the book.
+On house money, opening a perp may cost at most 1% of the account (`maxOpenCostPct`): Phoenix's fee plus how far the fill is from Phoenix's mark.
 
 ## What is public
 
