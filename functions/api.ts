@@ -475,7 +475,7 @@ const perpSlipPct = (usd: number) => SETTINGS.paperPerpSlipPct + (SETTINGS.paper
 const at = (p: number) => Number(p.toPrecision(6));
 const swapCostPct = (usd: number, poolUsd: number) => SETTINGS.paperSwapCostPct + (SETTINGS.paperPoolMovePct * 100 * usd) / Math.max(poolUsd, 1);
 
-async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, level: Level = ""): Promise<Out> {
+async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, via: Via = { level: "", id: "" }): Promise<Out> {
   const tg = await target(ctx, q, isFunded(await ctx.bounded.get(`accounts/${bot.botId}`)));
   if ("error" in tg) return { ok: false, status: "error", text: tg.error };
   const { action, assetIn, nonce, usdIn, isPerp, opens, market, isPred, yesNo, ref } = tg;
@@ -613,7 +613,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, l
   }
   if (cash < 0) return refuse(`not enough cash. you have ${usd(acct.cashMicro)}.`);
   if (opens) next.openedAt = cur?.openedAt || t;
-  const exit = opens ? "" : exitOf(level, cur?.side);
+  const exit = opens ? "" : exitOf(via.level, cur?.side);
   if (exit) say = `${exit}: ${say}`;
 
   const after = [...positions.filter((p) => posId(p) !== pid).map((p) => ({ ...clean(p), _id: posId(p) })), ...(next.open ? [{ ...next, _id: pid }] : [])];
@@ -655,7 +655,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, l
       try { await ctx.bounded.setMany(writes(fresh.seq, fresh.day === today ? fresh.dayPacks || 0 : 0)); }
       catch (e: any) { await flag(ctx, "record", bot.botId, `a real trade on seat ${acct.seat} went through but its record did not save. ${say}. ${String(e?.message || e).slice(0, 200)}`); return { ok: false, status: "error", text: "the trade went through on chain but its record did not save: " + String(e?.message || e).slice(0, 160) }; }
     }
-    if (!opens && !next.open) await dropWaiting(ctx, bot.botId, keyOf(cur));
+    if (!opens && !next.open) await dropWaiting(ctx, bot.botId, cur, via.id);
     if (over) await runWind(ctx, bot.botId);
     return { ok: true, status: "filled", text: `filled on chain. ${say}. account ${usd(m.equity)}.${over ? " " + sessionLine(acct, over, bot.botId) : ""}${acct.fills ? "" : firstFill(bot.botId)}`, account };
   }
@@ -666,12 +666,12 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, l
   } catch (e: any) {
     // The app's rules said no. Work out which one, so the bot gets a reason it can act on.
     const fresh = await ctx.bounded.get(`accounts/${bot.botId}`);
-    if (fresh && fresh.seq !== acct.seq && attempt < 2) return placeOrder(ctx, bot, q, attempt + 1, level); // another order landed first
+    if (fresh && fresh.seq !== acct.seq && attempt < 2) return placeOrder(ctx, bot, q, attempt + 1, via); // another order landed first
     if (acct.stopped && m.exposure > acct.exposureMicro) return refuse(`the account is stopped at ${SETTINGS.stopPct}% down, so only closing trades are allowed.`);
     if (m.exposure > capX(acct) * m.equity) return refuse(`that would put ${usd(m.exposure)} at work, over ${capX(acct)} times the account (${usd(capX(acct) * m.equity)}).`);
     return { ok: false, status: "error", text: "the write was rejected: " + String(e?.message || e).slice(0, 200) };
   }
-  if (!opens && !next.open) await dropWaiting(ctx, bot.botId, keyOf(cur));
+  if (!opens && !next.open) await dropWaiting(ctx, bot.botId, cur, via.id);
   const tail = pnlMicro ? ` profit ${usd(pnlMicro)}.` : "";
   return { ok: true, status: "filled", text: `filled. ${say}.${tail} account ${usd(m.equity)}.${over ? " " + sessionLine(acct, over, bot.botId) : ""}${down ? ` the account is now ${SETTINGS.stopPct}% down. everything was closed and it is stopped.` : ""}${acct.fills ? "" : firstFill(bot.botId)}`, account };
 }
@@ -684,15 +684,17 @@ const firstFill = (botId: string) => ` your person can watch this bot at ${SITE}
 // session, so a session end, a stop or a mode change cancels them all when the stamp no longer matches.
 const waitingOf = async (ctx: any, botId: string) => rows(await ctx.bounded.get("waiting", { filter: { botId }, limit: 20 }));
 type Level = "above" | "below" | "";
+// The waiting order an order came from, if any: its level names a close a stop-loss or a take-profit.
+type Via = { level: Level; id: string };
 const levelOf = (w: { below: number }): Level => (w.below > 0 ? "below" : "above");
 // A waiting close is a stop-loss when it waits for the price to go against its position, a take-profit when it waits
 // for the price to go its way. A short gains as the price falls; everything else gains as it rises.
 const exitOf = (level: Level, side = "") => (!level ? "" : (level === "below") === (side !== "short") ? "stop-loss" : "take-profit");
 // The owner's recent orders show each stop-loss, take-profit and limit entry as it is set, moved or cancelled.
-async function waitingRow(ctx: any, botId: string, w: any, status: "set" | "moved" | "cancelled", nonce: string) {
+async function waitingRow(ctx: any, botId: string, w: any, status: "set" | "moved" | "cancelled", nonce: string, side?: string) {
   const o = new URLSearchParams(w.q), t = now();
-  const side = w.closes ? (await openPositions(ctx, botId)).find((p) => keyOf(p) === w.key)?.side : "";
-  const exit = w.closes ? exitOf(levelOf(w), side) : "";
+  const held = w.closes ? side ?? (await openPositions(ctx, botId)).find((p) => keyOf(p) === w.key)?.side : "";
+  const exit = held ? exitOf(levelOf(w), held) : "";
   const text = w.text.replace(/ when .+ is at or (below|above) (\S+)$/, " at $2 or $1");
   await ctx.bounded.set(`accounts/${botId}/orders/${t}-${nonce}`, { ts: t, by: "ai", action: o.get("action") || "", asset: o.get("asset") || "", usdMicro: Math.round(Number(o.get("usd") || 0) * 1e6), price: w.below || w.above, status, reason: "", pnlMicro: 0, text: exit ? `${exit}: ${text}` : text });
 }
@@ -709,7 +711,7 @@ async function waitOrder(ctx: any, bot: any, q: URLSearchParams, base: string): 
   const order = new URLSearchParams(q);
   for (const k of ["above", "below", "nonce", "format"]) order.delete(k);
   // Already past the level: it is sent at once.
-  if (below > 0 ? now_ <= below : now_ >= above) return placeOrder(ctx, bot, new URLSearchParams(`${order}&nonce=${tg.nonce}`), 0, levelOf({ below }));
+  if (below > 0 ? now_ <= below : now_ >= above) return placeOrder(ctx, bot, new URLSearchParams(`${order}&nonce=${tg.nonce}`), 0, { level: levelOf({ below }), id: "" });
   try { await ctx.bounded.set(`accounts/${bot.botId}/nonces/${tg.nonce}`, { ts: now() }); }
   catch { return { ok: true, status: "duplicate", text: "this nonce was already used, so nothing new happened." }; }
   const acct = (await view(ctx, bot)).acct;
@@ -733,8 +735,9 @@ async function checkWaiting(ctx: any, bot: any) {
   const gone = (a: any, w: any) => !a || w.sessionNo !== a.sessionNo || a.stopped || a.wind;
   const acct = await ctx.bounded.get(`accounts/${bot.botId}`);
   const live: any[] = [];
+  const cancel = async (w: any) => { await ctx.bounded.delete(`waiting/${posId(w)}`); await waitingRow(ctx, bot.botId, w, "cancelled", posId(w) + "g"); };
   for (const w of list) {
-    if (gone(acct, w)) await ctx.bounded.delete(`waiting/${posId(w)}`);
+    if (gone(acct, w)) await cancel(w);
     else live.push(w);
   }
   if (!live.length) return;
@@ -744,9 +747,9 @@ async function checkWaiting(ctx: any, bot: any) {
     if (!(p > 0) || !(w.below > 0 ? p <= w.below : p >= w.above)) continue;
     // An order sent just before may have closed this position or ended the session.
     if (!(await ctx.bounded.get(`waiting/${id}`))) continue;
-    if (gone(await ctx.bounded.get(`accounts/${bot.botId}`), w)) { await ctx.bounded.delete(`waiting/${id}`); continue; }
+    if (gone(await ctx.bounded.get(`accounts/${bot.botId}`), w)) { await cancel(w); continue; }
     let out: Out;
-    try { out = await placeOrder(ctx, bot, new URLSearchParams(`${w.q}&nonce=${id}r${w.tries || 0}`), 0, levelOf(w)); }
+    try { out = await placeOrder(ctx, bot, new URLSearchParams(`${w.q}&nonce=${id}r${w.tries || 0}`), 0, { level: levelOf(w), id }); }
     catch (e: any) { out = { ok: false, status: "error", text: String(e?.message || e).slice(0, 160) }; }
     // A close is done once it filled or its position is gone: a refused close (the book could not fill it, the chain
     // said no) is a stop that did not happen, so it is tried again. An open that was refused is simply over.
@@ -756,9 +759,13 @@ async function checkWaiting(ctx: any, bot: any) {
     await ctx.bounded.delete(`waiting/${id}`);
   }
 }
-// A position that closes in full takes its waiting closes with it.
-async function dropWaiting(ctx: any, botId: string, key: string) {
-  for (const w of await waitingOf(ctx, botId)) if (w.closes && w.key === key) await ctx.bounded.delete(`waiting/${posId(w)}`);
+// A position that closes in full takes its waiting closes with it. Each shows as cancelled, except the one that filled.
+async function dropWaiting(ctx: any, botId: string, p: any, filled: string) {
+  for (const w of await waitingOf(ctx, botId)) {
+    if (!w.closes || w.key !== keyOf(p)) continue;
+    await ctx.bounded.delete(`waiting/${posId(w)}`);
+    if (posId(w) !== filled) await waitingRow(ctx, botId, w, "cancelled", posId(w) + "d", p.side);
+  }
 }
 
 // ---------- views ----------
