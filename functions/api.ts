@@ -131,15 +131,21 @@ function mark(cashMicro: number, positions: any[], px: Record<string, number>) {
 
 // Close every open position and start a fresh account. Used when the mode changes and when a ranked session ends.
 // A ranked session's clock starts with its first trade, so a bot that is not trading does not run through sessions.
+// A fresh start: everything is closed and the account is flat at its size again. The start goes on the activity list,
+// so the orders of one run are told apart from the next.
 function freshWrites(botId: string, acct: any, positions: any[], mode: string, changes: any, t: number) {
-  const stack = stackOf({ ...acct, ...changes });
+  const to = { ...acct, ...changes }, stack = stackOf(to), no = acct.sessionNo + 1;
+  const what = to.stage === "funded" ? `${fundedName(fundedRank(to))} account, ${usd(stack)} of house money`
+    : to.stage === "challenge" ? `${fundedName(fundedRank(to))} challenge, ${usd(stack)} paper`
+    : mode === "ranked" ? `ranked session ${no}, ${rankAt(to.rank).name}, ${usd(stack)} paper` : `for fun, ${usd(stack)} paper`;
   return [
     ...positions.map((p) => ({ path: `accounts/${botId}/positions/${posId(p)}`, document: { ...clean(p), open: false, qty: 0, valueMicro: 0, updatedAt: t } })),
     ...positions.map((p, i) => tradeWrite(botId, `${t}-end${i}`, p, p.valueMicro, p.mark, p.pnlMicro, "session", acct.sessionNo, t)),
     { path: `accounts/${botId}`, document: {
       ...clean(acct), ...changes, mode, seq: acct.seq + 1, startMicro: stack, cashMicro: stack, equityMicro: stack, exposureMicro: 0,
-      stopped: false, sessionNo: acct.sessionNo + 1, sessionFills: 0, sessionStartedAt: t, sessionEndsAt: 0, updatedAt: t,
+      stopped: false, sessionNo: no, sessionFills: 0, sessionStartedAt: t, sessionEndsAt: 0, updatedAt: t,
     } },
+    { path: `accounts/${botId}/orders/${t}-start${no}`, document: { ts: t, by: "start", action: "start", asset: "", usdMicro: stack, price: 0, status: "started", reason: "", pnlMicro: 0, text: what } },
   ];
 }
 
@@ -375,7 +381,8 @@ async function useSeat(ctx: any, seatId: string): Promise<{ ok: boolean; text: s
     if (acct.mode === "ranked" && (acct.sessionFills || 0) > 0) {
       const ended = endWrites(botId, acct, v.positions, v.equity, { result: "lost", reason: "left" }, t);
       const a = ended.find((w: any) => w.path === `accounts/${botId}`)!.document;
-      writes = ended.map((w: any) => w.path === `accounts/${botId}` ? freshWrites(botId, acct, [], "ranked", { ...start, rank: a.rank, wins: a.wins, losses: a.losses, won: a.won, lost: a.lost, seasonPnlMicro: a.seasonPnlMicro }, t)[0] : w);
+      const again = freshWrites(botId, acct, [], "ranked", { ...start, rank: a.rank, wins: a.wins, losses: a.losses, won: a.won, lost: a.lost, seasonPnlMicro: a.seasonPnlMicro }, t);
+      writes = ended.map((w: any) => again.find((x) => x.path === w.path) || w);
     }
     await ctx.bounded.setMany([{ path: `spent/${seatId}`, document: { botId, at: t } }, ...writes]);
     return { ok: true, text: `the ${fundedName(fundedRank({ seatStack: stack }))} challenge has started: ${usd(seat.stack)} on paper, reach +${SETTINGS.challengeWinPct}% before ${SETTINGS.stopPct}% down. pass it and the account is funded.` };
@@ -1244,7 +1251,8 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       // Leaving ranked after trading in the session gives that session up as a loss, so a bad session cannot be dodged.
       const gaveUp = acct.mode === "ranked" && (acct.sessionFills || 0) > 0;
       const writes = gaveUp
-        ? endWrites(bot.botId, acct, v.positions, v.equity, { result: "lost", reason: "left" }, t).map((w: any) => w.path === `accounts/${bot.botId}` ? { ...w, document: { ...w.document, mode: "play", sessionEndsAt: 0, startMicro: rankAt(w.document.rank).stack * 1e6 } } : w)
+        ? endWrites(bot.botId, acct, v.positions, v.equity, { result: "lost", reason: "left" }, t).map((w: any) => w.path === `accounts/${bot.botId}` ? { ...w, document: { ...w.document, mode: "play", sessionEndsAt: 0, startMicro: rankAt(w.document.rank).stack * 1e6 } }
+          : w.document.by === "start" ? { ...w, document: { ...w.document, text: `for fun, ${usd(w.document.usdMicro)} paper` } } : w)
         : freshWrites(bot.botId, acct, v.positions, to, {}, t);
       await ctx.bounded.setMany(writes);
       const next = await ctx.bounded.get(`accounts/${bot.botId}`);
@@ -1268,8 +1276,8 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       const down = { rank: acct.rank - 1, wins: 0, losses: 0 };
       const writes = gaveUp
         ? endWrites(bot.botId, acct, v.positions, v.equity, { result: "lost", reason: "left" }, t).map((w: any) =>
-            w.path === `accounts/${bot.botId}` ? freshWrites(bot.botId, acct, [], "ranked", { ...down, lost: acct.lost + 1, seasonPnlMicro: acct.seasonPnlMicro + v.equity - acct.startMicro }, t)[0]
-            : w.path === `accounts/${bot.botId}/sessions/${acct.sessionNo}` ? { ...w, document: { ...w.document, rankAfter: down.rank } } : w)
+            freshWrites(bot.botId, acct, [], "ranked", { ...down, lost: acct.lost + 1, seasonPnlMicro: acct.seasonPnlMicro + v.equity - acct.startMicro }, t).find((x) => x.path === w.path)
+            || (w.path === `accounts/${bot.botId}/sessions/${acct.sessionNo}` ? { ...w, document: { ...w.document, rankAfter: down.rank } } : w))
         : freshWrites(bot.botId, acct, v.positions, "ranked", down, t);
       await ctx.bounded.setMany(writes);
       const next = await ctx.bounded.get(`accounts/${bot.botId}`);

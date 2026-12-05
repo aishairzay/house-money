@@ -132,7 +132,7 @@ async function watchBot() {
     if (v && (v.stage === "challenge" || v.passed) && !houseAsked) loadHouse().then(render); // a pass may wait for the house
   }));
   stops.push(await on(`accounts/${id}/positions`, (v) => (s.positions = withIds(v))));
-  stops.push(await on(`accounts/${id}/orders`, (v) => (s.orders = [...(v || [])].sort((a, b) => b.ts - a.ts).slice(0, 15)), { limit: 100 }));
+  stops.push(await on(`accounts/${id}/orders`, (v) => (s.orders = [...(v || [])].sort((a, b) => b.ts - a.ts || Number(b.by === "start") - Number(a.by === "start")).slice(0, 15)), { limit: 100 }));
   stops.push(await on(`accounts/${id}/sessions`, (v) => (s.sessions = [...(v || [])].sort((a, b) => b.no - a.no)), { limit: 100 }));
 }
 

@@ -25,7 +25,7 @@ ${s.x ? `<div style="font-family: ${MONO}; font-size: 12px; color: #67636B">@${e
   if (!b) return page(header(s, "dashboard") + top);
   const wait = `<span style="color: #67636B">...</span>`;
   const change = a && a.startMicro ? ((a.equityMicro - a.startMicro) / a.startMicro) * 100 : 0;
-  const last = s.orders[0];
+  const last = s.orders.find((o) => o.by !== "start");
   const row = `<a href="/app/bot/${encodeURIComponent(b.id)}" data-nav style="display: flex; flex-wrap: wrap; align-items: center; gap: 20px 40px; padding: 28px 0; border-top: 1px solid #1E1B22; border-bottom: 1px solid #D9D3C9; color: #1E1B22; text-decoration: none">
 <div style="flex: 1 1 260px; min-width: 0">
 <div style="font-size: clamp(24px, 2.4vw, 32px); font-weight: 300; letter-spacing: -0.02em; overflow-wrap: anywhere">${esc(b.name)}</div>

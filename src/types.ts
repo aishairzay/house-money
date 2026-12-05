@@ -21,7 +21,7 @@ export type Account = {
   day?: number; dayStarts?: number; dayOpens?: number; dayPacks?: number;  // today (unix days, utc): ranked runs started, trades opened, $1 packs paid
 };
 export type Position = { id: string; kind: "perp" | "spot" | "pred"; asset: string; side: "long" | "short" | "yes" | "no"; ref: string; qty: number; entry: number; mark: number; valueMicro: number; pnlMicro: number; openedAt?: number };
-export type Order = { ts: number; by: "ai" | "you" | "stop"; action: string; asset: string; usdMicro: number; price: number; status: "filled" | "refused" | "set" | "moved" | "cancelled"; reason: string; pnlMicro: number; text: string };
+export type Order = { ts: number; by: "ai" | "you" | "stop" | "start"; action: string; asset: string; usdMicro: number; price: number; status: "filled" | "refused" | "set" | "moved" | "cancelled" | "started"; reason: string; pnlMicro: number; text: string };
 export type Session = { no: number; kind?: "session" | "challenge" | "funded"; rank: number; rankAfter: number; result: "won" | "lost"; reason: "target" | "stop" | "time" | "left"; pnlMicro: number; pnlBps: number; startMicro: number; startedAt: number; endedAt: number };
 export type Trade = { ts: number; kind: "perp" | "spot" | "pred"; asset: string; side: string; usdMicro: number; entry: number; exit: number; pnlMicro: number; by: "ai" | "you" | "stop" | "session" | "stop-loss" | "take-profit"; sessionNo: number; openedAt: number };
 export type Bot = { id: string; name: string; xId: string; createdAt?: number; signer?: string };  // signer: the bot holds its own key (its solana address). it signs its requests, so there is no link

@@ -167,6 +167,11 @@ function positionRow(p: Position, last: boolean, equityMicro: number) {
 }
 
 function orderRow(o: Order, last: boolean) {
+  // A fresh start. Everything above it happened on this run; the hard rule under it ends the run before.
+  if (o.by === "start") return `<li style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding: 14px 0; border-top: 1px solid #D9D3C9; border-bottom: 2px solid #1E1B22">
+<span style="flex: 0 0 44px; font-family: ${MONO}; font-size: 12px; color: #67636B">${clock(o.ts)}</span>
+<span style="flex: 1 1 220px; min-width: 0; font-family: ${MONO}; font-size: 12px">started: ${esc(o.text)}</span>
+</li>`;
   const who = o.by === "you" ? `border: 1px solid #1E1B22; padding: 0 5px` : `background: #E8E3DA; padding: 0 6px`;
   const result = o.status === "refused"
     ? `<span style="color: ${DOWN}">refused</span>${o.reason ? ` <span style="color: ${DOWN}">${esc(o.reason)}</span>` : ""}`
@@ -189,7 +194,7 @@ export function dashboard(s: State): string {
     : `<p style="margin: 0; padding: 16px 0; ${NOTE}">no open positions.</p>`;
   const orders = s.orders.length
     ? `<ol style="list-style: none; margin: 0; padding: 0">${s.orders.map((o, i) => orderRow(o, i === s.orders.length - 1)).join("")}</ol>`
-    : `<p style="margin: 0; padding: 16px 0; ${NOTE}">no orders yet.</p>`;
+    : `<p style="margin: 0; padding: 16px 0; ${NOTE}">nothing yet.</p>`;
   return page(header(s, "dashboard") + msg + top(s, a) + `<div style="display: flex; flex-wrap: wrap; gap: 72px; padding-top: 48px; border-top: 1px solid #D9D3C9">
 <section aria-label="account" style="flex: 1 1 620px; min-width: 0; margin-top: 0">${account(s, a)}</section>
 <aside aria-label="your ai" style="flex: 0 1 360px; min-width: 0">
@@ -204,8 +209,8 @@ ${limits}
 ${head("03", "open positions")}
 <div style="margin-top: 16px; border-top: 1px solid #1E1B22">${positions}</div>
 </section>
-<section aria-label="recent orders" style="flex: 1 1 560px; min-width: 0; margin-top: 0">
-${head("04", "recent orders")}
+<section aria-label="recent activity" style="flex: 1 1 560px; min-width: 0; margin-top: 0">
+${head("04", "recent activity")}
 <div style="margin-top: 16px; border-top: 1px solid #1E1B22">${orders}</div>
 </section>
 </div>`);

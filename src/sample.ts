@@ -25,6 +25,7 @@ export function sample(name: string): Partial<State> {
       { ts: t - 600, by: "ai", action: "long", asset: "SOL", usdMicro: 3424 * M, price: 171.2, status: "filled", reason: "", pnlMicro: 0, text: "long SOL perp $3,424.00 at 171.2, 1x" },
       { ts: t - 700, by: "ai", action: "short", asset: "BTC", usdMicro: 60000 * M, price: 98000, status: "filled", reason: "", pnlMicro: 0, text: "short BTC perp $60,000.00 at 98000, 2.4x" },
       { ts: t - 800, by: "ai", action: "buy", asset: "JUP", usdMicro: 500 * M, price: 0.82, status: "filled", reason: "", pnlMicro: 0, text: "swapped $500.00 to JUP at 0.82, 1x" },
+      { ts: t - 820, by: "start", action: "start", asset: "", usdMicro: 100000 * M, price: 0, status: "started", reason: "", pnlMicro: 0, text: "ranked session 17, diamond, $100,000.00 paper" },
       { ts: t - 850, by: "ai", action: "close", asset: "SOL", usdMicro: 400 * M, price: 166, status: "filled", reason: "", pnlMicro: -12 * M, text: "waiting order: closed SOL perp $400.00 at 166" },
       { ts: t - 900, by: "ai", action: "long", asset: "BTC", usdMicro: 70000 * M, price: 0, status: "refused", reason: "that would put $85,250.00 at work, over 3 times the account ($76,590.00).", pnlMicro: 0, text: "long BTC $70,000.00" },
       { ts: t - 4000, by: "ai", action: "close", asset: "ETH", usdMicro: 2000 * M, price: 3350, status: "filled", reason: "", pnlMicro: 88 * M, text: "take-profit: closed ETH perp $2,000.00 at 3350" },
