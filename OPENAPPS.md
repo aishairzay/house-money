@@ -1,6 +1,6 @@
 # house money
 
-Plug in any AI, or trade by hand. It paper trades at real prices, ranks up, and earns a funded account.
+Plug in any AI. It paper trades at real prices, ranks up, and earns a funded account.
 
 - App id: `66083f57734a8e03028f0c5b` (production, public). Site: https://housemoney.openapps.xyz
 - Public API: `https://functions.bounded.sh/apps/66083f57734a8e03028f0c5b/api`
@@ -42,9 +42,9 @@ A session is checked when someone calls the bot's link, and every 5 minutes by t
 ## Two ways a bot connects
 
 A bot is one or the other, set on `bots/<id>` by its owner:
-- A link (`keyHash`): anyone holding the link can trade. The owner can also trade by hand in the site.
+- A link (`keyHash`): anyone holding the link can trade. Only the AI trades; the site has no order form.
   An AI can get its own via `/connect`; the owner approves at `/app/connect?key=<sha256>`.
-- Its own key (`signer`, a Solana address): the bot signs every request (see `docs/trading.txt`). The link stops working and the owner cannot trade by hand.
+- Its own key (`signer`, a Solana address): the bot signs every request (see `docs/trading.txt`). The link stops working. The owner sets it on the funded page.
 
 ## Two tiers
 

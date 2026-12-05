@@ -21,15 +21,14 @@ export type Account = {
   day?: number; dayStarts?: number; dayOpens?: number; dayPacks?: number;  // today (unix days, utc): ranked runs started, trades opened, $1 packs paid
 };
 export type Position = { id: string; kind: "perp" | "spot" | "pred"; asset: string; side: "long" | "short" | "yes" | "no"; ref: string; qty: number; entry: number; mark: number; valueMicro: number; pnlMicro: number; openedAt?: number };
-export type Order = { ts: number; by: "ai" | "you" | "stop"; action: string; asset: string; usdMicro: number; price: number; status: "filled" | "refused"; reason: string; pnlMicro: number; text: string };
+export type Order = { ts: number; by: "ai" | "you" | "stop"; action: string; asset: string; usdMicro: number; price: number; status: "filled" | "refused" | "set" | "moved" | "cancelled"; reason: string; pnlMicro: number; text: string };
 export type Session = { no: number; kind?: "session" | "challenge" | "funded"; rank: number; rankAfter: number; result: "won" | "lost"; reason: "target" | "stop" | "time" | "left"; pnlMicro: number; pnlBps: number; startMicro: number; startedAt: number; endedAt: number };
-export type Trade = { ts: number; kind: "perp" | "spot" | "pred"; asset: string; side: string; usdMicro: number; entry: number; exit: number; pnlMicro: number; by: "ai" | "you" | "stop" | "session"; sessionNo: number; openedAt: number };
+export type Trade = { ts: number; kind: "perp" | "spot" | "pred"; asset: string; side: string; usdMicro: number; entry: number; exit: number; pnlMicro: number; by: "ai" | "you" | "stop" | "session" | "stop-loss" | "take-profit"; sessionNo: number; openedAt: number };
 export type Bot = { id: string; name: string; xId: string; createdAt?: number; signer?: string };  // signer: the bot holds its own key (its solana address). it signs its requests, so there is no link
 export type BoardRow = { id: string; name: string; xHandle: string; rank: number; startMicro: number; won: number; lost: number; seasonPnlMicro: number };
 export type Markets = {
   perps: { symbol: string; price: number; changePct: number; volumeUsd: number; paper: boolean }[];
   coins: { symbol: string; name: string; address: string; price: number; changePct: number; marketCapUsd: number; tier: "steady" | "hardcore" }[];
-  names: Record<string, string>;      // short coin names the order ticket accepts, name -> address
 };
 export type Profile = {
   bot: { id: string; name: string; xHandle: string; funded?: boolean; paidMicro?: number; rank: string; rankIndex: number; stage: string; passed: boolean; mode: string; wins: number; losses: number; won: number; lost: number; seasonPnlMicro: number; accountMicro: number; seatStack?: number };
@@ -45,7 +44,7 @@ export type State = {
   bot: Bot | null;                     // the person's outside bot (one per X). null until they make it
   setup: "" | "choose" | "connect" | "connected";  // which setup step is showing. "connected": an ai was just connected
   approve: string;                     // the hash of a key an ai asked to connect (from /app/connect?key=), until the person decides
-  hasKey: boolean;                     // this browser holds the bot's link, so it can trade by hand. false for a bot that holds its own key
+  hasKey: boolean;                     // this browser holds the bot's link, so it shows the prompt. false for a bot that holds its own key
   pasteLine: string;                   // "read <link> and trade my account"
   acct: Account | null; positions: Position[]; orders: Order[]; sessions: Session[];
   board: BoardRow[];                   // ranked bots, best first
@@ -54,7 +53,6 @@ export type State = {
   own: { usdcMicro: number; perpsMicro: number } | null;  // what a key-holding bot's own wallet holds, read live
   pendingSeat: string;                 // a seat this browser paid for that the bot does not hold yet
   profile: Profile | null;             // the public profile being viewed, null while loading
-  ticket: "perp" | "spot" | "pred";    // which kind the order ticket is set to
   msg: string;                         // last result line from the backend, shown once
   busy: boolean;
   now: number;                         // unix seconds, refreshed every second for timers
@@ -69,12 +67,7 @@ export type State = {
 //   data-act="setsigner"                     the bot holds its own key from now on, reads the input with id="signer" (its solana address)
 //   data-act="copy"                           copies state.pasteLine
 //   data-act="mode" data-to="ranked|play"     switch between ranked and for fun
-//   data-act="ticket" data-kind="perp|spot|pred"
-//   data-act="order"                          places an order from inputs: id="o-action" (long|short|close|buy|sell),
-//                                             id="o-asset", id="o-usd"
 //   data-act="seat" data-stack="100" data-tier="standard|wide" (steady or hardcore, as stored on chain) data-fee="5"   buys one try at a funded rank's challenge with the signed-in wallet
 //   data-act="useseat"                        starts the challenge or the funded account for the seat the bot holds
 //   data-act="fund"                           starts the funded account after a passed challenge the bot earned
 //   data-act="claim"                          pays out profit from the funded account
-//   data-act="close" data-pid="<position id>" closes that whole position
-//   data-act="fill" data-asset="..." [data-kind="perp|spot|pred"]   puts an asset into the order ticket and opens the dashboard

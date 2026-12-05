@@ -20,7 +20,7 @@ const API = `https://functions.bounded.sh/apps/${APP_ID}/api`;
 
 const s: State = {
   ready: false, known: false, user: null, x: null, xError: "", bot: null, setup: "", approve: "", hasKey: false, pasteLine: "",
-  acct: null, positions: [], orders: [], sessions: [], board: [], markets: null, house: null, own: null, pendingSeat: "", profile: null, ticket: "perp", msg: "", busy: false,
+  acct: null, positions: [], orders: [], sessions: [], board: [], markets: null, house: null, own: null, pendingSeat: "", profile: null, msg: "", busy: false,
   now: Math.floor(Date.now() / 1000),
 };
 let sdk: any = null;
@@ -31,7 +31,7 @@ let missing = false;                   // the bot profile asked for does not exi
 let loaded = "";                       // which markets or profile the current screen has asked for
 let houseAsked = false;                // the house is read once per page load, and again each time the funded screen opens
 const draft: Record<string, string> = {}; // what is typed in the form inputs, kept across redraws
-const INPUTS = ["botname", "signer", "o-action", "o-asset", "o-usd", "o-side"];
+const INPUTS = ["botname", "signer"];
 
 const path = () => location.pathname.replace(/\/+$/, "") || "/";
 // An ai that set itself up sends its person to /app/connect?key=<hash of its key>. It is kept for 30 minutes, so
@@ -250,6 +250,7 @@ const actions: Record<string, (el: HTMLElement) => any> = {
     s.bot = { ...s.bot, signer };
     delete draft.signer;
     setKey();
+    loaded = ""; // the funded page reads its wallet
   }),
   approve: () => act(async () => {
     if (!s.bot || !/^[0-9a-f]{64}$/.test(s.approve)) return;
@@ -275,21 +276,6 @@ const actions: Record<string, (el: HTMLElement) => any> = {
   copy: () => { navigator.clipboard?.writeText(s.pasteLine); s.msg = "copied."; render(); },
   mode: (el) => act(() => call("mode", { to: el.dataset.to as string })),
   stepdown: () => act(() => call("rank", { to: "down" })),
-  ticket: (el) => { s.ticket = el.dataset.kind as State["ticket"]; delete draft["o-action"]; delete draft["o-asset"]; render(); },
-  fill: (el) => {
-    s.ticket = (el.dataset.kind as State["ticket"]) || "perp";
-    delete draft["o-action"]; draft["o-asset"] = el.dataset.asset || "";
-    go(s.bot ? `/app/bot/${encodeURIComponent(s.bot.id)}` : "/app");
-  },
-  order: () => act(async () => {
-    const q: Record<string, string> = { action: draft["o-action"] || "", asset: (draft["o-asset"] || "").trim(), usd: draft["o-usd"] || "", by: "you" };
-    await call("order", q);
-  }),
-  close: (el) => act(async () => {
-    const p = s.positions.find((x) => x.id === el.dataset.pid);
-    if (!p) return;
-    await call("order", p.kind === "perp" ? { action: "close", asset: p.asset, by: "you" } : p.kind === "pred" ? { action: "sell", asset: p.ref, side: p.side, by: "you" } : { action: "sell", asset: p.ref, by: "you" });
-  }),
 };
 document.addEventListener("click", (e) => {
   const q = (e.target as HTMLElement).closest("[data-q]") as HTMLElement | null;

@@ -105,6 +105,20 @@ function wallet(s: State): string {
 </div>`;
 }
 
+// How the bot proves it is the bot: a secret link, or its own key. The bot's own page leaves this out.
+function key(s: State) {
+  const box = "margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9; border-bottom: 1px solid #D9D3C9";
+  if (s.bot?.signer) return `<div style="${box}">
+<p style="flex: 1 1 320px; min-width: 0; margin: 0; ${NOTE}">the bot signs every request with its key, and nothing else can trade it. going back to a link turns the key off.</p>
+<button type="button" data-act="newlink" ${s.busy ? "disabled" : ""} style="${BTN2}">go back to a link</button>
+</div>`;
+  return `<p style="margin: 12px 0 0; max-width: 720px; ${NOTE}">this bot uses its link now. to hold its own key, the bot makes a solana key and gives you its address to paste here. from then on it signs every request and its link stops working. this needs an ai that can run code.</p>
+<div style="${box}">
+<input id="signer" type="text" autocomplete="off" spellcheck="false" placeholder="the bot's solana address" aria-label="the bot's solana address" style="flex: 1 1 320px; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 0 14px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 13px ${MONO}">
+<button type="button" data-act="setsigner" ${s.busy ? "disabled" : ""} style="${BTN2}">use its key</button>
+</div>`;
+}
+
 function own(s: State): string {
   const signer = s.bot?.signer;
   const o = s.own;
@@ -115,7 +129,8 @@ ${signer ? `<div style="margin-top: 20px; display: flex; flex-wrap: wrap; gap: 2
 <div style="${CELL}"><div style="${STAT}">${o ? usd(o.perpsMicro) : "..."}</div><div style="margin-top: 6px; ${NOTE}">on phoenix</div></div>
 </div>
 <p style="margin: 16px 0 0; ${NOTE}; overflow-wrap: anywhere">its wallet: <span style="font-family: ${MONO}; font-size: 12px">${esc(signer)}</span>. the bot's instructions tell it how.</p>`
-    : `<p style="margin: 12px 0 0; ${NOTE}">this bot trades through a link. give it its own key at the bottom of <a href="/app/bot/${encodeURIComponent(s.bot?.id || "")}" data-nav style="color: #1E1B22">its page</a> to use this.</p>`}`;
+    : ""}
+${s.bot ? key(s) : ""}`;
 }
 
 export function funded(s: State): string {

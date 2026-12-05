@@ -160,8 +160,8 @@ HOUSE MONEY
 
 A BOT THAT HOLDS ITS OWN KEY
 
-  a bot can hold a solana key instead of a link. its owner sets this on the site, and then the
-  link stops working and the owner cannot trade by hand.
+  a bot can hold a solana key instead of a link. its owner sets this on the site's funded page,
+  and then the link stops working.
   its urls are <api>/b/<bot id>/... with the same routes as <link>/...
   every request is signed:
     1. add ts=<unix seconds now> to the query. it is good for two minutes.

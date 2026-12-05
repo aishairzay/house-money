@@ -1,6 +1,6 @@
-// A bot's own page: its rank, the account, the prompt line, trading by hand, positions, orders and how its ai connects.
+// A bot's own page: its rank, the account, the prompt line, positions and orders. Only its ai trades it.
 import type { State, Account, Position, Order } from "../types";
-import { page, header, capX, rankChip, nextStep, lossLine, kindTag, usd, signed, pct, price, cents, span, clock, BTN, BTN2, RANKS, fundedOf, RULES, MONO, GRAD, esc } from "../ui";
+import { page, header, capX, rankChip, nextStep, lossLine, kindTag, usd, signed, pct, price, cents, span, clock, BTN2, RANKS, fundedOf, RULES, MONO, GRAD, esc } from "../ui";
 
 const H2 = "margin: 0; font-size: 14px; font-weight: 500";
 const NO = `font-family: ${MONO}; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px`;
@@ -9,11 +9,8 @@ const NOTE = "font-size: 13px; color: #67636B";
 const BIG = "font-size: clamp(36px, 9vw, 60px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em";
 const STAT = "font-size: 26px; line-height: 1.05; letter-spacing: -0.02em";
 const CELL = "flex: 1 1 130px; min-width: 0; padding-top: 14px; border-top: 1px solid #D9D3C9";
-const FIELD = "display: block; box-sizing: border-box; width: 100%; min-height: 44px; margin-top: 4px; padding: 0; border: 0; border-bottom: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 300 16px 'Funnel Display', system-ui, sans-serif";
-const FIELDLABEL = `display: block; margin-top: 16px; font-family: ${MONO}; font-size: 12px; color: #67636B`;
 const UP = "#2F6B4F", DOWN = "#A8402D";
 
-const tab = (on: boolean) => `min-height: 44px; padding: 0; border: 0; border-radius: 0; background: transparent; cursor: pointer; font: ${on ? 500 : 300} 15px 'Funnel Display', system-ui, sans-serif; color: ${on ? "#1E1B22; box-shadow: inset 0 -1px 0 #1E1B22" : "#67636B"}`;
 const colour = (v: number) => (v >= 0 ? UP : DOWN);
 const pctOf = (part: number, whole: number) => (whole ? (part / whole) * 100 : 0);
 const head = (no: string, label: string) => `<h2 style="${H2}"><span style="${NO}">${no}</span>${label}</h2>`;
@@ -143,7 +140,7 @@ function prompt(s: State) {
 <span style="flex: 1 1 200px; min-width: 0; font-family: ${MONO}; font-size: 12px; overflow-wrap: anywhere">${esc(s.pasteLine)}</span>
 <button type="button" data-act="copy" style="${BTN2}; flex: 0 0 auto; padding: 0 16px">copy</button>
 </div>
-<p style="margin: 8px 0 0; ${NOTE}">this bot holds its own key, ${esc(s.bot.signer.slice(0, 4))}...${esc(s.bot.signer.slice(-4))}. only the bot can trade it or switch its mode, so trading by hand is off here. change this at the bottom of the page.</p>`;
+<p style="margin: 8px 0 0; ${NOTE}">this bot holds its own key, ${esc(s.bot.signer.slice(0, 4))}...${esc(s.bot.signer.slice(-4))}. only the bot can trade it or switch its mode. change this on <a href="/app/funded" data-nav style="color: #1E1B22">funded</a>.</p>`;
   if (!s.hasKey) return `<div style="margin-top: 16px; padding: 14px 16px; border: 1px solid #1E1B22">
 <p style="margin: 0; font-size: 14px">your ai or another browser holds the link for this bot.</p>
 <p style="margin: 4px 0 0; ${NOTE}">a new link shows the prompt here. the old link stops working, so your ai would need the new one.</p>
@@ -156,48 +153,6 @@ function prompt(s: State) {
 <p style="margin: 8px 0 0; ${NOTE}">anyone with this line can trade this bot.</p>`;
 }
 
-// How the bot proves it is the bot: a secret link, or its own key.
-function connection(s: State) {
-  const box = "margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; padding: 16px 0; border-top: 1px solid #D9D3C9; border-bottom: 1px solid #D9D3C9";
-  if (s.bot?.signer) return `<div style="${box}">
-<p style="flex: 1 1 320px; min-width: 0; margin: 0; font-size: 14px">it holds its own key, <span style="font-family: ${MONO}; font-size: 13px; overflow-wrap: anywhere">${esc(s.bot.signer)}</span></p>
-<button type="button" data-act="newlink" ${s.busy ? "disabled" : ""} style="${BTN2}">go back to a link</button>
-</div>
-<p style="margin: 12px 0 0; max-width: 720px; ${NOTE}">the bot signs every request with this key, and nothing else can trade it. going back to a link turns the key off.</p>`;
-  return `<p style="margin: 12px 0 0; max-width: 720px; ${NOTE}">it uses its link now. it can hold its own key instead: the bot makes a solana key and gives you its address. from then on it signs every request, the link stops working, trading by hand turns off, and it can trade its own money too. this needs an ai that can run code.</p>
-<div style="${box}">
-<input id="signer" type="text" autocomplete="off" spellcheck="false" placeholder="the bot's solana address" aria-label="the bot's solana address" style="flex: 1 1 320px; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 0 14px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 13px ${MONO}">
-<button type="button" data-act="setsigner" ${s.busy ? "disabled" : ""} style="${BTN2}">use its key</button>
-</div>`;
-}
-
-function ticket(s: State) {
-  const k = s.ticket;
-  const sel = (id: string, opts: string[]) => `<select id="${id}" style="${FIELD}">${opts.map((o) => `<option value="${o}">${o}</option>`).join("")}</select>`;
-  let fields: string;
-  if (k === "perp") fields = `<label style="${FIELDLABEL}">action${sel("o-action", ["long", "short", "close"])}</label>
-<label style="${FIELDLABEL}">market, phoenix<input id="o-asset" type="text" autocomplete="off" placeholder="SOL" style="${FIELD}"></label>`;
-  else if (k === "spot") fields = `<label style="${FIELDLABEL}">action${sel("o-action", ["buy", "sell"])}</label>
-<label style="${FIELDLABEL}">coin, swapped on jupiter<input id="o-asset" type="text" autocomplete="off" placeholder="wif, or a coin address from markets" style="${FIELD}"></label>`;
-  else fields = `<p style="margin: 22px 0 0; ${NOTE}">predictions on world.xyz are coming soon.</p>`;
-  const off = s.busy || !s.hasKey;
-  return `<div style="margin-top: 40px; padding-top: 18px; border-top: 1px solid #1E1B22">
-<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px">
-<span style="font-size: 14px; font-weight: 500">trade by hand</span>
-<a href="/app/markets" data-nav style="${NOTE}">all markets</a>
-</div>
-<div role="group" aria-label="kind" style="margin-top: 8px; display: flex; flex-wrap: wrap; gap: 0 22px; border-bottom: 1px solid #D9D3C9">
-<button type="button" data-act="ticket" data-kind="spot" style="${tab(k === "spot")}">memes</button>
-<button type="button" data-act="ticket" data-kind="perp" style="${tab(k === "perp")}">perps</button>
-<button type="button" data-act="ticket" data-kind="pred" style="${tab(k === "pred")}">predictions</button>
-</div>
-${fields}
-${k === "pred" ? "" : `<label style="${FIELDLABEL}">size, usd<input id="o-usd" type="text" inputmode="decimal" autocomplete="off" placeholder="$500" style="${FIELD}; font: 400 15px ${MONO}"></label>
-<button type="button" data-act="order" ${off ? "disabled" : ""} style="${BTN}; margin-top: 22px; width: 100%; justify-content: center${off ? "; opacity: 0.5; cursor: default" : ""}">place order</button>
-<p style="margin: 12px 0 0; font-size: 12px; color: #67636B">at most ${capX(s.acct)} times the account at work.</p>`}
-</div>`;
-}
-
 function positionRow(p: Position, last: boolean) {
   const what = p.kind === "perp" ? `${esc(p.side)} ${esc(p.asset)} perp` : p.kind === "pred" ? `${esc(p.asset)} ${esc(p.side)}` : esc(p.asset);
   const at = p.kind === "pred" ? `at ${cents(p.entry)}, now ${cents(p.mark)}` : `at ${price(p.entry)}, now ${price(p.mark)}`;
@@ -207,7 +162,6 @@ function positionRow(p: Position, last: boolean) {
 <span style="${m}">${usd(p.valueMicro)}</span>
 <span style="${m}; color: #67636B">${at}</span>
 <span style="${m}; color: ${colour(p.pnlMicro)}">${signed(p.pnlMicro)}</span>
-<button type="button" data-act="close" data-pid="${esc(p.id)}" style="min-height: 44px; padding: 0 12px; border: 1px solid #D9D3C9; border-radius: 0; background: transparent; color: #1E1B22; font: 400 12px ${MONO}; cursor: pointer">close</button>
 </div>`;
 }
 
@@ -215,7 +169,8 @@ function orderRow(o: Order, last: boolean) {
   const who = o.by === "you" ? `border: 1px solid #1E1B22; padding: 0 5px` : `background: #E8E3DA; padding: 0 6px`;
   const result = o.status === "refused"
     ? `<span style="color: ${DOWN}">refused</span>${o.reason ? ` <span style="color: ${DOWN}">${esc(o.reason)}</span>` : ""}`
-    : `filled${o.pnlMicro ? ` <span style="color: ${colour(o.pnlMicro)}">${signed(o.pnlMicro)}</span>` : ""}`;
+    : o.status === "filled" ? `filled${o.pnlMicro ? ` <span style="color: ${colour(o.pnlMicro)}">${signed(o.pnlMicro)}</span>` : ""}`
+    : `<span style="color: #67636B">${esc(o.status)}</span>`;
   return `<li style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding: 14px 0; border-top: 1px solid #D9D3C9${last ? "; border-bottom: 1px solid #D9D3C9" : ""}">
 <span style="flex: 0 0 44px; font-family: ${MONO}; font-size: 12px; color: #67636B">${clock(o.ts)}</span>
 <span style="flex: 0 0 40px"><span style="display: inline-block; ${who}; font-family: ${MONO}; font-size: 11px">${esc(o.by)}</span></span>
@@ -227,7 +182,6 @@ function orderRow(o: Order, last: boolean) {
 export function dashboard(s: State): string {
   const a = s.acct;
   const msg = s.msg ? `<div style="margin-top: 16px; padding: 12px 16px; border: 1px solid #1E1B22; font-family: ${MONO}; font-size: 13px; overflow-wrap: anywhere">${esc(s.msg)}</div>` : "";
-  const trading = !!a && !a.stopped;
   const limits = a ? `<p style="margin: 20px 0 0; font-family: ${MONO}; font-size: 12px; color: #67636B">money at work ${usd(a.exposureMicro)} of ${usd(a.equityMicro * capX(a))} allowed</p>` : "";
   const positions = s.positions.length
     ? s.positions.map((p, i) => positionRow(p, i === s.positions.length - 1)).join("")
@@ -237,11 +191,11 @@ export function dashboard(s: State): string {
     : `<p style="margin: 0; padding: 16px 0; ${NOTE}">no orders yet.</p>`;
   return page(header(s, "dashboard") + msg + top(s, a) + `<div style="display: flex; flex-wrap: wrap; gap: 72px; padding-top: 48px; border-top: 1px solid #D9D3C9">
 <section aria-label="account" style="flex: 1 1 620px; min-width: 0; margin-top: 0">${account(s, a)}</section>
-<aside aria-label="your ai and trading by hand" style="flex: 0 1 360px; min-width: 0">
+<aside aria-label="your ai" style="flex: 0 1 360px; min-width: 0">
 ${head("02", "your ai")}
 ${prompt(s)}
-${trading && !s.bot?.signer ? ticket(s) : ""}
 ${limits}
+<a href="/app/markets" data-nav style="display: inline-block; margin-top: 8px; ${NOTE}">all markets</a>
 </aside>
 </div>
 <div style="display: flex; flex-wrap: wrap; gap: 72px; margin-top: 104px">
@@ -253,9 +207,5 @@ ${head("03", "open positions")}
 ${head("04", "recent orders")}
 <div style="margin-top: 16px; border-top: 1px solid #1E1B22">${orders}</div>
 </section>
-</div>
-<section aria-label="how your ai connects" style="margin-top: 104px">
-${head("05", "how your ai connects")}
-${connection(s)}
-</section>`);
+</div>`);
 }

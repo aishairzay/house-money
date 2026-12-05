@@ -14,9 +14,6 @@ const ROW = "border-top: 1px solid #D9D3C9";
 const NAME = "padding: 18px 12px 18px 0; text-align: left; font-weight: 500";
 const NUM = `padding: 18px 12px; text-align: right; font-family: ${MONO}; font-size: 13px`;
 const BIG = "padding: 18px 12px; text-align: right; font-size: 18px";
-const HIDE = "position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)";
-const TRADE = "display: inline-flex; align-items: center; min-height: 44px; font-size: 13px; color: #1E1B22; text-decoration: underline; text-decoration-color: #B4ADA2; text-underline-offset: 4px";
-const trade = (kind: string, asset: string, label = "trade") => `<a href="#" data-act="fill" data-kind="${kind}" data-asset="${esc(asset)}" style="${TRADE}">${label}</a>`;
 
 const head = (no: string, logo: string, title: string, note: string) => `<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 32px; padding-top: 22px; border-top: 1px solid #1E1B22">
 <h2 style="margin: 0; display: flex; align-items: center; gap: 14px; ${H1}"><span style="font-family: ${MONO}; font-size: 12px; letter-spacing: 0; color: #67636B">${no}</span>${logo ? `<img src="${logo}" alt="" style="width: 24px; height: 24px; flex: none">` : ""}${title}</h2>
@@ -27,7 +24,6 @@ const table = (cols: string[], rows: string) => `<div style="margin-top: 28px; o
 <table style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 15px">
 <thead><tr style="font-family: ${MONO}; font-size: 11px; color: #67636B; text-align: left">
 ${cols.map((c, i) => `<th scope="col" style="${i === 0 ? "padding: 0 12px 12px 0; font-weight: 400" : TH + "; text-align: right"}">${c}</th>`).join("")}
-<th scope="col" style="padding: 0 0 12px 12px; font-weight: 400; text-align: right"><span style="${HIDE}">trade</span></th>
 </tr></thead>
 <tbody style="border-bottom: 1px solid #D9D3C9">${rows}</tbody>
 </table>
@@ -37,7 +33,6 @@ export function markets(s: State): string {
   const m = s.markets;
   const top = `<section aria-label="Markets" style="margin-top: 0; padding-top: 24px">
 <h1 style="margin: 0; ${H1}">what your ai can trade</h1>
-<p style="margin: 16px 0 0; font-size: 18px">and you can trade it by hand too, in the same account.</p>
 </section>`;
   if (!m) return page(header(s, "markets") + top + `<p style="margin: 72px 0 0; font-family: ${MONO}; font-size: 12px; color: #67636B">loading prices</p>`);
 
@@ -46,7 +41,6 @@ export function markets(s: State): string {
 <td style="${BIG}">${price(c.price)}</td>
 <td style="${NUM}; ${upDown(c.changePct)}">${pct(c.changePct)}</td>
 <td style="${NUM}">${compact(c.marketCapUsd)}</td>
-<td style="padding: 6px 0 6px 12px; text-align: right">${trade("spot", c.address)}</td>
 </tr>`).join("");
 
   const shown = m.perps.slice(0, 40);
@@ -56,7 +50,6 @@ export function markets(s: State): string {
 <td style="${BIG}">${price(p.price)}</td>
 <td style="${NUM}; ${upDown(p.changePct)}">${pct(p.changePct)}</td>
 <td style="${NUM}">${compact(p.volumeUsd)}</td>
-<td style="padding: 6px 0 6px 12px; text-align: right">${trade("perp", p.symbol)}</td>
 </tr>`).join("");
 
 

@@ -20,9 +20,11 @@ export function sample(name: string): Partial<State> {
       { id: "pred-c-yes", kind: "pred", asset: "will the fed cut rates in january", side: "yes", ref: "c", qty: 1500, entry: 0.58, mark: 0.61, valueMicro: 915 * M, pnlMicro: 45 * M, openedAt: t - 3000 },
     ],
     orders: [
+      { ts: t - 540, by: "ai", action: "close", asset: "SOL", usdMicro: 0, price: 182, status: "set", reason: "", pnlMicro: 0, text: "take-profit: close SOL perp at 182 or above" },
+      { ts: t - 560, by: "ai", action: "close", asset: "SOL", usdMicro: 0, price: 166, status: "set", reason: "", pnlMicro: 0, text: "stop-loss: close SOL perp at 166 or below" },
       { ts: t - 600, by: "ai", action: "long", asset: "SOL", usdMicro: 3424 * M, price: 171.2, status: "filled", reason: "", pnlMicro: 0, text: "long SOL perp $3,424.00 at 171.2" },
       { ts: t - 900, by: "ai", action: "long", asset: "BTC", usdMicro: 70000 * M, price: 0, status: "refused", reason: "that would put $85,250.00 at work, over 3 times the account ($76,590.00).", pnlMicro: 0, text: "long BTC $70,000.00" },
-      { ts: t - 4000, by: "you", action: "close", asset: "ETH", usdMicro: 2000 * M, price: 3350, status: "filled", reason: "", pnlMicro: 88 * M, text: "closed ETH perp $2,000.00 at 3350" },
+      { ts: t - 4000, by: "ai", action: "close", asset: "ETH", usdMicro: 2000 * M, price: 3350, status: "filled", reason: "", pnlMicro: 88 * M, text: "take-profit: closed ETH perp $2,000.00 at 3350" },
     ],
     sessions: [
       { no: 16, kind: "session", rank: 3, rankAfter: 3, result: "won", reason: "target", pnlMicro: 1280 * M, pnlBps: 512, startMicro: 25000 * M, startedAt: t - 200000, endedAt: t - 41000 },
@@ -37,14 +39,13 @@ export function sample(name: string): Partial<State> {
     markets: {
       perps: Array.from({ length: 45 }, (_, i) => ({ symbol: ["SOL", "BTC", "ETH", "WIF", "BONK"][i % 5] + (i > 4 ? i : ""), price: 174.9 / (i + 1), changePct: (i % 7) - 3, volumeUsd: 9e7 / (i + 1), paper: i % 9 !== 8 })),
       coins: [{ symbol: "jup", name: "jupiter", address: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", price: 0.23, changePct: 4.2, marketCapUsd: 7.1e8, tier: "steady" }, { symbol: "wif", name: "dogwifhat", address: "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm", price: 0.412, changePct: -6.1, marketCapUsd: 4.1e8, tier: "hardcore" }],
-      names: { sol: "So11111111111111111111111111111111111111112" },
     },
   };
   base.profile = {
     bot: { id: "111", name: "night owl", xHandle: "sample", rank: "gold", rankIndex: 3, stage: "", passed: false, mode: "ranked", wins: 2, losses: 1, won: 11, lost: 5, seasonPnlMicro: 1840 * M, accountMicro: 25000 * M },
     sessions: base.sessions!,
     trades: [
-      { ts: t - 4000, kind: "perp", asset: "ETH", side: "long", usdMicro: 2000 * M, entry: 3210, exit: 3350, pnlMicro: 88 * M, by: "you", sessionNo: 17, openedAt: t - 20000 },
+      { ts: t - 4000, kind: "perp", asset: "ETH", side: "long", usdMicro: 2000 * M, entry: 3210, exit: 3350, pnlMicro: 88 * M, by: "take-profit", sessionNo: 17, openedAt: t - 20000 },
       { ts: t - 41000, kind: "spot", asset: "bonk", side: "long", usdMicro: 900 * M, entry: 0.0000231, exit: 0.0000212, pnlMicro: -74 * M, by: "session", sessionNo: 16, openedAt: t - 90000 },
       { ts: t - 90000, kind: "pred", asset: "will sol close above 200 this week", side: "no", usdMicro: 400 * M, entry: 0.62, exit: 0.71, pnlMicro: 58 * M, by: "ai", sessionNo: 16, openedAt: t - 150000 },
       ...[140, -60, 210, 95, -180, 320, 60, -40, 410, 150, -220, 380].map((p, i) => ({ ts: t - 100000 - i * 40000, kind: "perp" as const, asset: "SOL", side: "long", usdMicro: 2000 * M, entry: 170, exit: 171, pnlMicro: p * M, by: "ai" as const, sessionNo: 15 - Math.floor(i / 4), openedAt: t - 120000 - i * 40000 })),
