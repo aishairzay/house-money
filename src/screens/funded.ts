@@ -101,6 +101,7 @@ function wallet(s: State): string {
 <p style="margin: 8px 0 0; ${NOTE}">a seat is paid in usdc from this wallet, and profit is paid to it. it needs the usdc for the seat and a little sol for the network.</p></div>
 <div style="flex: 1 1 320px; min-width: 0"><div style="${LABEL}">the house account</div>
 <div style="margin-top: 6px; ${STAT}">${h ? usd(h.usdcMicro) : "..."}</div>
+${h?.out ? `<div style="margin-top: 6px; font-family: ${MONO}; font-size: 12px">in use: ${usd(h.out.startMicro)} in ${h.out.accounts - h.out.closing} funded account${h.out.accounts - h.out.closing === 1 ? "" : "s"}, worth ${usd(h.out.equityMicro)} now${h.out.closing ? `. ${h.out.closing} closing` : ""}</div>` : ""}
 <p style="margin: 8px 0 0; ${NOTE}">an account is funded from here. if it holds less than the account needs, funding waits until it is topped up.${h?.address ? ` <span style="font-family: ${MONO}; font-size: 11px; overflow-wrap: anywhere">${esc(h.address)}</span>` : ""}</p></div>
 </div>`;
 }

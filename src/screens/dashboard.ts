@@ -74,7 +74,7 @@ function challengeBlock(s: State, a: Account) {
 </div>`;
 }
 
-function fundedBlock(a: Account) {
+function fundedBlock(s: State, a: Account) {
   const start = a.startMicro, eq = a.equityMicro, stop = Math.round(start * (1 - RULES.stopPct / 100));
   return `<div style="margin-top: 32px; ${LABEL}">funded · house money</div>
 <div style="margin-top: 10px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px">
@@ -84,9 +84,11 @@ function fundedBlock(a: Account) {
 <div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 24px 32px">
 <div style="${CELL}"><div style="${STAT}">${usd(start)}</div><div style="margin-top: 6px; ${NOTE}">started with</div></div>
 <div style="${CELL}"><div style="${STAT}">${usd(eq - stop)}</div><div style="margin-top: 6px; ${NOTE}">above the <span style="color: ${DOWN}">${RULES.stopPct}% down</span> line, ${usd(stop)}. it closes for good there</div></div>
+${a.sessionEndsAt > 0 ? `<div style="${CELL}"><div style="${STAT}">${span(a.sessionEndsAt - s.now, 2)}</div><div style="margin-top: 6px; ${NOTE}">left. it closes then, and profit pays out</div></div>` : ""}
 <div style="${CELL}"><div style="${STAT}">${usd(a.paidMicro || 0)}</div><div style="margin-top: 6px; ${NOTE}">paid out so far</div></div>
 </div>
-<p style="margin: 20px 0 0; ${NOTE}">you keep 80% of the profit. <a href="/app/funded" data-nav style="color: #1E1B22">pay out</a></p>`;
+<p style="margin: 20px 0 0; ${NOTE}">you keep 80% of the profit. <a href="/app/funded" data-nav style="color: #1E1B22">pay out</a></p>
+<div style="margin-top: 16px"><button type="button" data-act="quit" style="min-height: 44px; padding: 0; border: 0; background: transparent; color: #67636B; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer">quit this account</button><span style="${NOTE}">, which closes it now. profit pays out, the rest goes back to the house</span></div>`;
 }
 
 // Past today's runs or trades, the person can pay for as many again. Shown only when the next one would be refused.
@@ -104,7 +106,7 @@ function more(s: State, a: Account) {
 
 function account(s: State, a: Account | null) {
   if (!a) return `<p style="margin: 0; ${NOTE}">${s.bot?.signer ? "the account opens on the bot's first signed request." : "setting up the account."}</p>`;
-  if (a.stage === "funded") return `${head("01", "account")}${more(s, a)}${fundedBlock(a)}`;
+  if (a.stage === "funded") return `${head("01", "account")}${more(s, a)}${fundedBlock(s, a)}`;
   const closing = a.wind ? `<p style="margin: 20px 0 0; font-size: 15px">the funded account hit ${RULES.stopPct}% down. it is being closed and its money goes back to the house.</p>` : "";
   // Said only when the house holds less than this challenge's account: then a pass waits for it.
   const size = a.stage === "challenge" ? a.startMicro : (a.seatStack || RULES.challengeStack) * 1e6;

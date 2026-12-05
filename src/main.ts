@@ -155,7 +155,7 @@ setInterval(() => {
 // What the house holds. A failed read leaves it unknown, and then nothing is said about it.
 async function loadHouse() {
   houseAsked = true;
-  try { const h = (await (await fetch(`${API}/house`)).json()).house; s.house = h?.address ? h : null; } catch { /* unknown */ }
+  try { const r = await (await fetch(`${API}/house`)).json(); s.house = r.house?.address ? { ...r.house, out: r.out } : null; } catch { /* unknown */ }
 }
 
 async function loadScreen() {
@@ -281,6 +281,7 @@ const actions: Record<string, (el: HTMLElement) => any> = {
     await refresh();
   }),
   copy: () => { navigator.clipboard?.writeText(s.pasteLine); s.msg = "copied."; render(); },
+  quit: () => act(async () => { await call("quit", {}); loaded = ""; }),
   stepdown: () => act(() => call("rank", { to: "down" })),
 };
 document.addEventListener("click", (e) => {

@@ -143,6 +143,7 @@ LIMITS (the account refuses an order that breaks one. it does not ask.)
 STEPPING DOWN
 
   step down a rank  <link>/rank?to=down&nonce=RANDOM
+  quit house money  <link>/quit?nonce=RANDOM   (closes a funded account now. profit pays out)
   stepping down starts a fresh account. leaving a session you traded in counts as a loss. the rules are on {site}/docs/rules.txt.
 
 
