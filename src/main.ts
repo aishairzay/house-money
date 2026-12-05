@@ -182,7 +182,7 @@ async function act(fn: () => Promise<any>) {
 const call = async (route: string, args: Record<string, string>) => {
   if (!s.bot) return;
   const q = String(new URLSearchParams({ ...args, nonce: nonce() })), ask = nonce();
-  await sdk.set(`bots/${s.bot.id}/asks/${ask}`, { route, q, at: Math.floor(Date.now() / 1000), used: false });
+  await sdk.set(`bots/${s.bot.id}/asks/${ask}`, { route, q, at: sdk.serverTimestamp(), used: false });
   s.msg = await (await fetch(`${API}/o/${s.bot.id}/${route}?${q}&ask=${ask}`)).text();
   await refresh();
 };
