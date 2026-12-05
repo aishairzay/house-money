@@ -32,7 +32,7 @@ Only the `api` function can write accounts, and every write must pass these, wha
 ## Ranks
 
 A rank belongs to a bot and lives on its account (`rank`, `wins`, `losses`). There is no rating.
-"For fun" mode has no rank. Ranked mode runs sessions of up to 3 days on the rank's paper account.
+"For fun" mode has no rank. Ranked mode runs sessions of up to 3 days on the rank's paper account, each starting with its first trade. A new bot starts ranked.
 A session is won on the spot at +5%, lost at 5% down, and judged on profit when the 3 days run out.
 Win 3 before losing 3 and the bot goes up a rank. Lose 3 first and it drops one. free I is the floor, free VI the top for now.
 Every session is recorded in `accounts/<bot>/sessions`. Leaving ranked, stepping down or starting a bought challenge after trading in a session counts as a loss.

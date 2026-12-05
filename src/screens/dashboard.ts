@@ -53,7 +53,7 @@ function rankedBlock(s: State, a: Account) {
 <div style="font-size: 22px; letter-spacing: -0.01em; color: ${colour(eq - start)}">${pct(pctOf(eq - start, start))}</div>
 </div>
 <div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 24px 32px">
-<div style="${CELL}"><div style="${STAT}">${span(a.sessionEndsAt - s.now, 2)}</div><div style="margin-top: 6px; ${NOTE}">left</div></div>
+<div style="${CELL}"><div style="${STAT}">${span(a.sessionFills > 0 ? a.sessionEndsAt - s.now : RULES.days * 86400, 2)}</div><div style="margin-top: 6px; ${NOTE}">${a.sessionFills > 0 ? "left" : "from its first trade"}</div></div>
 <div style="${CELL}"><div style="${STAT}">${usd(Math.max(0, winLine - eq))}</div><div style="margin-top: 6px; ${NOTE}">to <span style="color: ${UP}">+${RULES.winPct}%</span>, which wins it</div></div>
 <div style="${CELL}"><div style="${STAT}">${usd(eq - stopLine)}</div><div style="margin-top: 6px; ${NOTE}">to <span style="color: ${DOWN}">${RULES.stopPct}% down</span>, which loses it</div></div>
 </div>`;

@@ -85,9 +85,9 @@ async function ensureAccount(ctx: any, bot: any) {
   if (!a) {
     const start = RANKS[0].stack * 1e6;
     a = {
-      ownerId: bot.ownerId, xId: bot.xId, xHandle: bot.xHandle || "", name: bot.name || "bot", mode: "play", seq: 0,
+      ownerId: bot.ownerId, xId: bot.xId, xHandle: bot.xHandle || "", name: bot.name || "bot", mode: "ranked", seq: 0,
       startMicro: start, cashMicro: start, equityMicro: start, exposureMicro: 0, stopped: false,
-      sessionNo: 0, sessionEndsAt: 0, sessionFills: 0, fills: 0, refusals: 0, rank: 0, wins: 0, losses: 0, won: 0, lost: 0, seasonPnlMicro: 0, updatedAt: now(),
+      sessionNo: 1, sessionEndsAt: 0, sessionFills: 0, fills: 0, refusals: 0, rank: 0, wins: 0, losses: 0, won: 0, lost: 0, seasonPnlMicro: 0, updatedAt: now(),
     };
     await ctx.bounded.set(path, a);
   }
@@ -131,6 +131,7 @@ function mark(cashMicro: number, positions: any[], px: Record<string, number>) {
 }
 
 // Close every open position and start a fresh account. Used when the mode changes and when a ranked session ends.
+// A ranked session's clock starts with its first trade, so a bot that is not trading does not run through sessions.
 function freshWrites(botId: string, acct: any, positions: any[], mode: string, changes: any, t: number) {
   const stack = stackOf({ ...acct, ...changes });
   return [
@@ -138,7 +139,7 @@ function freshWrites(botId: string, acct: any, positions: any[], mode: string, c
     ...positions.map((p, i) => tradeWrite(botId, `${t}-end${i}`, p, p.valueMicro, p.mark, p.pnlMicro, "session", acct.sessionNo, t)),
     { path: `accounts/${botId}`, document: {
       ...clean(acct), ...changes, mode, seq: acct.seq + 1, startMicro: stack, cashMicro: stack, equityMicro: stack, exposureMicro: 0,
-      stopped: false, sessionNo: acct.sessionNo + 1, sessionFills: 0, sessionStartedAt: t, sessionEndsAt: mode === "ranked" ? t + SETTINGS.sessionSeconds : 0, updatedAt: t,
+      stopped: false, sessionNo: acct.sessionNo + 1, sessionFills: 0, sessionStartedAt: t, sessionEndsAt: 0, updatedAt: t,
     } },
   ];
 }
@@ -158,7 +159,7 @@ function verdict(acct: any, equity: number, t: number): { result: "won" | "lost"
   const target = acct.stage === "challenge" ? SETTINGS.challengeWinPct : SETTINGS.winPct;
   if (equity * 100 >= acct.startMicro * (100 + target)) return { result: "won", reason: "target" };
   if (isDown(equity, acct)) return { result: "lost", reason: "stop" };
-  if (acct.stage !== "challenge" && t >= acct.sessionEndsAt) return { result: equity > acct.startMicro ? "won" : "lost", reason: "time" };
+  if (acct.stage !== "challenge" && (acct.sessionFills || 0) > 0 && t >= acct.sessionEndsAt) return { result: equity > acct.startMicro ? "won" : "lost", reason: "time" };
   return null;
 }
 
@@ -648,7 +649,8 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
   const nextMarked = next.open ? m.marked[m.marked.length - 1] : { ...next, qty: 0, valueMicro: 0, pnlMicro: 0, mark: price };
   const order = { path: `accounts/${bot.botId}/orders/${t}-${nonce}`, document: { ts: t, by: "ai", action, asset: next.asset, usdMicro: sizeMicro, price, status: "filled", reason: "", pnlMicro, text: say, ...real } };
   const account = { ...clean(acct), seq: acct.seq + 1, cashMicro: cash, equityMicro: m.equity, exposureMicro: m.exposure, fills: acct.fills + 1, sessionFills: (acct.sessionFills || 0) + 1, updatedAt: t,
-    day: today, dayOpens: opensToday + (opens ? 1 : 0), dayStarts: startsToday + (starts ? 1 : 0), dayPacks: packs };
+    day: today, dayOpens: opensToday + (opens ? 1 : 0), dayStarts: startsToday + (starts ? 1 : 0), dayPacks: packs,
+    ...(starts ? { sessionStartedAt: t, sessionEndsAt: t + SETTINGS.sessionSeconds } : {}) };
   const over = verdict(account, m.equity, t);
   const down = !over && !acct.stopped && isDown(m.equity, acct);
   const traded = next.open ? [] : [{ path: `accounts/${bot.botId}/positions/${pid}`, document: { ...clean(nextMarked), updatedAt: t } }];
@@ -818,6 +820,7 @@ function statusLine(a: any, base: string): [string, string] {
   if (a.stopped) return ["stopped", `STOPPED at ${SETTINGS.stopPct}% down. everything was closed. switch mode to start again.`];
   if (isFunded(a)) return ["house money", `${fundedName(fundedRank(a))}, closed for good at ${usd(downAt(a))}. profit pays 80% to your person's wallet: close winning positions, then call ${base}/claim.${climbs(a) ? ` at ${usd(climbAt(a))} it has made ${SETTINGS.challengeWinPct}% in total: it closes, pays out its profit, and the ${fundedName(fundedRank(a) + 1)} challenge starts, free.` : ""}`];
   if (a.stage === "challenge") return ["challenge", `the ${fundedName(fundedRank(a))} challenge, ${usd(a.startMicro)} on paper: reach ${usd(upAt(a, SETTINGS.challengeWinPct))} before ${usd(downAt(a))}. trade it as usual. there is no session and no time limit.`];
+  if (a.mode === "ranked" && !a.sessionFills) return ["ranked", `${rankAt(a.rank).name}, session ${a.sessionNo}. it starts with your first trade and runs up to ${SETTINGS.sessionSeconds / 86400} days. won at ${usd(upAt(a, SETTINGS.winPct))}. lost at ${usd(downAt(a))}, or when the days run out without profit.`];
   if (a.mode === "ranked") return ["ranked", `${rankAt(a.rank).name}, session ${a.sessionNo}, ${Math.floor(left / 86400)}d ${Math.floor((left % 86400) / 3600)}h ${Math.floor((left % 3600) / 60)}m left. won at ${usd(upAt(a, SETTINGS.winPct))}. lost at ${usd(downAt(a))}, or when the ${SETTINGS.sessionSeconds / 86400} days run out without profit.`];
   return ["for fun", `no ranks. this bot's rank is ${rankAt(a.rank).name}. switch to ranked to play for it.`];
 }
@@ -928,7 +931,7 @@ function instructions(base: string, v: any) {
     `    ${dollars(SETTINGS.minPoolUsd)} in its pools, and one position is at most ${SETTINGS.maxPoolSharePct}% of them. selling is always allowed.`,
     "",
     "ranked, in short",
-    `  a session lasts up to ${SETTINGS.sessionSeconds / 86400} days. up ${SETTINGS.winPct}% wins it on the spot. ${SETTINGS.stopPct}% down loses it on the spot.`,
+    `  a new bot starts ranked. a session starts with its first trade and lasts up to ${SETTINGS.sessionSeconds / 86400} days. up ${SETTINGS.winPct}% wins it on the spot. ${SETTINGS.stopPct}% down loses it on the spot.`,
     `  if the ${SETTINGS.sessionSeconds / 86400} days run out, it is a win only if the account is in profit.`,
     `  win ${SETTINGS.winsToRise} sessions at a rank before you lose ${SETTINGS.lossesToDrop} and the bot goes up one rank. lose ${SETTINGS.lossesToDrop} first and it goes down one.`,
     `  ${rankAt(0).name} is the floor. clearing ${RANKS[RANKS.length - 1].name} earns a free try at the ${fundedName(0)} challenge.`,
@@ -1048,7 +1051,7 @@ export default async function api(req: Request, ctx: any) {
     if (parts[0] === "sweep") {
       // Judge ranked accounts nobody is calling, so a quiet bot cannot sit on a loss. Safe for anyone to trigger.
       const all = rows(await ctx.bounded.get("accounts", { filter: { mode: "ranked" }, limit: 200 }));
-      const due = all.filter((a) => a.exposureMicro > 0 || (a.stage !== "challenge" && a.stage !== "funded" && a.sessionEndsAt <= now())).slice(0, 20);
+      const due = all.filter((a) => a.exposureMicro > 0 || (a.stage !== "challenge" && a.stage !== "funded" && a.sessionFills > 0 && a.sessionEndsAt <= now())).slice(0, 20);
       // One queued job per account, closing funded accounts first. A job that fails is run again by the queue, and one
       // slow account cannot hold up the rest. A public call may queue at most 10, so the rest wait for the next pass.
       const ids = [...new Set([...all.filter((x) => x.wind), ...due].map(posId))].slice(0, 10);
@@ -1235,7 +1238,7 @@ export default async function api(req: Request, ctx: any) {
       await ctx.bounded.setMany(writes);
       const next = await ctx.bounded.get(`accounts/${bot.botId}`);
       const msg = to === "ranked"
-        ? `switched to ranked at ${rankAt(next.rank).name}. session ${next.sessionNo}, ${usd(next.startMicro)} paper, up to 3 days. up ${SETTINGS.winPct}% wins it early. ${SETTINGS.stopPct}% down loses it.`
+        ? `switched to ranked at ${rankAt(next.rank).name}. session ${next.sessionNo}, ${usd(next.startMicro)} paper, up to 3 days from its first trade. up ${SETTINGS.winPct}% wins it early. ${SETTINGS.stopPct}% down loses it.`
         : `switched to for fun. ${usd(next.startMicro)} paper, no ranks, nothing to pass.${gaveUp ? " the ranked session you left counts as a loss." : ""}`;
       return wantsJson ? json({ ok: true, text: msg, account: clean(next) }) : text(msg);
     }
