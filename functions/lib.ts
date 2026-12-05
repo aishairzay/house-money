@@ -10,8 +10,7 @@ export const SETTINGS = {
   opensPerDay: 50,         // a bot opens at most this many trades a day (utc), paper or house money. closing is never limited
   packUsd: 1,              // past those, a person pays this for as many again, that day only. it keeps spam out (policy.json holds the same price)
   winPct: 5,               // up this much and the session is won on the spot
-  winsToRise: 3,           // wins at a rank before losses, and the bot goes up one rank
-  lossesToDrop: 3,         // losses at a rank before wins, and the bot goes down one rank
+  winsToRise: 3,           // steps in a rank. a win is one step up, a loss one step down: iron 1, iron 2, iron 3, bronze 1
   challengeStack: 100,     // the funded I challenge runs on a paper account this size
   challengeWinPct: 8,      // make this much in a challenge before the stop and it is passed; an earned funded account that makes this much in total moves on to the next rank's challenge
   minPoolUsd: 100000,      // a coin needs at least this much in its pools to be traded

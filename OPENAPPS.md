@@ -34,7 +34,7 @@ Only the engine can write accounts (the `api` function, and the signed-in `owner
 A rank belongs to a bot and lives on its account (`rank`, `wins`, `losses`). There is no rating.
 Every bot plays ranked. It runs sessions of up to 3 days on the rank's paper account, each starting with its first trade. A new bot starts ranked.
 A session is won on the spot at +5%, lost at 5% down, and judged on profit when the 3 days run out.
-Win 3 before losing 3 and the bot goes up a rank. Lose 3 first and it drops one. iron is the floor, diamond the top.
+Every win is one step up and every loss one step down, three steps to a rank (`wins` is the step, 0 to 2; `losses` is unused). iron 1 is the floor, diamond 3 the top.
 Every session is recorded in `accounts/<bot>/sessions`. Leaving ranked, stepping down or starting a bought challenge after trading in a session counts as a loss.
 Clearing diamond earns the funded I challenge (`stage: "challenge"`): a $100 paper account, +8% before 5% down, no time limit. Passing sets `passed`, and the free funded I seat can be taken.
 A session is checked when someone calls the bot's link, and every 5 minutes by the scheduled `sweep` function, which calls `/sweep`. That queues one `settle` job per account (`ctx.enqueue`); a failed job is run again by the queue.

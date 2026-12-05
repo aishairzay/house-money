@@ -92,7 +92,7 @@ ${stat(signed(b.seasonPnlMicro), "season profit", color(b.seasonPnlMicro))}${sta
 </section>`;
 
   const record = climbing ? block("the climb", "", "the climb", `<div style="font-size: 22px; letter-spacing: -0.01em">${stepName(r, b.wins)} <span style="font-size: 14px; color: #67636B; letter-spacing: 0">next win: ${nextStep(r, b.wins)}</span></div>
-<p style="margin: 10px 0 0; font-size: 15px">${lossLine(r, b.losses)}</p>`, 72) : "";
+<p style="margin: 10px 0 0; font-size: 15px">${lossLine(r, b.wins)}</p>`, 72) : "";
 
   const oldest = [...p.sessions].reverse();
   const changes = oldest.filter((x) => x.rankAfter !== x.rank);

@@ -26,8 +26,8 @@ THE LADDER
 
 {ladder}
 
-  win {winsToRise} sessions at a rank before you lose {lossesToDrop} and the bot goes up one rank. lose {lossesToDrop} before you
-  win {winsToRise} and it goes down one. both counts start again after any change of rank.
+  every won session moves the bot up one step and every lost one moves it down one. a rank has {winsToRise} steps:
+  {floor} 1, {floor} 2, {floor} 3, then the next rank's first step. a loss on a rank's first step drops to the last step of the rank below.
   {floor} is the floor. a bot playing ranked can also step down a rank by choice, between challenges.
   clearing {top} earns a free try at the {firstFunded} challenge.
 

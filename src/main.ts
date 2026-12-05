@@ -118,10 +118,25 @@ async function loadUser() {
   } catch (e: any) { s.msg = String(e?.message || e); }
 }
 
+// Recent activity shows the newest orders, 15 at first and 25 more with each "show more". One more than shown is asked
+// for, which is how the page knows there are older ones.
+let orderShown = 15;
+let stopOrders: (() => any) | null = null;
+async function watchOrders(id: string) {
+  const old = stopOrders;
+  stopOrders = await sdk.subscribe(`accounts/${id}/orders`, { sort: { ts: -1 }, limit: orderShown + 1, onError: () => {}, onData: (v: any) => {
+    const all = [...(v || [])].sort((a, b) => b.ts - a.ts || Number(b.by === "start") - Number(a.by === "start"));
+    s.moreOrders = all.length > orderShown; s.orders = all.slice(0, orderShown); render();
+  } });
+  if (old) { try { await old(); } catch { /* already closed */ } }
+}
+
 // Follow the person's own bot: its account, open positions, orders and sessions.
 async function watchBot() {
   for (const stop of stops.splice(0)) { try { await stop(); } catch { /* already closed */ } }
-  s.acct = null; s.positions = []; s.orders = []; s.sessions = [];
+  if (stopOrders) { try { await stopOrders(); } catch { /* already closed */ } stopOrders = null; }
+  orderShown = 15;
+  s.acct = null; s.positions = []; s.orders = []; s.moreOrders = false; s.sessions = [];
   setKey();
   if (!s.bot) return;
   const id = s.bot.id;
@@ -132,7 +147,7 @@ async function watchBot() {
     if (v && (v.stage === "challenge" || v.passed) && !houseAsked) loadHouse().then(render); // a pass may wait for the house
   }));
   stops.push(await on(`accounts/${id}/positions`, (v) => (s.positions = withIds(v))));
-  stops.push(await on(`accounts/${id}/orders`, (v) => (s.orders = [...(v || [])].sort((a, b) => b.ts - a.ts || Number(b.by === "start") - Number(a.by === "start")).slice(0, 15)), { limit: 100 }));
+  await watchOrders(id);
   stops.push(await on(`accounts/${id}/sessions`, (v) => (s.sessions = [...(v || [])].sort((a, b) => b.no - a.no)), { limit: 100 }));
 }
 
@@ -284,6 +299,7 @@ const actions: Record<string, (el: HTMLElement) => any> = {
   // Quitting ends the account for good, so it takes a second press.
   quit: () => { if (!s.quitAsk) { s.quitAsk = true; render(); return; } s.quitAsk = false; act(async () => { await call("quit", {}); loaded = ""; }); },
   stepdown: () => act(() => call("rank", { to: "down" })),
+  more: () => act(async () => { orderShown += 25; if (s.bot) await watchOrders(s.bot.id); }),
 };
 document.addEventListener("click", (e) => {
   const q = (e.target as HTMLElement).closest("[data-q]") as HTMLElement | null;
@@ -335,8 +351,8 @@ function ladderRule(i: number) {
       + tier("steady", FEE.steady, `the top 100 coins and the perps, leverage up to ${RULES.steadyX}x. no memes.`)
       + tier("hardcore", FEE.hardcore, `steady, plus the top 50 solana memes on coingecko, each up to 10% of the account. leverage up to ${RULES.hardcoreX}x.`)
       + part("once funded") + row("stop", `closes at ${S.stopPct}% down`) + row("your share", "80% of the profit")
-    : row("session", `up to ${S.days} days`) + row("won at", `+${S.winPct}%`) + row("lost at", `-${S.stopPct}%`) + row("up a rank", `${S.wins} wins first`)
-      + row("down a rank", i ? `${S.losses} losses first` : "the floor") + row("coins", "steady: top 100") + (i === F - 1 ? row("next", `the ${LADDER[F].name} challenge`) : "");
+    : row("session", `up to ${S.days} days`) + row("won at", `+${S.winPct}%`) + row("lost at", `-${S.stopPct}%`) + row("a win", "one step up")
+      + row("a loss", "one step down") + row("steps", `${S.wins} to a rank`) + row("coins", "steady: top 100") + (i === F - 1 ? row("next", `the ${LADDER[F].name} challenge`) : "");
   pop.innerHTML = `<div style="display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 8px; border-bottom: 1px solid #1E1B22"><span style="font-size: 15px; font-weight: 500">${r.name}</span><span style="font-family: ${MONO}; font-size: 11px; color: #67636B">${funded ? "house money" : "paper"}</span></div>
 <div style="margin-top: 10px; font-size: 24px; line-height: 1.1; letter-spacing: -0.02em">${money(r.stack)}</div>${body}`;
   pop.hidden = false;

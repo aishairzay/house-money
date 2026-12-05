@@ -1,6 +1,6 @@
 // A bot's own page: its rank, the account, the prompt line, positions and orders. Only its ai trades it.
 import type { State, Account, Position, Order } from "../types";
-import { page, header, capX, levX, rankChip, nextStep, lossLine, kindTag, usd, signed, pct, price, cents, span, clock, BTN2, RANKS, fundedOf, RULES, MONO, GRAD, esc } from "../ui";
+import { page, header, capX, levX, rankChip, nextStep, lossLine, ladder, stepName, FUNDED, kindTag, usd, signed, pct, price, cents, span, clock, BTN2, RANKS, fundedOf, RULES, MONO, GRAD, esc } from "../ui";
 
 const H2 = "margin: 0; font-size: 14px; font-weight: 500";
 const NO = `font-family: ${MONO}; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px`;
@@ -17,12 +17,17 @@ const head = (no: string, label: string) => `<h2 style="${H2}"><span style="${NO
 const fundedChip = (micro: number) => `<span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px solid rgba(30, 27, 34, 0.28); background: ${GRAD}; font-family: ${MONO}; font-size: 11px; font-weight: 400">${fundedOf(micro).short}</span>`;
 const stack = (rank: number) => "$" + RANKS[Math.max(0, Math.min(RANKS.length - 1, rank))].stack.toLocaleString("en-US");
 
-// Where this bot stands on its rank, and the losses it has left.
+// Where this bot stands on the whole ladder, and where the next win and the next loss take it.
 function standing(a: Account) {
-  return `<div style="flex: 0 1 420px; min-width: 0">
-<div style="font-size: 15px">next win: ${nextStep(a.rank, a.wins)}</div>
-<p style="margin: 10px 0 0; font-size: 14px">${lossLine(a.rank, a.losses)}</p>
-<p style="margin: 6px 0 0; ${NOTE}">a session is lost at ${RULES.stopPct}% down, or if ${RULES.days} days end without profit.</p>
+  const f = FUNDED.indexOf(fundedOf(a.startMicro)), ranked = a.stage !== "challenge" && a.stage !== "funded";
+  const at = ranked ? a.rank : a.stage === "funded" ? RANKS.length + f : a.rank;
+  const tag = ranked ? stepName(a.rank, a.wins) : a.stage === "funded" ? FUNDED[f].name : `${FUNDED[f].name} challenge`;
+  const next = ranked ? `<div style="margin-top: 16px; font-size: 15px">next win: ${nextStep(a.rank, a.wins)}</div>
+<p style="margin: 6px 0 0; font-size: 14px">${lossLine(a.rank, a.wins)}</p>` : "";
+  return `<div style="flex: 0 1 440px; min-width: 0">
+${ladder(at, ranked ? Math.min(a.wins || 0, RULES.wins - 1) : null, tag)}
+${next}
+<p style="margin: ${ranked ? 6 : 16}px 0 0; ${NOTE}"><a href="/app/ranks" data-nav style="color: #67636B">all ranks</a></p>
 </div>`;
 }
 
@@ -32,14 +37,13 @@ function top(s: State, a: Account | null) {
   if (a?.stage === "funded") sub = `<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 18px">${fundedChip(a.startMicro)}${fundedOf(a.startMicro).name}</span><span style="font-size: 15px; color: #67636B">${usd(a.startMicro)} of house money. every order is a real trade</span>`;
   else if (a?.stage === "challenge") sub = `<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 18px">${fundedChip(a.startMicro)}${fundedOf(a.startMicro).name} challenge</span>`;
   else if (a) sub = `<span style="font-size: 18px">${rankChip(a.rank, a.wins)}</span><span style="font-size: 15px; color: #67636B">${stack(a.rank)}, paper trading</span>`;
-  const ranked = a && a.stage !== "challenge" && a.stage !== "funded";
   return `<section aria-label="bot" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 40px 72px; margin-top: 0; padding: 24px 0 48px">
 <div style="flex: 1 1 520px; min-width: 0">
 <div style="${LABEL}">${s.x ? `@${esc(s.x.handle)} · ` : ""}<a href="/bot/${encodeURIComponent(s.bot?.id || "")}" data-nav style="color: #67636B">public profile</a></div>
 <h1 style="margin: 14px 0 0; font-size: clamp(34px, 4.2vw, 60px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em; overflow-wrap: anywhere">${esc(s.bot?.name || "")}</h1>
 ${sub ? `<div style="margin-top: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px">${sub}</div>` : ""}
 </div>
-${a && ranked ? standing(a) : ""}
+${a ? standing(a) : ""}
 </section>`;
 }
 
@@ -178,7 +182,7 @@ export function dashboard(s: State): string {
     ? s.positions.map((p, i) => positionRow(p, i === s.positions.length - 1, a!.equityMicro)).join("")
     : `<p style="margin: 0; padding: 16px 0; ${NOTE}">no open positions.</p>`;
   const orders = s.orders.length
-    ? `<ol style="list-style: none; margin: 0; padding: 0">${s.orders.map((o, i) => orderRow(o, i === s.orders.length - 1)).join("")}</ol>`
+    ? `<ol style="list-style: none; margin: 0; padding: 0">${s.orders.map((o, i) => orderRow(o, i === s.orders.length - 1)).join("")}</ol>${s.moreOrders ? `<button type="button" data-act="more" style="min-height: 44px; margin-top: 8px; padding: 0; border: 0; background: transparent; color: #67636B; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer">show more</button>` : ""}`
     : `<p style="margin: 0; padding: 16px 0; ${NOTE}">nothing yet.</p>`;
   return page(header(s, "dashboard") + msg + top(s, a) + `<div style="display: flex; flex-wrap: wrap; gap: 72px; padding-top: 48px; border-top: 1px solid #D9D3C9">
 <section aria-label="account" style="flex: 1 1 620px; min-width: 0; margin-top: 0">${account(s, a)}</section>

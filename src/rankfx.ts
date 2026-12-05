@@ -27,16 +27,16 @@ function spotOf(a: Standing): Spot {
 export const spotOfAccount = (a: Account) => spotOf({ ...a, funded: a.stage === "funded", dollars: a.seatStack || a.startMicro / 1e6 });
 const spotOfProfile = (b: Profile["bot"]) => spotOf({ rank: b.rankIndex, wins: b.wins, stage: b.stage, funded: b.funded, passed: b.passed, dollars: b.seatStack || b.accountMicro / 1e6 });
 
-// The bot's latest move, from its latest session: a win is one step up, a third loss drops it to the rank below,
-// and a challenge or funded account ends somewhere else. A loss that moved nothing is no move.
+// The bot's latest move, from its latest session: a win is one step up, a loss one step down, and a challenge or
+// funded account ends somewhere else. A loss on the floor moved nothing and is no move.
 export function lastMove(p: Profile): { from: Spot; to: Spot } | null {
   const x: Session | undefined = p.sessions[0], to = spotOfProfile(p.bot);
   if (!x) return null;
   let from: Spot | undefined;
   if (x.kind === "funded") from = LADDER[15 + fundedN(x.startMicro / 1e6)];
   else if (x.kind === "challenge") from = challenge(fundedN(x.startMicro / 1e6));
+  else if (x.step != null) from = LADDER[x.rank * 3 + Math.min(2, x.step)];
   else if (x.result === "won" && (to.order < 15 ? Math.floor(to.order / 3) === x.rankAfter : x.rank === RANKS.length - 1)) from = [...LADDER].reverse().find((l) => l.order < to.order);
-  else if (x.result === "lost" && x.rankAfter < x.rank) from = { order: x.rank * 3, label: RANKS[x.rank].name, color: RANKS[x.rank].color };
   return from && from.label !== to.label ? { from, to } : null;
 }
 
@@ -385,6 +385,10 @@ ${paid ? `<div class="rfx-sub">$0 of house money</div>` : ""}
         const A2: Look = { ...E, pts: E.pts };
         roll(b, 320 * pace);
         await tween(340 * pace + 80, (t) => { morph(L, ease(t), A2); E.steps = 3 + (L.steps - 3) * t; E.white = 0.9 * (1 - t); E.scale = 0.93 + 0.07 * back(t); });
+      } else if (keyOf(a) === keyOf(b)) {
+        // A step down inside the rank: one mark goes dark in the same stone.
+        await tween(520, (t) => { E.steps = A.steps + (L.steps - A.steps) * easeIO(t); E.grey = 0.35 * Math.sin(t * Math.PI); lightUp(RED, 0.06 + 0.14 * Math.sin(t * Math.PI)); });
+        jolt("rfx-thump 0.35s ease-out"); lightUp(RED, 0.2); land(); return;
       } else {
         // The marks go dark, the stone cracks and greys, then shatters, and the one below drops into its place.
         await tween(260 * pace + 60, (t) => (E.steps = A.steps * (1 - t)));

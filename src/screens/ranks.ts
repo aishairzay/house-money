@@ -24,7 +24,7 @@ export function ranks(s: State): string {
     mine = `<div style="font-family: ${MONO}; font-size: 12px; color: #67636B">${name}'s rank</div>
 <h1 style="${H1}">${stepName(at, a!.wins)}</h1>
 <p style="margin: 14px 0 0; font-size: 18px">${dollars(rankAt(at).stack)} paper. next win: ${nextStep(at, a!.wins)}.</p>
-<p style="margin: 6px 0 0; font-size: 15px">${lossLine(at, a!.losses)}</p>
+<p style="margin: 6px 0 0; font-size: 15px">${lossLine(at, a!.wins)}</p>
 ${funded}`;
   }
 
@@ -66,7 +66,7 @@ ${HEIGHTS.map((_, k) => bar(k)).join("")}
 </div>
 <div style="margin-top: 48px; display: flex; flex-wrap: wrap; gap: 20px 32px">
 ${rule("a session", `up to ${RULES.days} days. +${RULES.winPct}% wins it, ${RULES.stopPct}% down loses it. ${RULES.sessionsPerDay} can start a day, ${RULES.sessionsPerDay} more for $${RULES.packUsd}.`)}
-${rule("the climb", `each win is one step: ${RANKS[3].name} 1, ${RANKS[3].name} 2, ${RANKS[3].name} 3, then ${RANKS[4].name} 1. ${RULES.losses} losses drop a rank.`)}
+${rule("the climb", `each win is one step up and each loss one step down: ${RANKS[3].name} 1, ${RANKS[3].name} 2, ${RANKS[3].name} 3, then ${RANKS[4].name} 1.`)}
 ${rule("funded", `clear ${RANKS[RANKS.length - 1].name} for the ${FUNDED[0].name} challenge: make ${RULES.challengeWinPct}% on paper before ${RULES.stopPct}% down.`)}
 </div>
 </section>`);

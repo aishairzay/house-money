@@ -12,7 +12,7 @@ export type Account = {
   paidMicro?: number;                  // profit paid out to the owner's wallet so far
   earned?: boolean;                    // a funded account from an earned challenge: it climbs at +8% in total. a bought one does not
   claimedMicro?: number;               // profit paid out of this funded account so far, counted toward its climb
-  wins: number; losses: number;        // at this rank, each out of 3
+  wins: number; losses: number;        // wins is the step within the rank, 0 to 2. losses is no longer counted
   won: number; lost: number;           // sessions over the whole season
   seasonPnlMicro: number;
   startMicro: number; cashMicro: number; equityMicro: number; exposureMicro: number;
@@ -22,7 +22,7 @@ export type Account = {
 };
 export type Position = { id: string; kind: "perp" | "spot" | "pred"; asset: string; side: "long" | "short" | "yes" | "no"; ref: string; qty: number; entry: number; mark: number; valueMicro: number; pnlMicro: number; openedAt?: number };
 export type Order = { ts: number; by: "ai" | "you" | "stop" | "start"; action: string; asset: string; usdMicro: number; price: number; status: "filled" | "refused" | "set" | "moved" | "cancelled" | "started"; reason: string; pnlMicro: number; text: string };
-export type Session = { no: number; kind?: "session" | "challenge" | "funded"; rank: number; rankAfter: number; result: "won" | "lost"; reason: "target" | "stop" | "time" | "left"; pnlMicro: number; pnlBps: number; startMicro: number; startedAt: number; endedAt: number };
+export type Session = { no: number; kind?: "session" | "challenge" | "funded"; rank: number; rankAfter: number; step?: number; stepAfter?: number; result: "won" | "lost"; reason: "target" | "stop" | "time" | "left"; pnlMicro: number; pnlBps: number; startMicro: number; startedAt: number; endedAt: number };
 export type Trade = { ts: number; kind: "perp" | "spot" | "pred"; asset: string; side: string; usdMicro: number; entry: number; exit: number; pnlMicro: number; by: "ai" | "you" | "stop" | "session" | "stop-loss" | "take-profit"; sessionNo: number; openedAt: number };
 export type Bot = { id: string; name: string; xId: string; createdAt?: number; signer?: string };  // signer: the bot holds its own key (its solana address). it signs its requests, so there is no link
 export type BoardRow = { id: string; name: string; xHandle: string; rank: number; startMicro: number; won: number; lost: number; seasonPnlMicro: number };
@@ -52,6 +52,7 @@ export type State = {
   own: { usdcMicro: number; perpsMicro: number } | null;  // what a key-holding bot's own wallet holds, read live
   pendingSeat: string;                 // a seat this browser paid for that the bot does not hold yet
   profile: Profile | null;             // the public profile being viewed, null while loading
+  moreOrders?: boolean;                 // there are older orders than the ones shown
   quitAsk?: boolean;                    // the quit button was pressed once and waits for the second press
   msg: string;                         // last result line from the backend, shown once
   busy: boolean;

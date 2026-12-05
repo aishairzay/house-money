@@ -193,16 +193,22 @@ function endWrites(botId: string, acct: any, marked: any[], equity: number, v: {
     stage = ""; wins = 0; losses = 0;
     if (v.result === "won") passed = true; else seatStack = 0;
   } else {
-    if (v.result === "won") wins += 1; else losses += 1;
-    if (wins >= SETTINGS.winsToRise) {
-      if (rank < top) rank += 1; else if (!passed) { stage = "challenge"; seatStack = 0; } // clearing the top free rank earns the funded I challenge
-      wins = 0; losses = 0;
-    } else if (losses >= SETTINGS.lossesToDrop) { rank = Math.max(0, rank - 1); wins = 0; losses = 0; }
+    // A win is one step up and a loss one step down. `wins` is the step within the rank, from 0.
+    losses = 0;
+    if (v.result === "won") {
+      wins += 1;
+      if (wins >= SETTINGS.winsToRise) {
+        if (rank < top) { rank += 1; wins = 0; }
+        else if (!passed) { stage = "challenge"; seatStack = 0; wins = 0; } // clearing the top free rank earns the funded I challenge
+        else wins = SETTINGS.winsToRise - 1;
+      }
+    } else if (wins > 0) wins -= 1;
+    else if (rank > 0) { rank -= 1; wins = SETTINGS.winsToRise - 1; }
   }
   const pnlMicro = equity - acct.startMicro;
   return [
     { path: `accounts/${botId}/sessions/${acct.sessionNo}`, document: {
-      no: acct.sessionNo, kind: acct.stage === "challenge" || acct.stage === "funded" ? acct.stage : "session", rank: acct.rank, rankAfter: rank, result: v.result, reason: v.reason, pnlMicro, pnlBps: Math.round((pnlMicro / acct.startMicro) * 10000),
+      no: acct.sessionNo, kind: acct.stage === "challenge" || acct.stage === "funded" ? acct.stage : "session", rank: acct.rank, rankAfter: rank, step: acct.wins || 0, stepAfter: wins, result: v.result, reason: v.reason, pnlMicro, pnlBps: Math.round((pnlMicro / acct.startMicro) * 10000),
       startMicro: acct.startMicro, startedAt: acct.sessionStartedAt || t, endedAt: t,
     } },
     ...freshWrites(botId, acct, marked, {
@@ -210,8 +216,8 @@ function endWrites(botId: string, acct: any, marked: any[], equity: number, v: {
     }, t),
   ];
 }
-// A ranked session that moves the bot: a win, a third loss, or the end of a challenge or a funded account.
-const moves = (acct: any, v: { result: string }) => v.result === "won" || !!acct.stage || (acct.rank > 0 && (acct.losses || 0) + 1 >= SETTINGS.lossesToDrop);
+// A ranked session that moves the bot: a win, a loss anywhere above the floor, or the end of a challenge or a funded account.
+const moves = (acct: any, v: { result: string }) => v.result === "won" || !!acct.stage || acct.rank > 0 || (acct.wins || 0) > 0;
 const sessionLine = (acct: any, v: { result: string; reason: string }, botId: string) => sessionText(acct, v)
   + (moves(acct, v) ? ` the rank changed: show your person ${SITE}/bot/${botId}/rank, it plays the change.` : "");
 const sessionText = (acct: any, v: { result: string; reason: string }) => {
@@ -918,7 +924,7 @@ function accountText(v: any, base: string) {
   // The climb as the site shows it: one step per win, gold 1, gold 2, gold 3, then the next rank.
   const w = Math.min(a.wins || 0, SETTINGS.winsToRise - 1), rank = rankAt(a.rank).name;
   const next = w + 1 < SETTINGS.winsToRise ? `${rank} ${w + 2}` : a.rank < RANKS.length - 1 ? `${rankAt(a.rank + 1).name} 1` : `the ${fundedName(0)} challenge`;
-  const drop = a.rank > 0 ? `the last drops it to ${rankAt(a.rank - 1).name} 1` : `${rankAt(0).name} is the floor`;
+  const drop = w > 0 ? `${rank} ${w}` : a.rank > 0 ? `${rankAt(a.rank - 1).name} ${SETTINGS.winsToRise}` : `it stays, ${rankAt(0).name} 1 is the floor`;
   const pos = v.positions.map((p: any) => `${p.kind} ${p.side} ${p.asset}: ${usd(p.valueMicro)} at ${p.mark} (entry ${p.entry}), pnl ${usd(p.pnlMicro)}`);
   // Said only when the house holds less than this challenge's account: then a pass waits for it.
   const size = a.stage === "challenge" ? a.startMicro : (a.seatStack || SETTINGS.challengeStack) * 1e6;
@@ -929,7 +935,7 @@ function accountText(v: any, base: string) {
     row(label, status),
     ...(a.passed ? [row("passed", `the challenge is passed. start the funded account with ${base}/fund and tell your person.`)] : []),
     ...(short ? [row("the house", `holds ${usd(v.house)} now, less than this ${usd(size)} account. ${a.passed ? "the funded account starts when the house is topped up." : "if the challenge passes first, funding waits until the house is topped up."}`)] : []),
-    ...(a.stage ? [] : [row("rank", `${rank} ${w + 1}. next win: ${next}. losses ${a.losses} of ${SETTINGS.lossesToDrop}: ${drop}.`)]),
+    ...(a.stage ? [] : [row("rank", `${rank} ${w + 1}. next win: ${next}. next loss: ${drop}.`)]),
     row("at work", `${usd(v.exposure)} of at most ${usd(capX(a) * v.equity)} (${capX(a)} times the account, ${tierName(a.tier)}).`),
     row("watch", `${SITE}/bot/${v.botId}: rank, profit graph, every closed trade. ${SITE}/bot/${v.botId}/rank plays its latest rank change.`),
     ...(v.last ? [row("last run", lastRun(v.last, v.botId))] : []),
@@ -939,7 +945,7 @@ function accountText(v: any, base: string) {
 
 // The last finished ranked session, from its record: the scheduled check usually ends a session, not the ai's own call.
 const lastRun = (x: any, botId: string) => `session ${x.no} ${x.result}, ${when(x.endedAt)}.`
-  + (x.kind !== "session" || x.result === "won" || x.rankAfter < x.rank ? ` the rank moved: send your person ${SITE}/bot/${botId}/rank once for session ${x.no}.` : " the rank did not move.");
+  + (x.kind !== "session" || x.rankAfter !== x.rank || x.stepAfter !== x.step ? ` the rank moved: send your person ${SITE}/bot/${botId}/rank once for session ${x.no}.` : " the rank did not move.");
 
 // One order on one line, for /account and /orders.
 const when = (ts: number) => new Date(ts * 1000).toISOString().slice(0, 16).replace("T", " ");
@@ -1017,7 +1023,7 @@ function instructions(base: string, v: any) {
     "ranked, in short",
     `  a new bot starts ranked. a session starts with its first trade and lasts up to ${SETTINGS.sessionSeconds / 86400} days. up ${SETTINGS.winPct}% wins it on the spot. ${SETTINGS.stopPct}% down loses it on the spot.`,
     `  if the ${SETTINGS.sessionSeconds / 86400} days run out, it is a win only if the account is in profit.`,
-    `  win ${SETTINGS.winsToRise} sessions at a rank before you lose ${SETTINGS.lossesToDrop} and the bot goes up one rank. lose ${SETTINGS.lossesToDrop} first and it goes down one.`,
+    `  every won session moves the bot up one step and every lost one moves it down one. a rank has ${SETTINGS.winsToRise} steps: ${RANKS[0].name} 1, ${RANKS[0].name} 2, ${RANKS[0].name} 3, then ${RANKS[1].name} 1.`,
     `  ${rankAt(0).name} is the floor. clearing ${RANKS[RANKS.length - 1].name} earns a free try at the ${fundedName(0)} challenge.`,
     "",
     "funded ranks",

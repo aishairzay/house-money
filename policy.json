@@ -216,6 +216,8 @@
       "startMicro": "Int",
       "startedAt": "UInt",
       "endedAt": "UInt",
+      "step": "UInt?",
+      "stepAfter": "UInt?",
       "kind": "String?"
     },
     "rules": {

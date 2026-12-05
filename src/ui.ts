@@ -22,7 +22,7 @@ export const RANKS = [
 export const FUNDED = ["I", "II", "III", "IV", "V"].map((n, i) => ({ name: "funded " + n, short: n, stack: RANKS[i].stack }));
 // The funded rank of a challenge or funded account, by its size.
 export const fundedOf = (micro: number) => FUNDED.find((f) => f.stack * 1e6 === micro) || FUNDED[0];
-export const RULES = { winPct: 5, stopPct: 5, wins: 3, losses: 3, days: 3, sessionsPerDay: 3, opensPerDay: 50, packUsd: 1, steadyX: 3, hardcoreX: 10, challengeWinPct: 8, challengeStack: 100 };
+export const RULES = { winPct: 5, stopPct: 5, wins: 3, days: 3, sessionsPerDay: 3, opensPerDay: 50, packUsd: 1, steadyX: 3, hardcoreX: 10, challengeWinPct: 8, challengeStack: 100 };
 // Which funded ranks the house can fund now, the same words as the api's /house. A pass at a bigger one waits.
 export function houseLine(held: number) {
   const n = FUNDED.filter((r) => r.stack * 1e6 <= held).length;
@@ -69,8 +69,27 @@ export const nextStep = (rank: number, wins: number) => {
   return w + 1 < RULES.wins ? `${rankAt(rank).name} ${w + 2}` : rank < RANKS.length - 1 ? `${RANKS[rank + 1].name} 1` : `the ${FUNDED[0].name} challenge`;
 };
 
-// Losses at this rank, and where the last one leads.
-export const lossLine = (rank: number, losses: number) => `<span style="color: ${losses ? "#A8402D" : "#1E1B22"}">${losses || 0} of ${RULES.losses} losses.</span> <span style="color: #67636B">${rank > 0 ? `the last one drops it to ${rankAt(rank - 1).name} 1.` : `${RANKS[0].name} is the floor.`}</span>`;
+// Where the next loss takes a ranked bot: one step down, and nowhere from the floor.
+export const lossStep = (rank: number, wins: number) => {
+  const w = Math.min(Math.max(wins || 0, 0), RULES.wins - 1);
+  return w > 0 ? `${rankAt(rank).name} ${w}` : rank > 0 ? `${RANKS[rank - 1].name} ${RULES.wins}` : "";
+};
+export const lossLine = (rank: number, wins: number) => { const to = lossStep(rank, wins); return `<span style="color: #67636B">${to ? `a loss: back to ${to}.` : `${RANKS[0].name} 1 is the floor: a loss stays here.`}</span>`; };
+
+// The whole ladder as bars, small: five free ranks on paper, then five funded ranks on house money, with the bot's
+// own rank marked. Under a free rank, its three steps.
+const BARS = [14, 22, 30, 38, 48, 58, 68, 78, 88, 100];
+export function ladder(at: number, wins: number | null, tag: string) {
+  const bar = (h: number, k: number) => {
+    const free = k < RANKS.length, here = k === at;
+    const box = free ? `border: 1px dashed #B4ADA2; background: ${RANKS[k].color}` : `background: ${GRAD}`;
+    const steps = here && wins != null ? `<div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: calc(100% + 6px); display: flex; gap: 3px">${[0, 1, 2].map((i) => `<span style="flex: 1 1 0; height: 4px; background: ${i <= wins ? "#1E1B22" : "#D9D3C9"}"></span>`).join("")}</div>` : "";
+    const name = here ? `<span style="position: absolute; ${k > 6 ? "right: 0" : "left: 0"}; bottom: calc(100% + 8px); padding: 3px 7px; background: #1E1B22; color: #F3F0EA; white-space: nowrap; font-family: ${MONO}; font-size: 10px">${tag}</span>` : "";
+    return `<li${here ? ` aria-current="step"` : ""} title="${free ? RANKS[k].name : FUNDED[k - RANKS.length].name}" style="position: relative; flex: 1 1 0; min-width: 0${k === RANKS.length ? "; margin-left: 8px" : ""}">${name}<div aria-hidden="true" style="height: ${h}px; box-sizing: border-box; ${box}${here ? "; outline: 1px solid #1E1B22; outline-offset: 3px" : ""}"></div>${steps}</li>`;
+  };
+  return `<ol aria-label="all ten ranks, ${tag} marked" style="list-style: none; margin: 0; padding: 26px 0 0; display: flex; align-items: flex-end; gap: 5px">${BARS.map(bar).join("")}</ol>
+<div aria-hidden="true" style="margin-top: 18px; display: flex; gap: 5px; font-family: ${MONO}; font-size: 10px; color: #67636B"><span style="flex: 5 1 0">paper</span><span style="flex: 5 1 0; margin-left: 8px; color: #1E1B22">house money</span></div>`;
+}
 
 // The kind of a position or trade, with its venue logo.
 export function kindTag(kind: string) {
