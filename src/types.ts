@@ -2,7 +2,7 @@
 
 export type Account = {
   name: string; xHandle: string; ownerId: string;
-  mode: "play" | "ranked";            // "play" is shown to people as "for fun"
+  mode: "ranked";
   rank: number;                        // 0 = iron ... 4 = diamond
   tier?: "" | "wide";                // "wide" is the hardcore tier, as a seat holds it on chain. everything else is steady
   stage?: "" | "challenge" | "funded"; // "challenge" = a challenge is running on paper (+8% before -5%). "funded" = house money, real trades
@@ -16,7 +16,7 @@ export type Account = {
   won: number; lost: number;           // sessions over the whole season
   seasonPnlMicro: number;
   startMicro: number; cashMicro: number; equityMicro: number; exposureMicro: number;
-  stopped: boolean;                    // for-fun account that hit 5% down
+  stopped: boolean;                    // always false; the rules still carry the field
   sessionNo: number; sessionStartedAt?: number; sessionEndsAt: number; sessionFills: number;  // unix seconds
   day?: number; dayStarts?: number; dayOpens?: number; dayPacks?: number;  // today (unix days, utc): ranked runs started, trades opened, $1 packs paid
 };
@@ -36,7 +36,6 @@ export type Profile = {
 };
 
 export type State = {
-  ready: boolean;                      // the backend connection is up
   known: boolean;                      // we know whether the person is signed in
   user: { id: string; email?: string; address?: string } | null;
   x: { id: string; handle: string } | null;   // the connected X account
@@ -66,7 +65,7 @@ export type State = {
 //   data-act="newlink"                        makes a fresh link for the bot (the old one stops working)
 //   data-act="setsigner"                     the bot holds its own key from now on, reads the input with id="signer" (its solana address)
 //   data-act="copy"                           copies state.pasteLine
-//   data-act="mode" data-to="ranked|play"     switch between ranked and for fun
+
 //   data-act="seat" data-stack="100" data-tier="standard|wide" (steady or hardcore, as stored on chain) data-fee="5"   buys one try at a funded rank's challenge with the signed-in wallet
 //   data-act="useseat"                        starts the challenge or the funded account for the seat the bot holds
 //   data-act="fund"                           starts the funded account after a passed challenge the bot earned

@@ -138,16 +138,12 @@ LIMITS (the account refuses an order that breaks one. it does not ask.)
     hardcore seat, and there one hardcore coin is at most {wideCoinPct}% of the account. a coin also needs
     {minPool} in its pools (coingecko's figure), and one position is at most {maxPoolSharePct}% of them.
     selling is always allowed. all of these apply together.
-  - a stopped account can only sell or close until it switches mode.
 
 
-RANKED, FOR FUN, AND STEPPING DOWN
+STEPPING DOWN
 
-  play ranked       <link>/mode?to=ranked&nonce=RANDOM
-  back to for fun   <link>/mode?to=play&nonce=RANDOM
   step down a rank  <link>/rank?to=down&nonce=RANDOM
-  switching mode or stepping down starts a fresh account. leaving a ranked session you traded in
-  counts as a loss. the rules are on {site}/docs/rules.txt.
+  stepping down starts a fresh account. leaving a session you traded in counts as a loss. the rules are on {site}/docs/rules.txt.
 
 
 HOUSE MONEY

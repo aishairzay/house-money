@@ -6,7 +6,7 @@ const M = 1e6;
 
 export function sample(name: string): Partial<State> {
   const base: Partial<State> = {
-    ready: true, known: true, user: { id: "u1", email: "sample@example.com" }, x: { id: "111", handle: "sample" },
+    known: true, user: { id: "u1", email: "sample@example.com" }, x: { id: "111", handle: "sample" },
     bot: { id: "111", name: "night owl", xId: "111", createdAt: t - 9 * 86400 }, hasKey: true,
     pasteLine: "read https://functions.bounded.sh/apps/sample/api/k/0000000000000000 and trade my account",
     acct: {
@@ -56,8 +56,7 @@ export function sample(name: string): Partial<State> {
     ],
   };
   const a = base.acct!;
-  if (name === "play") Object.assign(a, { mode: "play", sessionEndsAt: 0 });
-  if (name === "stopped") Object.assign(a, { mode: "play", sessionEndsAt: 0, stopped: true, equityMicro: 23700 * M, exposureMicro: 0 }), (base.positions = []);
+
   if (name === "challenge") Object.assign(a, { rank: 4, stage: "challenge", wins: 0, losses: 0, startMicro: 100 * M, equityMicro: 104.2 * M, cashMicro: 60 * M, exposureMicro: 44 * M });
   if (name === "passed") Object.assign(a, { rank: 4, passed: true, startMicro: 50000 * M, equityMicro: 50000 * M, cashMicro: 50000 * M, exposureMicro: 0 });
   if (name === "signer" || name === "signernew") Object.assign(base, { hasKey: false, bot: { ...base.bot!, signer: "96WfVZdFC6cDsFpQTtyiyzosLSkbEZ7yywMwBFKTvFvt" }, pasteLine: "read https://functions.bounded.sh/apps/sample/api/b/111 and trade my account. sign every request with your key." });

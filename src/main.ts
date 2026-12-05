@@ -281,7 +281,6 @@ const actions: Record<string, (el: HTMLElement) => any> = {
     await refresh();
   }),
   copy: () => { navigator.clipboard?.writeText(s.pasteLine); s.msg = "copied."; render(); },
-  mode: (el) => act(() => call("mode", { to: el.dataset.to as string })),
   stepdown: () => act(() => call("rank", { to: "down" })),
 };
 document.addEventListener("click", (e) => {

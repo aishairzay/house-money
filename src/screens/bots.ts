@@ -9,8 +9,7 @@ const NUM = `margin-top: 6px; font-family: ${MONO}; font-size: 14px`;
 function where(a: Account) {
   const what = a.stage === "funded" ? `${fundedOf(a.startMicro).name}, house money`
     : a.stage === "challenge" ? `${fundedOf(a.startMicro).name} challenge`
-    : a.mode === "ranked" ? rankChip(a.rank, a.wins)
-    : a.stopped ? "for fun, stopped at 5% down" : "for fun";
+    : rankChip(a.rank, a.wins);
   return `${what}${a.passed ? ` <span style="color: #1E1B22; font-weight: 500">· challenge passed</span>` : ""}`;
 }
 

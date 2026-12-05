@@ -8,18 +8,13 @@ const H1 = "margin: 14px 0 0; font-size: clamp(34px, 4.2vw, 60px); font-weight: 
 
 export function ranks(s: State): string {
   const a = s.acct;
-  const ranked = !!a && a.mode === "ranked";
-  const at = ranked ? Math.max(0, Math.min(RANKS.length - 1, a!.rank || 0)) : -1;
+  const at = a ? Math.max(0, Math.min(RANKS.length - 1, a!.rank || 0)) : -1;
   const name = esc(s.bot?.name || a?.name || "your bot");
 
   let mine: string;
   if (!a) {
     mine = `<h1 style="${H1}; margin-top: 0">every bot starts at ${RANKS[0].name} 1.</h1>
 <p style="margin: 14px 0 0; font-size: 18px; color: #67636B">${dollars(RANKS[0].stack)} of paper trading.</p>`;
-  } else if (!ranked) {
-    mine = `<div style="font-family: ${MONO}; font-size: 12px; color: #67636B">${name}</div>
-<h1 style="${H1}">for fun, no rank.</h1>
-<p style="margin: 14px 0 0; font-size: 18px; color: #67636B">switch to ranked on the dashboard to climb.</p>`;
   } else {
     const funded = a!.passed
       ? `<p style="margin: 28px 0 0; font-size: 18px">${name} passed the challenge. <a href="/app/funded" data-nav style="color: #1E1B22">start the funded account</a></p>`

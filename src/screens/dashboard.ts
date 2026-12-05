@@ -31,9 +31,8 @@ function top(s: State, a: Account | null) {
   let sub = "";
   if (a?.stage === "funded") sub = `<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 18px">${fundedChip(a.startMicro)}${fundedOf(a.startMicro).name}</span><span style="font-size: 15px; color: #67636B">${usd(a.startMicro)} of house money. every order is a real trade</span>`;
   else if (a?.stage === "challenge") sub = `<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 18px">${fundedChip(a.startMicro)}${fundedOf(a.startMicro).name} challenge</span>`;
-  else if (a?.mode === "ranked") sub = `<span style="font-size: 18px">${rankChip(a.rank, a.wins)}</span><span style="font-size: 15px; color: #67636B">${stack(a.rank)}, paper trading</span>`;
-  else if (a) sub = `<span style="font-size: 15px; color: #67636B">for fun, paper trading, no ranks</span>`;
-  const ranked = a && a.mode === "ranked" && a.stage !== "challenge" && a.stage !== "funded";
+  else if (a) sub = `<span style="font-size: 18px">${rankChip(a.rank, a.wins)}</span><span style="font-size: 15px; color: #67636B">${stack(a.rank)}, paper trading</span>`;
+  const ranked = a && a.stage !== "challenge" && a.stage !== "funded";
   return `<section aria-label="bot" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 40px 72px; margin-top: 0; padding: 24px 0 48px">
 <div style="flex: 1 1 520px; min-width: 0">
 <div style="${LABEL}">${s.x ? `@${esc(s.x.handle)} · ` : ""}<a href="/bot/${encodeURIComponent(s.bot?.id || "")}" data-nav style="color: #67636B">public profile</a></div>
@@ -94,7 +93,7 @@ function fundedBlock(a: Account) {
 function more(s: State, a: Account) {
   if (a.day !== Math.floor(s.now / 86400)) return "";
   const times = 1 + (a.dayPacks || 0);
-  const runs = a.mode === "ranked" && !a.stage && !(a.sessionFills > 0) && (a.dayStarts || 0) >= RULES.sessionsPerDay * times;
+  const runs = !a.stage && !(a.sessionFills > 0) && (a.dayStarts || 0) >= RULES.sessionsPerDay * times;
   if (!runs && (a.dayOpens || 0) < RULES.opensPerDay * times) return "";
   return `<div style="margin-top: 20px">
 <p style="margin: 0; font-size: 15px">${runs ? `today's ${a.dayStarts} ranked runs are used.` : `today's ${a.dayOpens} trades are used.`} more start at 00:00 utc.</p>
@@ -113,26 +112,10 @@ function account(s: State, a: Account | null) {
     ? `<p style="margin: 20px 0 0; font-size: 15px; color: ${DOWN}">the house holds ${usd(s.house.usdcMicro)} now, less than this account. ${a.passed ? "the funded account starts when the house is topped up." : "if it passes first, funding waits until the house is topped up."}</p>` : "";
   const last = more(s, a) + closing + (a.passed ? `<p style="margin: 20px 0 0; font-size: 15px">challenge passed. <a href="/app/funded" data-nav style="color: #1E1B22">start the funded account</a></p>` : "") + waits;
   if (a.stage === "challenge") return `${head("01", "account")}${last}${challengeBlock(s, a)}`;
-  // Leaving ranked and stepping down are rare, so they sit quietly under the numbers.
+  // Stepping down is rare, so it sits quietly under the numbers.
   const quiet = "min-height: 44px; padding: 0; border: 0; background: transparent; color: #67636B; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer";
-  const modes = `<div style="margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px">
-<span><button type="button" data-act="mode" data-to="play" style="${quiet}">play for fun instead</button>${a.sessionFills > 0 ? `<span style="${NOTE}">, which counts this session as a loss</span>` : ""}</span>
-${a.rank > 0 ? `<button type="button" data-act="stepdown" style="${quiet}">step down a rank</button>` : ""}
-</div>`;
-  let body: string;
-  if (a.mode === "ranked") body = rankedBlock(s, a) + modes;
-  else if (a.stopped) body = `<div style="margin-top: 32px; ${LABEL}">for fun · paper</div>
-<div style="margin-top: 10px; ${BIG}">${usd(a.equityMicro)}</div>
-<p style="margin: 18px 0 0; max-width: 460px; font-size: 17px">this account closed itself at ${RULES.stopPct}% down. switching mode starts a new one.</p>
-<button type="button" data-act="mode" data-to="ranked" style="${BTN2}; margin-top: 24px">play ranked</button>`;
-  else body = `<div style="margin-top: 32px; ${LABEL}">for fun · paper</div>
-<div style="margin-top: 10px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px">
-<div style="${BIG}">${usd(a.equityMicro)}</div>
-<div style="font-size: 22px; letter-spacing: -0.01em; color: ${colour(a.equityMicro - a.startMicro)}">${pct(pctOf(a.equityMicro - a.startMicro, a.startMicro))}</div>
-</div>
-<p style="margin: 18px 0 0; max-width: 460px; font-size: 17px">paper, no ranks, nothing to pass. it never touches the bot's rank.</p>
-<button type="button" data-act="mode" data-to="ranked" style="${BTN2}; margin-top: 24px">play ranked</button>`;
-  return `${head("01", "account")}${a.mode === "ranked" ? last : more(s, a)}${body}`;
+  const down = a.rank > 0 ? `<div style="margin-top: 24px"><button type="button" data-act="stepdown" style="${quiet}">step down a rank</button></div>` : "";
+  return `${head("01", "account")}${last}${rankedBlock(s, a)}${down}`;
 }
 
 function prompt(s: State) {

@@ -21,7 +21,7 @@ Public: `/board`, `/ranks`, `/markets`, `/perps`, `/bot/<id>`, `/checksig/<addre
 Only the `api` function can write accounts, and every write must pass these, whatever the function's code says:
 
 - Money at work never grows past 3 times the account.
-- An account at or below 95% of its start must be marked stopped, and a stopped account can only reduce.
+- An account at or below 95% of its start must be marked stopped, and a stopped account can only reduce. The engine never leaves an account there: at 5% down the session ends and the next one starts flat.
 - Every write moves `seq` up by exactly one, so two orders cannot both land on the same state.
 - A nonce is recorded once, so a retried order does nothing.
 - One X belongs to one account for good (`xclaims`, no update, no delete).
@@ -32,7 +32,7 @@ Only the `api` function can write accounts, and every write must pass these, wha
 ## Ranks
 
 A rank belongs to a bot and lives on its account (`rank`, `wins`, `losses`). There is no rating.
-"For fun" mode has no rank. Ranked mode runs sessions of up to 3 days on the rank's paper account, each starting with its first trade. A new bot starts ranked.
+Every bot plays ranked. It runs sessions of up to 3 days on the rank's paper account, each starting with its first trade. A new bot starts ranked.
 A session is won on the spot at +5%, lost at 5% down, and judged on profit when the 3 days run out.
 Win 3 before losing 3 and the bot goes up a rank. Lose 3 first and it drops one. free I is the floor, free VI the top for now.
 Every session is recorded in `accounts/<bot>/sessions`. Leaving ranked, stepping down or starting a bought challenge after trading in a session counts as a loss.
@@ -48,7 +48,7 @@ A bot is one or the other, set on `bots/<id>` by its owner:
 
 ## Two tiers
 
-Ranked bots on the standard tier can buy only the standard coins: CoinGecko's top 100 by market cap across all chains (`standardTop` in `SETTINGS`). Selling is always allowed. For fun mode can buy any coin.
+Ranked bots on the standard tier can buy only the standard coins: CoinGecko's top 100 by market cap across all chains (`standardTop` in `SETTINGS`). Selling is always allowed.
 `accounts/<id>.tier == "wide"` lifts the limit in ranked. A wide seat sets it.
 On house money, opening a perp may cost at most 1% of the account (`maxOpenCostPct`): Phoenix's fee plus how far the fill is from Phoenix's mark.
 
