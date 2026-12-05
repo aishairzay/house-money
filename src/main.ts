@@ -16,16 +16,23 @@ import { ranks } from "./screens/ranks";
 import { funded, FEE } from "./screens/funded";
 
 const APP_ID = "66083f57734a8e03028f0c5b";
+const CHAIN = "solana_mainnet";
 const API = `https://functions.bounded.sh/apps/${APP_ID}/api`;
 
 const s: State = {
-  ready: false, known: false, user: null, x: null, xError: "", bot: null, setup: "", approve: "", hasKey: false, pasteLine: "",
+  known: false, user: null, x: null, xError: "", bot: null, setup: "", approve: "", hasKey: false, pasteLine: "",
   acct: null, positions: [], orders: [], sessions: [], board: [], markets: null, house: null, own: null, pendingSeat: "", profile: null, msg: "", busy: false,
   now: Math.floor(Date.now() / 1000),
 };
 let sdk: any = null;
 let stops: Array<() => any> = [];
 let wantApp = false;
+// A press before the page has finished loading waits for it, so no press is lost.
+let ready = () => {};
+const booted = new Promise<void>((done) => (ready = done));
+// The button whose action is running, so it can show that it was pressed.
+let pressed = "";
+const pressKey = (el: HTMLElement) => JSON.stringify(el.dataset);
 let sampled = false;
 let missing = false;                   // the bot profile asked for does not exist
 let loaded = "";                       // which markets or profile the current screen has asked for
@@ -70,9 +77,8 @@ function setKey() {
 async function boot() {
   render();
   sdk = await import("@bounded-sh/client");
-  // The backend says which network the app is on: "" on the simulator, "solana_mainnet" once it has moved.
-  const chain = await fetch(`${API}/net`).then((r) => r.json()).then((r) => r.chain || "").catch(() => "");
-  await sdk.init({ appId: APP_ID, walletLogin: true, ...(chain ? { chain } : {}) });
+  await sdk.init({ appId: APP_ID, walletLogin: true, chain: CHAIN });
+  ready();
   sdk.onAuthStateChanged(async (u: any) => {
     s.user = u && !u.isAnonymous ? u : null;
     if (s.user) localStorage.setItem("hm:in", "1"); else if (!sdk.getAuthLoading()) localStorage.removeItem("hm:in");
@@ -81,11 +87,10 @@ async function boot() {
     if (s.user || !sdk.getAuthLoading()) s.known = true;
     render();
   });
-  await sdk.subscribe("accounts", { limit: 200, onData: (list: any[]) => {
+  sdk.subscribe("accounts", { limit: 200, onData: (list: any[]) => {
     s.board = (list || []).filter((a) => a.mode === "ranked" && a.fills > 0).sort((a, b) => b.rank - a.rank || b.seasonPnlMicro - a.seasonPnlMicro).slice(0, 50).map((a) => ({ ...a, id: idOf(a) }));
     render();
   }, onError: () => {} });
-  s.ready = true;
   if (!sdk.getAuthLoading() && !sdk.getCurrentUser()) s.known = true;
   render();
 }
@@ -225,7 +230,8 @@ const actions: Record<string, (el: HTMLElement) => any> = {
   claim: () => act(async () => { await call("claim", {}); loaded = ""; }),
   signin: () => {
     if (s.user || (!s.known && localStorage.getItem("hm:in"))) return go("/app");
-    if (s.ready) { wantApp = true; act(async () => { await sdk.openBoundedWidget({ methods: ["google"], wallet: true }); }); }
+    wantApp = true;
+    act(async () => { await booted; await sdk.openBoundedWidget({ methods: ["google"], wallet: true }); });
   },
   signout: () => act(async () => { await sdk.logout(); go("/"); }),
   connectx: () => act(async () => { await sdk.connect("x"); }),
@@ -284,7 +290,7 @@ document.addEventListener("click", (e) => {
   const cp = (e.target as HTMLElement).closest("[data-copy]") as HTMLElement | null;
   if (cp) { navigator.clipboard?.writeText(cp.dataset.copy!); cp.textContent = "copied"; return; }
   const el = (e.target as HTMLElement).closest("[data-act]") as HTMLElement | null;
-  if (el && actions[el.dataset.act as string]) { e.preventDefault(); return actions[el.dataset.act as string](el); }
+  if (el && actions[el.dataset.act as string]) { e.preventDefault(); if (!s.busy) pressed = pressKey(el); return actions[el.dataset.act as string](el); }
   const nav = (e.target as HTMLElement).closest("a[data-nav]") as HTMLAnchorElement | null;
   if (nav) { e.preventDefault(); return go(nav.getAttribute("href") as string); }
 });
@@ -444,6 +450,10 @@ function playLast() {
 }
 
 function render() {
+  draw();
+  document.querySelectorAll("[data-act]").forEach((el: any) => el.classList.toggle("busy", s.busy && pressKey(el) === pressed));
+}
+function draw() {
   const p = path();
   if (!p.startsWith("/app") && !p.startsWith("/bot/")) {
     if (!$("lb")) mountLanding();

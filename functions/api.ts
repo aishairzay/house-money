@@ -658,6 +658,9 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
     ...(starts ? { sessionStartedAt: t, sessionEndsAt: t + SETTINGS.sessionSeconds } : {}) };
   const over = verdict(account, m.equity, t);
   const down = !over && !acct.stopped && isDown(m.equity, acct);
+  // An order that opens has to leave the account above the stop. Its own fee and fill could otherwise close everything
+  // in the same moment it fills.
+  if (opens && isDown(m.equity, acct)) return refuse(`the account is ${usd(acct.equityMicro)} and closes at ${usd(downAt(acct))}. this order's own cost (the fee, and how far the fill is from the price it is valued at) would take it to ${usd(m.equity)}, so it would fill and close at once. try a smaller size.`);
   const traded = next.open ? [] : [{ path: `accounts/${bot.botId}/positions/${pid}`, document: { ...clean(nextMarked), updatedAt: t } }];
   // Every closing fill, whole or part, goes on the bot's public record.
   const closed = opens ? [] : [tradeWrite(bot.botId, `${t}-${nonce}`, cur, sizeMicro, price, pnlMicro, exit || "ai", acct.sessionNo, t)];
