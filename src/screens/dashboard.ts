@@ -175,7 +175,7 @@ function orderRow(o: Order, last: boolean) {
   return `<li style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding: 14px 0; border-top: 1px solid #D9D3C9${last ? "; border-bottom: 1px solid #D9D3C9" : ""}">
 <span style="flex: 0 0 44px; font-family: ${MONO}; font-size: 12px; color: #67636B">${clock(o.ts)}</span>
 <span style="flex: 0 0 40px"><span style="display: inline-block; ${who}; font-family: ${MONO}; font-size: 11px">${esc(o.by)}</span></span>
-<span style="flex: 1 1 220px; min-width: 0; font-size: 16px; overflow-wrap: anywhere">${esc(o.text)}</span>
+<span style="flex: 1 1 220px; min-width: 0; font-size: 16px; overflow-wrap: anywhere">${esc(o.text.replace(/^waiting order: /, ""))}</span>
 <span style="font-family: ${MONO}; font-size: 12px">${result}</span>
 </li>`;
 }
