@@ -401,6 +401,52 @@ async function sellCoin(ctx: any, seat: string, mint: string, raw: number, all: 
   return send(ctx, chainPath("swaps", seat), { dir: "sell", mint, amount });
 }
 
+// A post on X about the bot, once a day, adds a day's runs and trades again for free. The post has to come from the
+// bot's own X account (the id X gave when the person connected it), tag us, and be from the last day. Following us is
+// asked for and not checked: X shows who follows whom only through its paid api.
+const X_US = "housemoneygg";
+const samplePost = (a: any, botId: string) => {
+  const at = a.stage === "funded" ? "trading house money" : a.stage === "challenge" ? "in the challenge for house money" : `at ${rankAt(a.rank || 0).name} ${(a.wins || 0) + 1}`;
+  return `my ai ${a.name || "bot"} is trading on @${X_US}. it is ${at}. watch it: ${SITE}/bot/${botId}`;
+};
+const postOffer = (a: any, botId: string, link: string) => [
+  `a post on x adds ${SETTINGS.sessionsPerDay} ranked runs and ${SETTINGS.opensPerDay} trades for today, free, once a day.`,
+  `  1. your person posts from @${a.xHandle}, the x account this bot is connected to. the post tags @${X_US}, and they follow @${X_US}.`,
+  `     a sample: ${samplePost(a, botId)}`,
+  `     ready to post: https://x.com/intent/post?text=${encodeURIComponent(samplePost(a, botId))}`,
+  `  2. read ${link}?url=LINK_TO_THE_POST within a day of posting.`,
+].join("\n");
+async function usePost(ctx: any, botId: string, link: string): Promise<{ ok: boolean; text: string }> {
+  const id = (link.match(/^https:\/\/(?:www\.|mobile\.)?(?:x|twitter)\.com\/\w{1,15}\/status\/(\d{1,25})(?:[/?#].*)?$/) || [])[1];
+  if (!id) return { ok: false, text: "that is not a link to a post on x. it looks like https://x.com/name/status/123." };
+  const bot = /^\w{1,64}$/.test(botId) ? await ctx.bounded.get(`bots/${botId}`) : null;
+  if (!bot) return { ok: false, text: "there is no such bot." };
+  let post: any;
+  try {
+    const r = await fetch(`https://cdn.syndication.twimg.com/tweet-result?id=${id}&token=a`, { signal: AbortSignal.timeout(8000) });
+    if (r.status === 404) return { ok: false, text: "x shows no post at that link. is it public?" };
+    if (!r.ok) throw new Error(String(r.status));
+    post = await r.json();
+  } catch { return { ok: false, text: "x could not be read right now. nothing was counted. try again in a minute." }; }
+  if (String(post?.user?.id_str || "") !== String(bot.xId)) return { ok: false, text: `that post is not from @${bot.xHandle}, the x account this bot is connected to.` };
+  const tagged = (post.entities?.user_mentions || []).some((m: any) => String(m.screen_name).toLowerCase() === X_US) || new RegExp(`@${X_US}\\b`, "i").test(String(post.text || ""));
+  if (!tagged) return { ok: false, text: `the post has to tag @${X_US}.` };
+  const posted = Math.floor(Date.parse(post.created_at) / 1000);
+  if (!(now() - posted < 86400)) return { ok: false, text: "that post is more than a day old. post a new one." };
+  const done = { ok: true, text: `counted. ${SETTINGS.sessionsPerDay} more ranked runs and ${SETTINGS.opensPerDay} more trades for today.` };
+  for (let i = 0; i < 3; i++) {
+    const a = await ctx.bounded.get(`accounts/${botId}`);
+    if (!a) return { ok: false, text: "that bot has no account yet." };
+    const t = now(), today = Math.floor(t / 86400), fresh = a.day !== today;
+    if (await ctx.bounded.get(`accounts/${botId}/nonces/post-${id}`)) return { ok: false, text: "that post is already counted." };
+    if (a.postDay === today) return { ok: false, text: "today's post is already counted. one a day. the next counts from 00:00 utc." };
+    const doc = { ...clean(a), seq: a.seq + 1, updatedAt: t, day: today, dayOpens: fresh ? 0 : a.dayOpens || 0, dayStarts: fresh ? 0 : a.dayStarts || 0, dayPacks: (fresh ? 0 : a.dayPacks || 0) + 1, postDay: today };
+    try { await ctx.bounded.setMany([{ path: `accounts/${botId}/nonces/post-${id}`, document: { ts: t } }, { path: `accounts/${botId}`, document: doc }]); return done; }
+    catch { /* another write landed first: read again */ }
+  }
+  return { ok: false, text: "the post is fine but could not be counted right now. try again in a minute." };
+}
+
 // A person took a seat for this bot with their wallet. A paid seat starts its challenge. A passed challenge funds the seat.
 // `short` is set when the house holds too little to fund it.
 // A pack paid on chain ($1 into the house, fixed by the runs rule) adds a day's runs and trades again to one bot's
@@ -585,7 +631,8 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
   const starts = opens && !acct.stage && !(acct.sessionFills > 0);
   const tomorrow = `from 00:00 utc, in ${Math.ceil(((today + 1) * 86400 - t) / 3600)} hours`;
   const paid = packs ? `, ${1 + packs} times that today with what your person paid` : "";
-  const buy = `or your person adds ${SETTINGS.sessionsPerDay} runs and ${SETTINGS.opensPerDay} trades for today for $${SETTINGS.packUsd} (it keeps spam out): ${SITE}/app/bot/${bot.botId}`;
+  const free = acct.postDay === today ? "" : `. or free, once a day: your person posts about you on x and tags @${X_US}. read how at ${PUBLIC}/post/${bot.botId}`;
+  const buy = `or your person adds ${SETTINGS.sessionsPerDay} runs and ${SETTINGS.opensPerDay} trades for today for $${SETTINGS.packUsd} (it keeps spam out): ${SITE}/app/bot/${bot.botId}${free}`;
   if (opens && opensToday >= SETTINGS.opensPerDay * (1 + packs)) return { ok: false, status: "refused", text: `refused. a bot opens at most ${SETTINGS.opensPerDay} trades a day${paid}. closing is not limited. more ${tomorrow}, ${buy}. nothing happened.`, account: acct };
   if (starts && startsToday >= SETTINGS.sessionsPerDay * (1 + packs)) return { ok: false, status: "refused", text: `refused. this trade would start a new ranked session, and a bot starts at most ${SETTINGS.sessionsPerDay} a day${paid}. the next can start ${tomorrow}, ${buy}. nothing happened.`, account: acct };
   const pid = isPerp ? "perp-" + ref : isPred ? `pred-${ref}-${yesNo}` : "spot-" + ref;
@@ -1007,6 +1054,7 @@ function instructions(base: string, v: any) {
     "  money",
     `    start funded          ${base}/fund     (after a passed challenge)`,
     `    pay out profit        ${base}/claim    (house money only)`,
+    `    more runs today, free ${base}/post     (your person posts about you on x. once a day)`,
     `    quit house money      ${base}/quit?nonce=RANDOM   (closes the funded account now. profit pays out, the rest goes back to the house)`,
     "",
     "the rules. the account refuses an order that breaks one. it does not ask.",
@@ -1175,6 +1223,13 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       const out = await useSeat(ctx, parts[1] || "");
       return json(out, out.ok ? 200 : 400);
     }
+    if (parts[0] === "post") {
+      // Open to anyone: the post's author is the proof. With no link it says what to post.
+      const link = url.searchParams.get("url") || "";
+      if (!link) { const a = await ctx.bounded.get(`accounts/${parts[1]}`); return a ? text(postOffer(a, parts[1], `${PUBLIC}/post/${parts[1]}`)) : text("there is no such bot.", 404); }
+      const out = await usePost(ctx, parts[1] || "", link);
+      return wantsJson ? json(out, out.ok ? 200 : 400) : text(out.text, out.ok ? 200 : 400);
+    }
     if (parts[0] === "runs") {
       const out = await usePack(ctx, parts[1] || "");
       return json(out, out.ok ? 200 : 400);
@@ -1324,6 +1379,12 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
     if (route === "fund") {
       const out = await fund(ctx, bot, base);
       return wantsJson ? json(out, out.status) : text(out.text, out.status);
+    }
+    if (route === "post") {
+      const link = url.searchParams.get("url") || "";
+      if (!link) { const a = await ctx.bounded.get(`accounts/${bot.botId}`); return text(a ? postOffer(a, bot.botId, `${base}/post`) : "trade once first. then a post can add runs."); }
+      const out = await usePost(ctx, bot.botId, link);
+      return wantsJson ? json(out) : text(out.text);
     }
     if (route === "claim") {
       const out = await claim(ctx, bot, by);

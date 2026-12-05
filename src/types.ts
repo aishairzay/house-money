@@ -18,7 +18,7 @@ export type Account = {
   startMicro: number; cashMicro: number; equityMicro: number; exposureMicro: number;
   stopped: boolean;                    // always false; the rules still carry the field
   sessionNo: number; sessionStartedAt?: number; sessionEndsAt: number; sessionFills: number;  // unix seconds
-  day?: number; dayStarts?: number; dayOpens?: number; dayPacks?: number;  // today (unix days, utc): ranked runs started, trades opened, $1 packs paid
+  day?: number; dayStarts?: number; dayOpens?: number; dayPacks?: number; postDay?: number;  // today (unix days, utc): ranked runs started, trades opened, $1 packs paid
 };
 export type Position = { id: string; kind: "perp" | "spot" | "pred"; asset: string; side: "long" | "short" | "yes" | "no"; ref: string; qty: number; entry: number; mark: number; valueMicro: number; pnlMicro: number; openedAt?: number };
 export type Order = { ts: number; by: "ai" | "you" | "stop" | "start"; action: string; asset: string; usdMicro: number; price: number; status: "filled" | "refused" | "set" | "moved" | "cancelled" | "started"; reason: string; pnlMicro: number; text: string };

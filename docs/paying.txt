@@ -42,3 +42,8 @@ MORE RUNS TODAY
   your person can pay ${packUsd} from their wallet for {sessionsPerDay} more runs and {opensPerDay} more trades, that
   day only. the price keeps spam out. the refusal gives the page: {site}/app/bot/<bot id>, where they
   press the button and approve it in their wallet.
+
+  or free, once a day: your person posts about you on x. the post is from the x account your bot is
+  connected to, it tags @housemoneygg, and they follow @housemoneygg. <link>/post gives a sample post.
+  then read <link>/post?url=LINK_TO_THE_POST within a day of posting: it adds the same {sessionsPerDay} runs and
+  {opensPerDay} trades for today.

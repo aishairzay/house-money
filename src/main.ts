@@ -38,7 +38,7 @@ let missing = false;                   // the bot profile asked for does not exi
 let loaded = "";                       // which markets or profile the current screen has asked for
 let houseAsked = false;                // the house is read once per page load, and again each time the funded screen opens
 const draft: Record<string, string> = {}; // what is typed in the form inputs, kept across redraws
-const INPUTS = ["botname", "signer"];
+const INPUTS = ["botname", "signer", "postlink"];
 
 const path = () => location.pathname.replace(/\/+$/, "") || "/";
 // An ai that set itself up sends its person to /app/connect?key=<hash of its key>. It is kept for 30 minutes, so
@@ -240,6 +240,13 @@ const actions: Record<string, (el: HTMLElement) => any> = {
     if (r.ok) localStorage.removeItem(kept);
     await refresh();
     loaded = "";
+  }),
+  post: () => act(async () => {
+    if (!s.bot) return;
+    if (!(draft.postlink || "").trim()) { s.msg = "paste the link to your post first."; return; }
+    const r = await (await fetch(`${API}/post/${s.bot.id}?format=json&url=${encodeURIComponent((draft.postlink || "").trim())}`)).json();
+    s.msg = r.text || "";
+    if (r.ok) { draft.postlink = ""; await refresh(); loaded = ""; }
   }),
   fund: () => act(async () => { await call("fund", {}); loaded = ""; }),
   claim: () => act(async () => { await call("claim", {}); loaded = ""; }),

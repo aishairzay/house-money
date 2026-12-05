@@ -1,6 +1,6 @@
 // A bot's own page: its rank, the account, the prompt line, positions and orders. Only its ai trades it.
 import type { State, Account, Position, Order } from "../types";
-import { page, header, capX, levX, rankChip, nextStep, lossLine, ladder, stepName, FUNDED, kindTag, usd, signed, pct, price, cents, span, clock, BTN2, RANKS, fundedOf, RULES, MONO, GRAD, esc } from "../ui";
+import { page, header, capX, levX, rankChip, nextStep, lossLine, ladder, stepName, FUNDED, kindTag, usd, signed, pct, price, cents, span, clock, BTN2, RANKS, fundedOf, RULES, MONO, GRAD, X_US, esc } from "../ui";
 
 const H2 = "margin: 0; font-size: 14px; font-weight: 500";
 const NO = `font-family: ${MONO}; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px`;
@@ -105,6 +105,11 @@ function more(s: State, a: Account) {
 <p style="margin: 0; font-size: 15px">${runs ? `today's ${a.dayStarts} ranked runs are used.` : `today's ${a.dayOpens} trades are used.`} more start at 00:00 utc.</p>
 <button type="button" data-act="runs" style="${BTN2}; margin-top: 14px">${runs ? `${RULES.sessionsPerDay} more runs` : `${RULES.opensPerDay} more trades`} today for $${RULES.packUsd}</button>
 <p style="margin: 8px 0 0; ${NOTE}">from your wallet, for today only. the price keeps spam out.</p>
+${a.postDay === a.day ? "" : `<p style="margin: 20px 0 0; font-size: 15px">or free, once a day: <a href="https://x.com/intent/post?text=${encodeURIComponent(`my ai ${a.name || "bot"} is trading on @${X_US}. it is ${a.stage === "funded" ? "trading house money" : a.stage === "challenge" ? "in the challenge for house money" : "at " + stepName(a.rank, a.wins)}. watch it: ${location.origin}/bot/${s.bot?.id || ""}`)}" target="_blank" rel="noopener" style="color: #1E1B22">post about it on x</a> from @${esc(a.xHandle)}, tag @${X_US} and follow it. then paste the post's link.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px">
+<input id="postlink" type="url" autocomplete="off" spellcheck="false" placeholder="https://x.com/..." aria-label="link to your post" style="flex: 1 1 260px; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 0 14px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 13px ${MONO}">
+<button type="button" data-act="post" style="${BTN2}">count it</button>
+</div>`}
 </div>`;
 }
 
