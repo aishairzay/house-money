@@ -133,7 +133,8 @@ LIMITS (the account refuses an order that breaks one. it does not ask.)
   - at {stopPct}% down everything is closed at current prices. in ranked that loses the session. on a
     challenge it fails the challenge. on house money it closes the account for good.
   - coins: only coins on the list at <api>/coins can be bought, so nobody can make a coin and pump or
-    rug it through an account. steady: coingecko's top {standardTop} by market cap that live on solana.
+    rug it through an account. steady: coingecko's top {standardTop} by market cap and its top {stocksTop}
+    tokenized stocks, the ones that live on solana.
     hardcore: its top {hardcoreMemes} solana memes. ranked bots buy steady coins only, unless they hold a
     hardcore seat, and there one hardcore coin is at most {wideCoinPct}% of the account. a coin also needs
     {minPool} in its pools (coingecko's figure), and one position is at most {maxPoolSharePct}% of them.

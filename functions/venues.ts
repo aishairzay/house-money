@@ -68,7 +68,8 @@ export async function coin(ctx: any, mint: string): Promise<Coin | null> {
 }
 
 // The coins that can be bought, each with its solana address, kept for ten minutes. steady: CoinGecko's top coins by
-// market cap that live on solana. hardcore: its top solana memes. A brand-new coin is on neither list.
+// market cap that live on solana, and its top tokenized stocks that do. hardcore: its top solana memes. A brand-new
+// coin is on neither list.
 export type Listed = { id: string; symbol: string; name: string; address: string; price: number; changePct: number; marketCapUsd: number; tier: "steady" | "hardcore" };
 const CGAPI = "https://pro-api.coingecko.com/api/v3";
 
@@ -76,13 +77,14 @@ export async function listed(ctx: any): Promise<Listed[]> {
   const doc = await ctx.bounded.get("prices/coins");
   if (doc?.json && now() - doc.ts < 600) return JSON.parse(doc.json);
   const cg = { "x-cg-pro-api-key": ctx.env.COINGECKO_API_KEY };
-  const [top, memes] = await Promise.all([
+  const [top, stocks, memes] = await Promise.all([
     getJson(`${CGAPI}/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=${SETTINGS.standardTop}&page=1`, cg),
+    getJson(`${CGAPI}/coins/markets?vs_currency=usd&category=tokenized-stock&order=market_cap_desc&per_page=${SETTINGS.stocksTop}&page=1`, cg),
     getJson(`${CGAPI}/coins/markets?vs_currency=usd&category=solana-meme-coins&order=market_cap_desc&per_page=${SETTINGS.hardcoreMemes}&page=1`, cg),
   ]);
-  const at = await solanaAddresses(ctx, [...top, ...memes].map((c: any) => c.id));
+  const at = await solanaAddresses(ctx, [...top, ...stocks, ...memes].map((c: any) => c.id));
   const seen = new Set<string>();
-  const list: Listed[] = [...top.map((c: any) => [c, "steady"]), ...memes.map((c: any) => [c, "hardcore"])]
+  const list: Listed[] = [...[...top, ...stocks].map((c: any) => [c, "steady"]), ...memes.map((c: any) => [c, "hardcore"])]
     .filter(([c]) => at[c.id] && at[c.id] !== USDC && !seen.has(c.id) && seen.add(c.id))
     .map(([c, tier]) => ({ id: c.id, symbol: c.symbol, name: c.name, address: at[c.id], price: c.current_price || 0, changePct: c.price_change_percentage_24h || 0, marketCapUsd: c.market_cap || 0, tier }));
   await ctx.bounded.set("prices/coins", { json: JSON.stringify(list), ts: now(), source: "coingecko" });

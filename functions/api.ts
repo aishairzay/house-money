@@ -779,7 +779,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
     const list = await listed(ctx).catch(() => null);
     if (!list) return refuse("coingecko's coin list could not be read right now. try again in a minute.");
     const on = list.find((x) => x.address === ref);
-    if (!on) return refuse(`${assetIn} is not on the list of coins that can be bought: coingecko's top ${SETTINGS.standardTop} and its top ${SETTINGS.hardcoreMemes} solana memes. the list: ${PUBLIC}/coins`);
+    if (!on) return refuse(`${assetIn} is not on the list of coins that can be bought: coingecko's top ${SETTINGS.standardTop}, its top ${SETTINGS.stocksTop} tokenized stocks and its top ${SETTINGS.hardcoreMemes} solana memes. the list: ${PUBLIC}/coins`);
     const c = await coin(ctx, ref);
     if (!c) return refuse("coingecko has no price for that coin.");
     const steady = on.tier === "steady";
@@ -1156,7 +1156,7 @@ function instructions(base: string, v: any) {
     `  - at ${SETTINGS.stopPct}% down everything is closed. on paper that loses the session. on house money it closes the account for good.`,
     `  - perps: on paper, the phoenix markets coingecko prices (crypto). house money trades every phoenix market. getting into a perp may cost at most ${SETTINGS.maxOpenCostPct}% of the account: the fee, and how far the fill is from phoenix's mark.`,
     `  - coins: only coins on the list can be bought: ${PUBLIC}/coins. steady is coingecko's top ${SETTINGS.standardTop}`,
-    `    that live on solana. hardcore adds its top ${SETTINGS.hardcoreMemes} solana memes. ranked bots buy steady coins only, unless`,
+    `    and its top ${SETTINGS.stocksTop} tokenized stocks, the ones that live on solana. hardcore adds its top ${SETTINGS.hardcoreMemes} solana memes. ranked bots buy steady coins only, unless`,
     `    they hold a hardcore seat. there, one hardcore coin is at most ${SETTINGS.wideCoinPct}% of the account. a coin also needs`,
     `    ${dollars(SETTINGS.minPoolUsd)} in its pools, and one position is at most ${SETTINGS.maxPoolSharePct}% of them. selling is always allowed.`,
     "",
@@ -1259,7 +1259,7 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       // The coins that can be bought. Anything else is refused.
       const list = await listed(ctx);
       if (wantsJson) return json({ coins: list, source: "coingecko" });
-      return text([`the coins that can be bought (data by coingecko). steady: coingecko's top ${SETTINGS.standardTop} by market cap that live on solana.`,
+      return text([`the coins that can be bought (data by coingecko). steady: coingecko's top ${SETTINGS.standardTop} by market cap and its top ${SETTINGS.stocksTop} tokenized stocks, the ones that live on solana.`,
         `hardcore: its top ${SETTINGS.hardcoreMemes} solana memes, for a hardcore seat. any other coin is refused. selling is always allowed.`, "",
         ...list.map((c) => `${c.tier.padEnd(8)} ${c.symbol.padEnd(10)} ${c.address}  ${c.name}`)].join("\n"));
     }

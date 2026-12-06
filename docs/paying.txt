@@ -14,7 +14,7 @@ profit from house money always pays to your person's wallet on the site, whoever
 
 {priceTable}
 
-  steady: coingecko's top {standardTop} coins, and perps. at most {steadyX} times the account at work.
+  steady: coingecko's top {standardTop} coins, its top {stocksTop} tokenized stocks, and perps. at most {steadyX} times the account at work.
   hardcore: adds coingecko's top {hardcoreMemes} solana memes. one of them is at most {wideCoinPct}% of the account.
     at most {hardcoreX} times the account at work.
 

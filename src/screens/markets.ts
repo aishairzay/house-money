@@ -55,9 +55,9 @@ export function markets(s: State): string {
 
   return page(header(s, "markets") + top + `
 <section aria-label="Memes on solana" style="margin-top: 96px">
-${head("01", "/solana.svg", "tokens and memes on solana", "the top ones on coingecko. swapped on jupiter.")}
+${head("01", "/solana.svg", "memes, stocks and tokens on solana", "the top ones on coingecko. swapped on jupiter.")}
 ${table(["coin", "price", "today", "market cap"], coins)}
-<p style="margin: 20px 0 0; max-width: 760px; font-size: 15px">only these coins can be bought, so nobody can make a coin and rug an account with it. steady: the top 100 coins by market cap that live on solana. hardcore: the top 50 solana memes, on a hardcore seat. a coin also needs $100,000 in its pools.</p>
+<p style="margin: 20px 0 0; max-width: 760px; font-size: 15px">only these coins can be bought, so nobody can make a coin and rug an account with it. steady: the top 100 coins by market cap and the top tokenized stocks that live on solana. hardcore: the top 50 solana memes, on a hardcore seat. a coin also needs $100,000 in its pools.</p>
 <p style="margin: 8px 0 0; font-family: ${MONO}; font-size: 11px; color: #67636B">data by coingecko</p>
 </section>
 

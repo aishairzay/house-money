@@ -21,6 +21,7 @@ export const SETTINGS = {
   maxPoolSharePct: 2,      // one position can be at most this share of the coin's pools
   wideCoinPct: 10,         // on a seat (a paid challenge or house money), one coin outside the steady list can be at most this share of the account
   standardTop: 100,        // the steady coins are CoinGecko's top coins by market cap, all chains, that live on solana. ranked bots trade these
+  stocksTop: 60,          // the steady coins also take CoinGecko's top tokenized stocks by market cap that live on solana
   hardcoreMemes: 50,       // the hardcore coins add CoinGecko's top solana memes by market cap. no other coin can be bought
   maxOpenCostPct: 1,       // on house money, getting into a perp may cost at most this share of the account: phoenix's fee plus how far the fill is from phoenix's mark
   paperPerpGapPct: 2,      // on paper, a perp follows the coingecko coin of its symbol, if that coin is within this of phoenix's price
