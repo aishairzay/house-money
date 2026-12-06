@@ -10,7 +10,7 @@ import { signedOut, connectX, chooseAI, connectAI, approveAI, connectedAI, liveA
 import { SETTINGS } from "../functions/lib";
 import { dashboard } from "./screens/dashboard";
 import { bots } from "./screens/bots";
-import { profile } from "./screens/profile";
+import { profile, showSession } from "./screens/profile";
 import { board } from "./screens/board";
 import { moveOf, unseenMove, playMove } from "./rankfx";
 import { moves } from "./screens/moves";
@@ -293,6 +293,7 @@ const actions: Record<string, (el: HTMLElement) => any> = {
   }),
   fund: () => act(async () => { await call("fund", {}); loaded = ""; }),
   claim: () => act(async () => { await call("claim", {}); loaded = ""; }),
+  chart: (el) => { if (el.dataset.no) { showSession(Number(el.dataset.no)); render(); } },
   playmove: (el) => { const m = moveOf(el.dataset.move || ""); if (m) playMove(m.from, m.to); },
   give: () => act(async () => { await call("give", { handle: draft.givehandle || "", n: draft.givecount || "5" }); }),
   coins: () => act(async () => { await call("coins", { on: s.acct?.coins ? "0" : "1" }); }),
