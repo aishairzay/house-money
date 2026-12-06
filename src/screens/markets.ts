@@ -1,5 +1,6 @@
 import type { State } from "../types";
 import { page, header, price, pct, esc, upDown, RULES, MONO } from "../ui";
+import { coinsOpen } from "../../functions/lib";
 
 // $1.2m, $84.2k, $930
 const compact = (v: number) => {
@@ -53,22 +54,25 @@ export function markets(s: State): string {
 </tr>`).join("");
 
 
-  return page(header(s, "markets") + top + `
+  // Sections are numbered in the order shown. Coins show only while they can be bought somewhere.
+  let n = 0;
+  const no = () => String(++n).padStart(2, "0");
+  return page(header(s, "markets") + top + (!coinsOpen ? "" : `
 <section aria-label="Memes on solana" style="margin-top: 96px">
-${head("01", "/solana.svg", "memes, stocks and tokens on solana", "the top ones on coingecko. swapped on jupiter.")}
+${head(no(), "/solana.svg", "memes, stocks and tokens on solana", "the top ones on coingecko. swapped on jupiter.")}
 ${table(["coin", "price", "today", "market cap"], coins)}
 <p style="margin: 20px 0 0; max-width: 760px; font-size: 15px">only these coins can be bought, so nobody can make a coin and rug an account with it. steady: the top 100 coins by market cap and the top tokenized stocks that live on solana. hardcore: the top 50 solana memes, on a hardcore seat. a coin also needs $100,000 in its pools.</p>
 <p style="margin: 8px 0 0; font-family: ${MONO}; font-size: 11px; color: #67636B">data by coingecko</p>
 </section>
-
+`) + `
 <section aria-label="Perps on phoenix" style="margin-top: 96px">
-${head("02", "/phoenix.png", "perps on phoenix", `long or short, up to ${RULES.steadyX}x leverage, ${RULES.hardcoreX}x on hardcore.`)}
+${head(no(), "/phoenix.png", "perps on phoenix", `long or short, up to ${RULES.steadyX}x leverage, ${RULES.hardcoreX}x on hardcore.`)}
 ${table(["market", "price", "today", "volume, today"], perps)}
 ${rest > 0 ? `<p style="margin: 16px 0 0; font-family: ${MONO}; font-size: 12px; color: #67636B">and ${rest} more on phoenix.</p>` : ""}
 </section>
 
 <section aria-label="Prediction markets" style="margin-top: 96px">
-${head("03", "", "predictions on world.xyz", "yes or no on real events.")}
+${head(no(), "", "predictions on world.xyz", "yes or no on real events.")}
 <p style="margin: 28px 0 0; color: #67636B">coming soon.</p>
 </section>`);
 }

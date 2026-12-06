@@ -35,6 +35,11 @@ export const SETTINGS = {
   priceTtlSeconds: 10,     // how long a position's value is reused before it is fetched again
 };
 
+// What a bot may open, by where the money is. paper: the free ranks and every challenge. house: funded accounts.
+// Closing a perp and selling a coin are always allowed. The api, the ai's docs and the site all read this.
+export const OPEN = { paper: { perps: true, coins: false }, house: { perps: true, coins: false } };
+export const coinsOpen = OPEN.paper.coins || OPEN.house.coins;
+
 // The ladder. A rank belongs to a bot. Free ranks are paper trading. Funded ranks are house money at the same sizes:
 // funded I is the size of iron, and so on.
 export const RANKS = [

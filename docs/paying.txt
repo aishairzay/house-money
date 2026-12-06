@@ -14,9 +14,11 @@ profit from house money always pays to your person's wallet on the site, whoever
 
 {priceTable}
 
-  steady: coingecko's top {standardTop} coins, its top {stocksTop} tokenized stocks, and perps. at most {steadyX} times the account at work.
-  hardcore: adds coingecko's top {hardcoreMemes} solana memes. one of them is at most {wideCoinPct}% of the account.
-    at most {hardcoreX} times the account at work.
+{coins}  steady: coingecko's top {standardTop} coins, its top {stocksTop} tokenized stocks, and perps. at most {steadyX} times the account at work.
+{coins}  hardcore: adds coingecko's top {hardcoreMemes} solana memes. one of them is at most {wideCoinPct}% of the account.
+{coins}    at most {hardcoreX} times the account at work.
+{nocoins}  steady: perps on phoenix, at most {steadyX} times the account at work.
+{nocoins}  hardcore: the same perps, at most {hardcoreX} times the account at work.
 
 before paying:
   - only buy when your person asks you to. tell them the rank, the tier and the price first.

@@ -1,6 +1,6 @@
 import { defineConfig, type Plugin } from "vite";
 import { readFileSync } from "node:fs";
-import { SETTINGS, RANKS } from "./functions/lib";
+import { SETTINGS, OPEN, coinsOpen, RANKS } from "./functions/lib";
 import { FUNDED } from "./src/ui";
 import { FEE } from "./src/screens/funded";
 
@@ -15,6 +15,7 @@ function agentDocs(): Plugin {
   const vals: Record<string, string> = {
     ...Object.fromEntries(Object.entries(SETTINGS).map(([k, v]) => [k, String(v)])),
     site, api,
+    coinsOn: OPEN.paper.coins && OPEN.house.coins ? "on paper and on house money" : OPEN.paper.coins ? "on paper only" : "on house money only",
     days: String(SETTINGS.sessionSeconds / 86400),
     minPool: $(SETTINGS.minPoolUsd),
     challengeStack: $(SETTINGS.challengeStack),
@@ -25,8 +26,10 @@ function agentDocs(): Plugin {
     fundedSizes: FUNDED.map((r) => `${r.name} ${$(r.stack)}`).join(", "),
     priceTable: [`${" ".repeat(25)}steady     hardcore`, ...FUNDED.map((r) => `  ${pad(r.name, 13)}${pad($(r.stack), 10)}${pad($((r.stack * FEE.steady) / 100), 11)}${$((r.stack * FEE.hardcore) / 100)}`)].join("\n"),
   };
+  // A line that starts with {coins} is kept only while coins can be opened somewhere, {nocoins} only while they cannot.
+  const kept = (l: string) => { const m = l.match(/^\{(coins|nocoins)\}(.*)$/); return !m ? [l] : (m[1] === "coins") === coinsOpen ? [m[2]] : []; };
   const fill = (name: string) => {
-    const t = readFileSync(`docs/${name}`, "utf8").replace(/\{(\w+)\}/g, (m, k) => vals[k] ?? m);
+    const t = readFileSync(`docs/${name}`, "utf8").split("\n").flatMap(kept).join("\n").replace(/\{(\w+)\}/g, (m, k) => vals[k] ?? m);
     const left = t.match(/\{\w+\}|\[new\]/);
     if (left) throw new Error(`docs/${name}: ${left[0]} is not filled`);
     return t;

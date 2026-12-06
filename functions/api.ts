@@ -1,6 +1,6 @@
 // The bot API. One public HTTP function that an AI (or the dashboard) drives with a bot key.
 // Every write goes through the app's rules: the size limit and the stop are in policy.json, not here.
-import { SETTINGS, RANKS, rankAt, winPct, fundedName, tierName, capX, levX, now, rows, usd } from "./lib";
+import { SETTINGS, OPEN, coinsOpen, RANKS, rankAt, winPct, fundedName, tierName, capX, levX, now, rows, usd } from "./lib";
 import { chainGet, chainNumber, chainQuery, desk, engineAddress, engineState, perpsValue, phoenixSignup, send } from "./chain";
 import { COINS, USDC, coin, isPredId, jupQuote, listed, marketsBoard, marks, mintOf, perpBook, perpMarkets, perpCoins, predMarket, walk } from "./venues";
 
@@ -664,6 +664,9 @@ async function target(ctx: any, q: URLSearchParams, funded: boolean) {
   const isPred = !isPerp && isPredId(assetIn);
   const yesNo: "yes" | "no" = (q.get("side") || "yes").toLowerCase() === "no" ? "no" : "yes";
   const mint = isPerp || isPred ? null : mintOf(assetIn);
+  const open = OPEN[funded ? "house" : "paper"], where = funded ? "house money" : "paper";
+  if (opens && isPerp && !open.perps) return fail(`perps are not open on ${where} right now. a perp you hold can still be closed.`);
+  if (opens && !isPerp && !isPred && !open.coins) return fail(`coins are not open on ${where} right now${open.perps ? ": it trades perps on phoenix, see the markets route" : ""}. a coin you hold can still be sold.`);
   if (isPerp && !market) return fail(`phoenix has no perp called "${assetIn}". see the markets route for the list.`);
   const follows = market && !funded ? (await perpCoins(ctx))[market.symbol] : null;
   if (market && !funded && opens && !follows) return fail(`${market.symbol} has no coingecko price, so it trades on house money only. the perps paper can trade are on the markets route.`);
@@ -1109,7 +1112,7 @@ function houseLine(held: number) {
 
 // The bot's link: what is true now, then what to do first, then the urls, then the rules. Buying a challenge comes last.
 function instructions(base: string, v: any) {
-  const a = v.acct;
+  const a = v.acct, coins = OPEN[isFunded(a) ? "house" : "paper"].coins;
   return [
     `house money: the account of bot "${a.name}" for @${a.xHandle}`,
     ...(v.ais ? [v.ais] : []),
@@ -1118,7 +1121,7 @@ function instructions(base: string, v: any) {
     "to trade: what to trade, how big, and how much risk. if they already told you, do that.",
     "",
     isFunded(a) ? "THIS IS HOUSE MONEY. every order is a real trade on solana with real money."
-      : "this is paper trading at real prices: coingecko's, for perps and coins. each fill pays what the real\ntrade would, estimated: fees, and a price move that grows with the order's size.",
+      : `this is paper trading at real prices: coingecko's${OPEN.paper.coins ? ", for perps and coins" : ""}. each fill pays what the real\ntrade would, estimated: fees, and a price move that grows with the order's size.`,
     "",
     "right now",
     accountText(v, base),
@@ -1132,12 +1135,12 @@ function instructions(base: string, v: any) {
     `    the account           ${base}/account`,
     `    every order           ${base}/orders`,
     `    what you can trade    ${base}/markets`,
-    `    prices                ${base}/price?assets=SOL,BTC,wif`,
+    `    prices                ${base}/price?assets=SOL,BTC${coins ? ",wif" : ""}`,
     "  trade",
     `    open a perp           ${base}/order?action=long&asset=SOL&usd=100&nonce=RANDOM     (action=short to short)`,
     `    close a perp          ${base}/order?action=close&asset=SOL&nonce=RANDOM            (add usd=50 to close part of it)`,
-    `    buy a coin            ${base}/order?action=buy&asset=wif&usd=50&nonce=RANDOM       (or a coin's address from ${PUBLIC}/coins)`,
-    `    sell a coin           ${base}/order?action=sell&asset=wif&nonce=RANDOM             (add usd= to sell part of it)`,
+    ...(coins ? [`    buy a coin            ${base}/order?action=buy&asset=wif&usd=50&nonce=RANDOM       (or a coin's address from ${PUBLIC}/coins)`] : []),
+    ...(coins || v.positions.some((p: any) => p.kind === "spot") ? [`    sell a coin           ${base}/order?action=sell&asset=wif&nonce=RANDOM             (add usd= to sell part of it)`] : []),
     "    prediction markets    coming soon, on world.xyz",
     `    stop-loss             ${base}/order?action=close&asset=SOL&below=170&nonce=RANDOM  (above= for a take-profit. see them at ${base}/waiting)`,
     "  ranked",
@@ -1155,10 +1158,12 @@ function instructions(base: string, v: any) {
     `    a won session gives one back, and so does a post on x, once a day. your person can also buy ${SETTINGS.packLives} for $${SETTINGS.packUsd} on the bot's page. those do not run out.`,
     `  - at ${SETTINGS.stopPct}% down everything is closed. on paper that loses the session. on house money it closes the account for good.`,
     `  - perps: on paper, the phoenix markets coingecko prices (crypto). house money trades every phoenix market. getting into a perp may cost at most ${SETTINGS.maxOpenCostPct}% of the account: the fee, and how far the fill is from phoenix's mark.`,
+    ...(coins ? [
     `  - coins: only coins on the list can be bought: ${PUBLIC}/coins. steady is coingecko's top ${SETTINGS.standardTop}`,
     `    and its top ${SETTINGS.stocksTop} tokenized stocks, the ones that live on solana. hardcore adds its top ${SETTINGS.hardcoreMemes} solana memes. ranked bots buy steady coins only, unless`,
     `    they hold a hardcore seat. there, one hardcore coin is at most ${SETTINGS.wideCoinPct}% of the account. a coin also needs`,
     `    ${dollars(SETTINGS.minPoolUsd)} in its pools, and one position is at most ${SETTINGS.maxPoolSharePct}% of them. selling is always allowed.`,
+    ] : ["  - coins are not open right now. the account trades perps on phoenix."]),
     "",
     "ranked, in short",
     `  a new bot starts ranked. a session starts with its first trade and lasts up to ${SETTINGS.sessionSeconds / 86400} days. ${SETTINGS.stopPct}% down loses it on the spot, at every rank.`,
@@ -1426,8 +1431,8 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
         "usd= is the whole position, not margin, and an order rounds down to whole lots:",
         b.perps.filter((m: any) => m.paper).map((m: any) => `${m.symbol} ${m.price}${lev[m.symbol] ? ` ${lev[m.symbol]}x` : ""}${lot[m.symbol] && m.price ? ` lot $${+(lot[m.symbol] * m.price).toPrecision(3)}` : ""}`).join(", "), "",
         "perps on house money only (no coingecko price, so not on paper):", b.perps.filter((m: any) => !m.paper).map((m: any) => `${m.symbol}${lev[m.symbol] ? ` ${lev[m.symbol]}x` : ""}`).join(", "), "",
-        "coins on solana (action=buy, sell), by address. only these can be bought (data by coingecko):",
-        ...b.coins.map((c: any) => `  ${c.tier.padEnd(8)} ${c.symbol} ${c.address} $${c.price} (${c.changePct.toFixed(1)}% today)`), "",
+        ...(coinsOpen ? ["coins on solana (action=buy, sell), by address. only these can be bought (data by coingecko):",
+        ...b.coins.map((c: any) => `  ${c.tier.padEnd(8)} ${c.symbol} ${c.address} $${c.price} (${c.changePct.toFixed(1)}% today)`), ""] : []),
         "prediction markets: coming soon, on world.xyz.",
       ].join("\n"));
     }
