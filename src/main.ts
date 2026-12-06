@@ -7,7 +7,7 @@ import { startHero } from "./hero";
 import type { State, Position } from "./types";
 import { RANKS, FUNDED, RULES, GRAD, MONO, esc, rankAt, stepName, page, header, mark } from "./ui";
 import { signedOut, connectX, chooseAI, connectAI, approveAI, connectedAI, liveAIs } from "./screens/setup";
-import { SETTINGS } from "../functions/lib";
+import { SETTINGS, moveSlug, sessionMove } from "../functions/lib";
 import { dashboard } from "./screens/dashboard";
 import { bots } from "./screens/bots";
 import { profile, showSession } from "./screens/profile";
@@ -535,10 +535,13 @@ function screen(): string {
 // It plays once for each time the link is opened.
 let played = "";
 function playLast() {
-  const move = path().startsWith("/rank/") ? moveOf(path().slice(6)) : null;
-  if (!move || played === location.href) return;
+  const slug = path().startsWith("/rank/") ? path().slice(6) : "", move = slug ? moveOf(slug) : null;
+  if (!move || played === location.href || (linkBot() && !s.profile)) return;
   played = location.href;
-  playMove(move.from, move.to, linkBot() && s.profile ? { name: s.profile.bot.name, href: `/bot/${encodeURIComponent(linkBot())}` } : {});
+  if (!linkBot()) return playMove(move.from, move.to, {});
+  // On a bot's page the link names a session (s=), and the move plays only if that session really made it.
+  const x = s.profile!.sessions.find((x) => x.no === Number(new URLSearchParams(location.search).get("s")));
+  if (x && sessionMove(x).to.some((to) => moveSlug(sessionMove(x).from, to) === slug)) playMove(move.from, move.to, { name: s.profile!.bot.name, href: `/bot/${encodeURIComponent(linkBot())}` });
 }
 
 // What an action answered, as a small note at the bottom of the screen. It leaves by itself, or on a click.

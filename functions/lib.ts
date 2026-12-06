@@ -61,12 +61,22 @@ const STEPS = RANKS.flatMap((r) => [1, 2, 3].map((k) => `${r.name} ${k}`));
 export const CLIPS: [string, string][] = [
   ...STEPS.slice(1).map((s, i): [string, string] => [STEPS[i], s]),                                              // a win: one step up
   ...STEPS.slice(1).map((s, i): [string, string] => [s, STEPS[i]]),                                              // a loss: one step down
-  ...RANKS.slice(1).flatMap((r, i) => [1, 2, 3].map((k): [string, string] => [`${r.name} ${k}`, `${RANKS[i].name} 1`])), // stepping down a rank by choice
   [STEPS[STEPS.length - 1], `${fundedName(0)} challenge`],                                                      // clearing the top free rank
   ...RANKS.map((_, n): [string, string] => [`${fundedName(n)} challenge`, fundedName(n)]),                       // a challenge passed
   ...RANKS.map((_, n): [string, string] => [`${fundedName(n)} challenge`, STEPS[STEPS.length - 3]]),             // an earned challenge lost
   ...RANKS.slice(1).map((_, n): [string, string] => [fundedName(n), `${fundedName(n + 1)} challenge`]),          // a funded account won
 ];
+// The move a finished session made, from its record: where it started and where it could have landed. A funded win
+// lands on the next challenge when the account was earned and back on paper when it was bought, and the record does
+// not say which, so both are given. A rank link plays only a move its session really made.
+export function sessionMove(x: any): { from: string; to: string[] } {
+  const top = RANKS.length - 1, n = Math.max(0, RANKS.findIndex((r) => r.stack * 1e6 === x.startMicro));
+  const paper = `${rankAt(x.rankAfter).name} ${(x.stepAfter || 0) + 1}`;
+  if (x.kind === "challenge") return { from: `${fundedName(n)} challenge`, to: [x.result === "won" ? fundedName(n) : paper] };
+  if (x.kind === "funded") return { from: fundedName(n), to: x.result === "won" && n < top ? [`${fundedName(n + 1)} challenge`, paper] : [paper] };
+  const earned = x.result === "won" && x.rank === top && (x.step || 0) === SETTINGS.winsToRise - 1 && !x.stepAfter;
+  return { from: `${rankAt(x.rank).name} ${(x.step || 0) + 1}`, to: [earned ? `${fundedName(0)} challenge` : paper] };
+}
 // The two kinds of seat, by the name stored on chain.
 export const tierName = (t: string) => (t === "wide" ? "hardcore" : "steady");
 // Most money at work, as a multiple of the account, by its tier.
