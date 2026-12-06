@@ -4,6 +4,7 @@
 export const SETTINGS = {
   stopPct: 10,             // the account closes itself this far down (policy.json holds the same number)
   maxX: 25,                // most money at work, as a multiple of the account, on the free ranks and on hardcore (policy.json holds the same number)
+  hardcoreSharePct: 50,    // hardcore seats (challenges and funded accounts) together take at most this share of the house's money. past it the site offers no hardcore buy
   steadyX: 3,              // most money at work, as a multiple of the account, on a steady challenge and a steady funded account (policy.json holds the same number)
   sessionSeconds: 604800,  // 7 days: a ranked session and a steady challenge last at most this long, and a steady funded account has this long for each new step
   hardcoreSeconds: 172800, // 2 days: the same on a hardcore challenge and a hardcore funded account

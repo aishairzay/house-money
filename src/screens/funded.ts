@@ -68,7 +68,9 @@ function seats(s: State): string {
   const buy = (stack: number, tier: Tier) => {
     const fee = (stack * FEE[tier]) / 100;
     const mine = want && !want.other && want.r.stack === stack && want.tier === tier;
-    return busy || shortOf(s, stack * 1e6) ? `<span style="font-family: ${MONO}; font-size: 13px">${dollars(fee)}</span>`
+    // Hardcore seats share a part of the house's money. A size that no longer fits is not offered.
+    const full = tier === "hardcore" && !!s.house && (s.house.hardcoreMicro ?? Infinity) < stack * 1e6;
+    return busy || full || shortOf(s, stack * 1e6) ? `<span style="font-family: ${MONO}; font-size: 13px">${dollars(fee)}</span>`
       : `<button type="button" data-act="seat" data-stack="${stack}" data-tier="${stored(tier)}" data-fee="${fee}" style="${mine ? BTN : BTN2}; min-height: 36px; padding: 0 14px; font-size: 13px">buy the challenge ${dollars(fee)}</button>`;
   };
   const cell = "padding: 16px 12px";

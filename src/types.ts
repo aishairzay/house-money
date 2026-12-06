@@ -56,7 +56,7 @@ export type State = {
   acct: Account | null; positions: Position[]; orders: Order[]; sessions: Session[];
   board: BoardRow[];                   // ranked bots, best first
   markets: Markets | null;
-  house: { usdcMicro: number; address: string; out?: { accounts: number; startMicro: number; equityMicro: number; closing: number } } | null;   // what the house account holds, read live
+  house: { usdcMicro: number; hardcoreMicro?: number; address: string; out?: { accounts: number; startMicro: number; equityMicro: number; closing: number } } | null;   // what the house account holds, read live
   own: { usdcMicro: number; perpsMicro: number } | null;  // what a key-holding bot's own wallet holds, read live
   pendingSeat: string; mine: { usdcMicro: number } | null;                 // a seat this browser paid for that the bot does not hold yet
   profile: Profile | null;             // the public profile being viewed, null while loading

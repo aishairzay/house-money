@@ -1374,7 +1374,11 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       const list = async (filter: any) => rows(await ctx.bounded.get("accounts", { filter, limit: 200 }));
       const [funded, closing] = [await list({ stage: "funded" }), (await list({ closing: true })).filter((a) => a.wind)];
       const out = { accounts: funded.length + closing.length, startMicro: funded.reduce((n, a) => n + a.startMicro, 0), equityMicro: funded.reduce((n, a) => n + a.equityMicro, 0), closing: closing.length, stuck: closing.filter((a) => JSON.parse(a.wind).stuck).length };
-      return json({ engine: e.address || "", ...(e.error ? { error: e.error } : {}), house: h, out, ...(h.address ? { text: houseLine(h.usdcMicro) } : {}) });
+      // What hardcore seats may still take: their share of the house's money (held and out), less the hardcore seats
+      // already held, in a challenge or funded. The site offers a hardcore buy only for a size that fits.
+      const wide = (await list({ tier: "wide" })).reduce((n, a) => n + (a.seatStack || 0) * 1e6, 0);
+      const hardcoreMicro = Math.max(0, Math.floor(((h.usdcMicro + out.startMicro) * SETTINGS.hardcoreSharePct) / 100) - wide);
+      return json({ engine: e.address || "", ...(e.error ? { error: e.error } : {}), house: { ...h, hardcoreMicro }, out, ...(h.address ? { text: houseLine(h.usdcMicro) } : {}) });
     }
     if (parts[0] === "checksig") {
       // Lets a bot test its signing before its owner hands it the account: sign "checksig/<your address>?ts=<now>".
