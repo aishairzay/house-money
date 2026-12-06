@@ -124,6 +124,11 @@ const give = (s: State) => s.bot?.id !== ADMIN_BOT ? "" : `<div style="margin-to
 <input id="givehandle" type="text" autocomplete="off" spellcheck="false" placeholder="@handle" aria-label="x handle" style="flex: 1 1 180px; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 0 14px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 13px ${MONO}">
 <input id="givecount" type="number" min="1" max="100" value="5" aria-label="how many lives" style="flex: 0 0 90px; box-sizing: border-box; min-height: 44px; padding: 0 14px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 13px ${MONO}">
 <button type="button" data-act="give" style="${BTN2}">give</button>
+</div>
+<div style="${LABEL}; margin-top: 20px">coins on jupiter, this bot only</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 10px">
+<button type="button" data-act="coins" aria-pressed="${s.acct?.coins ? "true" : "false"}" style="${BTN2}">${s.acct?.coins ? "turn coins off" : "turn coins on"}</button>
+<span style="font-family: ${MONO}; font-size: 12px; color: #67636B">${s.acct?.coins ? "on: this bot can buy coins. everyone else trades perps only." : "off: this bot trades perps only, like everyone else."}</span>
 </div></div>`;
 
 function account(s: State, a: Account | null) {

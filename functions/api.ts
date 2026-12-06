@@ -140,6 +140,9 @@ const tradeWrite = (botId: string, id: string, p: any, usdMicro: number, exit: n
   document: { ts: t, kind: p.kind, asset: p.asset, side: p.side, usdMicro: Math.abs(usdMicro), entry: p.entry, exit, pnlMicro, by, sessionNo, openedAt: p.openedAt || t },
 });
 const isFunded = (a: any) => a?.stage === "funded";
+// Can this account buy coins? When coins are open for everyone (OPEN), or on the admin bot once its owner has
+// switched them on for itself, to try them while they are closed to everyone else.
+const coinsFor = (a: any, botId: string) => OPEN[isFunded(a) ? "house" : "paper"].coins || (botId === SETTINGS.adminBot && !!a?.coins);
 // A house-money order writes `pending` before its trade goes to the chain and clears it with the trade's record. While
 // it is fresh nothing else may trade, pay out or judge the account. One left behind means an order died half way.
 const busy = (a: any) => !!a?.pending && now() - Number(String(a.pending).split(" ")[0]) < 90;
@@ -659,7 +662,7 @@ const isDown = (equity: number, acct: any) => isFunded(acct) ? equity <= lineAt(
 // What an order asks for, checked before anything happens: the action, its size, and what is traded (a Phoenix market
 // for a perp, a prediction market by its id, or a coin address for a swap). `key` names its price, as keyOf does: a
 // paper perp follows CoinGecko, so one without a CoinGecko price can only be closed on paper.
-async function target(ctx: any, q: URLSearchParams, funded: boolean) {
+async function target(ctx: any, q: URLSearchParams, funded: boolean, coins: boolean) {
   const action = (q.get("action") || "").toLowerCase();
   const assetIn = (q.get("asset") || "").trim();
   const nonce = q.get("nonce") || "";
@@ -676,7 +679,7 @@ async function target(ctx: any, q: URLSearchParams, funded: boolean) {
   const mint = isPerp || isPred ? null : mintOf(assetIn);
   const open = OPEN[funded ? "house" : "paper"], where = funded ? "house money" : "paper";
   if (opens && isPerp && !open.perps) return fail(`perps are not open on ${where} right now. a perp you hold can still be closed.`);
-  if (opens && !isPerp && !isPred && !open.coins) return fail(`coins are not open on ${where} right now${open.perps ? ": it trades perps on phoenix, see the markets route" : ""}. a coin you hold can still be sold.`);
+  if (opens && !isPerp && !isPred && !coins) return fail(`coins are not open on ${where} right now${open.perps ? ": it trades perps on phoenix, see the markets route" : ""}. a coin you hold can still be sold.`);
   if (isPerp && !market) return fail(`phoenix has no perp called "${assetIn}". see the markets route for the list.`);
   const follows = market && !funded ? (await perpCoins(ctx))[market.symbol] : null;
   if (market && !funded && opens && !follows) return fail(`${market.symbol} has no coingecko price, so it trades on house money only. the perps paper can trade are on the markets route.`);
@@ -694,7 +697,8 @@ const at = (p: number) => Number(p.toPrecision(6));
 const swapCostPct = (usd: number, poolUsd: number) => SETTINGS.paperSwapCostPct + (SETTINGS.paperPoolMovePct * 100 * usd) / Math.max(poolUsd, 1);
 
 async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, via: Via = { level: "", id: "" }): Promise<Out> {
-  const tg = await target(ctx, q, isFunded(await ctx.bounded.get(`accounts/${bot.botId}`)));
+  const was = await ctx.bounded.get(`accounts/${bot.botId}`);
+  const tg = await target(ctx, q, isFunded(was), coinsFor(was, bot.botId));
   if ("error" in tg) return { ok: false, status: "error", text: tg.error };
   const { action, assetIn, nonce, usdIn, isPerp, opens, market, isPred, yesNo, ref } = tg;
 
@@ -933,7 +937,8 @@ const watched = (key: string) => (key.startsWith("p:") ? "phoenix's mark" : key.
 async function waitOrder(ctx: any, bot: any, q: URLSearchParams, base: string): Promise<Out> {
   const above = Number(q.get("above") || 0), below = Number(q.get("below") || 0);
   if ((above > 0) === (below > 0)) return { ok: false, status: "error", text: "use one of above=<price> or below=<price>." };
-  const tg = await target(ctx, q, isFunded(await ctx.bounded.get(`accounts/${bot.botId}`)));
+  const was = await ctx.bounded.get(`accounts/${bot.botId}`);
+  const tg = await target(ctx, q, isFunded(was), coinsFor(was, bot.botId));
   if ("error" in tg) return { ok: false, status: "error", text: tg.error };
   const name = tg.market ? tg.market.symbol : tg.assetIn;
   const now_ = (await marks(ctx, [tg.key]))[tg.key];
@@ -1122,7 +1127,7 @@ function houseLine(held: number) {
 
 // The bot's link: what is true now, then what to do first, then the urls, then the rules. Buying a challenge comes last.
 function instructions(base: string, v: any) {
-  const a = v.acct, coins = OPEN[isFunded(a) ? "house" : "paper"].coins;
+  const a = v.acct, coins = coinsFor(a, v.botId);
   return [
     `house money: the account of bot "${a.name}" for @${a.xHandle}`,
     ...(v.ais ? [v.ais] : []),
@@ -1438,7 +1443,7 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
         "usd= is the whole position, not margin, and an order rounds down to whole lots:",
         b.perps.filter((m: any) => m.paper).map((m: any) => `${m.symbol} ${m.price}${lev[m.symbol] ? ` ${lev[m.symbol]}x` : ""}${lot[m.symbol] && m.price ? ` lot $${+(lot[m.symbol] * m.price).toPrecision(3)}` : ""}`).join(", "), "",
         "perps on house money only (no coingecko price, so not on paper):", b.perps.filter((m: any) => !m.paper).map((m: any) => `${m.symbol}${lev[m.symbol] ? ` ${lev[m.symbol]}x` : ""}`).join(", "), "",
-        ...(coinsOpen ? ["coins on solana (action=buy, sell), by address. only these can be bought (data by coingecko):",
+        ...(coinsOpen || (bot.botId === SETTINGS.adminBot && coinsFor(await ctx.bounded.get(`accounts/${bot.botId}`), bot.botId)) ? ["coins on solana (action=buy, sell), by address. only these can be bought (data by coingecko):",
         ...b.coins.map((c: any) => `  ${c.tier.padEnd(8)} ${c.symbol} ${c.address} $${c.price} (${c.changePct.toFixed(1)}% today)`), ""] : []),
         "prediction markets: coming soon, on world.xyz.",
       ].join("\n"));
@@ -1513,6 +1518,13 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       if (!link) { const a = await ctx.bounded.get(`accounts/${bot.botId}`); return text(a ? postOffer(a, bot.botId, `${base}/post`) : "trade once first. then a post can give a life back."); }
       const out = await usePost(ctx, bot.botId, link);
       return wantsJson ? json(out) : text(out.text);
+    }
+    if (route === "coins") {
+      // The admin bot's owner switches coins on or off for that one bot.
+      if (by !== "owner" || bot.botId !== SETTINGS.adminBot) return text("only the house switches this.", 403);
+      const on = url.searchParams.get("on") === "1", a = (await view(ctx, bot)).acct;
+      await ctx.bounded.set(`accounts/${bot.botId}`, { ...clean(a), seq: a.seq + 1, coins: on, updatedAt: now() });
+      return text(on ? "coins are on for this bot only: it can buy coins on jupiter. everyone else trades perps only." : "coins are off for this bot. it trades perps only, like everyone else. a coin it holds can still be sold.");
     }
     if (route === "give") {
       if (by !== "owner" || bot.botId !== SETTINGS.adminBot) return text("only the house gives lives.", 403);

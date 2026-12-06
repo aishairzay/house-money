@@ -72,6 +72,7 @@ export function sample(name: string): Partial<State> {
   if (name === "seatshort") Object.assign(a, { passed: true, seat: "s1", seatStack: 25000 });
   if (name === "housezero") Object.assign(base, { house: { usdcMicro: 0, address: "aNanCC3hHnB5mdr8gjghRYnZExKv9o59RBViGo2j1Aq" } });
   if (name === "funded" || name === "seatpassed" || name === "closing" || name === "climbing" || name === "earned2" || name === "houseshort" || name === "passedshort" || name === "seatshort" || name === "1") Object.assign(base, { house: { usdcMicro: 2480 * M, address: "aNanCC3hHnB5mdr8gjghRYnZExKv9o59RBViGo2j1Aq" }, user: { id: "u1", email: "sample@example.com", address: "4s6trvYd2GsnVy5CMmamJ6iqoMpxHuWYosYRi4W8qync" } });
+  if (name === "admin" || name === "admincoins") Object.assign(base, { bot: { ...base.bot!, id: "3171901618" } }), name === "admincoins" && (a.coins = true);
   if (name === "nokey") Object.assign(base, { hasKey: false, pasteLine: "" });
   if (name === "new") Object.assign(base, { acct: null, positions: [], orders: [], sessions: [] });
   if (name === "nox") Object.assign(base, { x: null, bot: null, acct: null });

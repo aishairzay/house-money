@@ -133,7 +133,8 @@
       "postDay": "UInt?",
       "steps": "UInt?",
       "lifeAt": "UInt?",
-      "lives": "UInt?"
+      "lives": "UInt?",
+      "coins": "Bool?"
     },
     "indexes": [
       "xId",

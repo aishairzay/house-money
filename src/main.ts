@@ -289,6 +289,7 @@ const actions: Record<string, (el: HTMLElement) => any> = {
   fund: () => act(async () => { await call("fund", {}); loaded = ""; }),
   claim: () => act(async () => { await call("claim", {}); loaded = ""; }),
   give: () => act(async () => { await call("give", { handle: draft.givehandle || "", n: draft.givecount || "5" }); }),
+  coins: () => act(async () => { await call("coins", { on: s.acct?.coins ? "0" : "1" }); }),
   signin: () => {
     if (s.user || (!s.known && localStorage.getItem("hm:in"))) return go("/app");
     wantApp = true;
