@@ -158,10 +158,9 @@ function ais(s: State) {
 <button type="button" data-act="${l.off ? "linkon" : "linkoff"}" data-hash="${esc(l.hash)}" ${s.busy ? "disabled" : ""} style="${BTN2}; min-height: 32px; padding: 0 12px; font-size: 13px">${l.off ? "turn on" : "turn off"}</button>
 </li>`;
   return `<div style="margin-top: 14px">
-<button type="button" data-act="links" aria-expanded="${s.linksOpen}" style="padding: 0; border: 0; background: none; color: #1E1B22; font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">${live} ${live === 1 ? "ai" : "ais"} connected</button>
+<button type="button" data-act="links" aria-expanded="${s.linksOpen}" style="padding: 0; border: 0; background: none; color: #1E1B22; font: inherit; font-size: 14px; cursor: pointer"><span aria-hidden="true" style="display: inline-block; width: 14px; font-size: 11px">${s.linksOpen ? "▾" : "▸"}</span>${live} ${live === 1 ? "ai" : "ais"} connected</button>
 ${s.linksOpen ? `<ul style="list-style: none; margin: 10px 0 0; padding: 0; max-width: 520px; border-bottom: 1px solid #D9D3C9">${all.map(rowOf).join("")}</ul>
-<p style="margin: 10px 0 0; max-width: 520px; ${NOTE}">each one can trade this bot, and every order shows which one sent it. an ai that is turned off cannot read or trade the account. its waiting buys are dropped. its stops and take-profits stay, since they only close what is open.</p>
-<p style="margin: 10px 0 0; max-width: 520px; ${NOTE}">to add another ai, tell it: read ${location.origin}/ai.txt and trade my account. it names itself and sends you a link to connect it. or <a href="#" data-act="newlink" style="color: #1E1B22">make one more link here</a> and give it the prompt above. the others keep working.</p>` : ""}
+<p style="margin: 10px 0 0; max-width: 520px; ${NOTE}">an ai that is off cannot trade. its stops stay. to add one, tell it: read ${location.origin}/ai.txt and trade my account. or <a href="#" data-act="newlink" style="color: #1E1B22">make a link here</a>.</p>` : ""}
 </div>`;
 }
 
@@ -200,7 +199,7 @@ function orderRow(o: Order, last: boolean) {
 export function dashboard(s: State): string {
   const a = s.acct;
   const msg = s.msg ? `<div style="margin-top: 16px; padding: 12px 16px; border: 1px solid #1E1B22; font-family: ${MONO}; font-size: 13px; overflow-wrap: anywhere">${esc(s.msg)}</div>` : "";
-  const limits = a ? `<p style="margin: 20px 0 0; font-family: ${MONO}; font-size: 12px; color: #67636B">money at work ${usd(a.exposureMicro)} of ${usd(a.equityMicro * capX(a))} allowed</p>` : "";
+  const limits = a ? `<p style="margin: 20px 0 0; font-family: ${MONO}; font-size: 12px; color: #67636B">open trades ${usd(a.exposureMicro)} of ${usd(a.equityMicro * capX(a))} max (${capX(a)}x the account)</p>` : "";
   const positions = s.positions.length
     ? s.positions.map((p, i) => positionRow(p, i === s.positions.length - 1, a!.equityMicro)).join("")
     : `<p style="margin: 0; padding: 16px 0; ${NOTE}">no open positions.</p>`;
