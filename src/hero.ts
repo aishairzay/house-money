@@ -203,7 +203,14 @@ export function startHero(root: HTMLElement): () => void {
     const rw = c.measureText(rank).width + 14;
     pop(0.3 * hop, headX + 14, hy + 9.5, () => { c.fillRect(0, -9.5, rw, 19); c.fillStyle = "#F3F0EA"; c.fillText(rank, 7, 3.5); });
     c.fillStyle = QUIET; if (w >= 760) c.fillText(tag, headX + 14 + rw + 8, hy + 13);
-    if (last && real) { c.fillStyle = INK; c.fillText(`$${paid.reduce((n, p) => n + p.usd, 0).toLocaleString()} paid to you`, headX + 14, hy + 36); }
+    // What was paid out is the point of the run. When the run ends it grows and turns green, holds where the run
+    // ended while the trail clears, and lifts away as the value glides back down.
+    if (last && (real || end > 0)) {
+      const won = still ? 0 : Math.max(0, Math.min(1, (t - RUN) / (CLEAR - RUN))), grown = won * won * (3 - 2 * won), px = 11 + (w < 760 ? 3 : 10) * grown;
+      c.globalAlpha = Math.max(fade, grown) * (1 - ease); c.font = `${px}px ${MONO}`; c.fillStyle = grown > 0.5 ? "#1F8A4C" : INK;
+      c.fillText(`$${paid.reduce((n, p) => n + p.usd, 0).toLocaleString()} paid to you`, headX + 14, Y(live) + 36 + px - 11 - 14 * ease);
+      c.font = `11px ${MONO}`;
+    }
     c.globalAlpha = 1;
 
     // the prompt, typed to the ai. It stays while it is being traded. The second is typed under the first, then the
@@ -228,6 +235,8 @@ export function startHero(root: HTMLElement): () => void {
   }
   size();
   const ro = new ResizeObserver(size); ro.observe(canvas);
+  // The headline's font moves the prompt when it arrives, so its place is measured again then.
+  document.fonts.ready.then(size);
   raf = requestAnimationFrame(frame);
   return () => { cancelAnimationFrame(raf); ro.disconnect(); };
 }
