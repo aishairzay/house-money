@@ -463,7 +463,7 @@ function landingAuth() {
   document.querySelectorAll('a[data-act="signin"]').forEach((el: any) => (el.textContent = inside ? "open dashboard" : "sign in"));
   // The line to paste into an ai: the person's own once they have one. Before that, a line anyone can copy:
   // the page it points to tells the ai to send the person here to sign in and bring back their own line.
-  const line = s.pasteLine || `read ${location.origin}/ai.txt and start trading for me. it is free.`;
+  const line = s.pasteLine || `read ${location.origin}/ai.txt and trade for me. it starts on paper, so there is no risk.`;
   const paste = `<span style="flex: 1 1 220px; min-width: 0; font-family: ${MONO}; font-size: 13px; overflow-wrap: anywhere">${esc(line)}</span><button type="button" data-copy="${esc(line)}" style="flex: 0 0 auto; min-height: 44px; padding: 0 16px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 500 13px 'Funnel Display', system-ui, sans-serif; cursor: pointer">copy</button>`;
   document.querySelectorAll("[data-paste]").forEach((el: any) => (el.innerHTML = paste));
 }
