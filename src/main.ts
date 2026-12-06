@@ -399,22 +399,18 @@ function ladderRule(i: number) {
   const money = (n: number) => "$" + n.toLocaleString("en-US");
   const r = LADDER[i], S = RULES, funded = i >= F;
   const row = (k: string, v: string) => `<div style="display: flex; justify-content: space-between; gap: 12px; margin-top: 5px"><span style="color: #67636B">${k}</span><span style="text-align: right">${v}</span></div>`;
-  const part = (t: string) => `<div style="margin-top: 16px; padding-bottom: 4px; border-bottom: 1px solid #D9D3C9; font-family: ${MONO}; font-size: 10px; color: #67636B">${t}</div>`;
-  const tier = (name: string, fee: number, what: string) => `<div style="margin-top: 8px"><div style="display: flex; justify-content: space-between; gap: 12px"><span style="font-weight: 500">${name}</span><span>${money((r.stack * fee) / 100)}</span></div><div style="color: #67636B">${what}</div></div>`;
   const body = funded
-    ? `<div style="margin-top: 4px">first comes the challenge, on paper: make ${S.challengeWinPct}% before ${S.stopPct}% down. pass it to trade house money.</div>`
-      + part("free") + `<div style="margin-top: 8px">${i === F ? `clear ${RANKS[F - 1].name}` : `close ${LADDER[i - 1].name} ${S.challengeWinPct}% or more up`}, and the challenge is yours.</div>`
-      + part("or buy the challenge") + `<div style="margin-top: 8px">one try, on paper. it is not house money until you pass.</div>`
-      + tier("steady", FEE.steady, `the top 100 coins and the perps, leverage up to ${RULES.steadyX}x. no memes.`)
-      + tier("hardcore", FEE.hardcore, `steady, plus the top 50 solana memes on coingecko, each up to 10% of the account. leverage up to ${RULES.hardcoreX}x.`)
-      + part("once funded") + row("stop", `${S.stopPct}% down, up ${S.stopPct}% with every ${S.stopPct}% made`) + row("profit", "no cap") + row("your share", "80% of the profit")
-    : row("session", `up to ${S.days} days`) + row("won at", `+${S.winPcts[i]}%`) + row("lost at", `-${S.stopPct}%`) + row("out of days", i < S.drawBelow ? "a draw" : "a loss") + row("a win", "one step up")
-      + row("a loss", "one step down") + row("steps", `${S.wins} to a rank`) + row("coins", "steady: top 100") + (i === F - 1 ? row("next", `the ${LADDER[F].name} challenge`) : "");
+    ? row("challenge", `+${S.challengeWinPct}% before -${S.stopPct}%`) + row("free", i === F ? `clear ${RANKS[F - 1].name}` : `win ${LADDER[i - 1].name}`)
+      + row("or buy a try", money((r.stack * FEE.steady) / 100)) + row("hardcore try", money((r.stack * FEE.hardcore) / 100))
+      + row("stop", `${S.stopPct}% down, rises with profit`) + row("profit", "no cap") + row("your share", "80%")
+    : row("session", `up to ${S.days} days`) + row("won at", `+${S.winPcts[i]}%`) + row("lost at", `-${S.stopPct}%`) + row("out of days", i < S.drawBelow ? "a draw" : "a loss")
+      + (i === F - 1 ? row("next", `the ${LADDER[F].name} challenge`) : "");
   pop.innerHTML = `<div style="display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 8px; border-bottom: 1px solid #1E1B22"><span style="font-size: 15px; font-weight: 500">${r.name}</span><span style="font-family: ${MONO}; font-size: 11px; color: #67636B">${funded ? "house money" : "paper"}</span></div>
 <div style="margin-top: 10px; font-size: 24px; line-height: 1.1; letter-spacing: -0.02em">${money(r.stack)}</div>${body}`;
   pop.hidden = false;
-  const wrap = $("l-lad"), x = li.offsetLeft + li.offsetWidth / 2 - 136;
-  pop.style.left = Math.max(0, Math.min(wrap.offsetWidth - 272, x)) + "px";
+  // The card sits outside the ladder's sideways scroll, so nothing cuts it off. It is placed over the rank as scrolled.
+  const box = $("l-box").getBoundingClientRect(), at = li.getBoundingClientRect();
+  pop.style.left = Math.max(0, Math.min(box.width - 272, at.left + at.width / 2 - box.left - 136)) + "px";
 }
 const pickRank = (e: Event) => {
   if (!$("l-pop")) return;
