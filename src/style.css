@@ -64,6 +64,8 @@ footer { margin: 96px 0 40px; padding-top: 18px; border-top: 1px solid var(--lin
 
 /* The landing ladder card on a phone: the note under the amount would sit on the bars. */
 @media (max-width: 560px) { #h-note { display: none; } }
+/* The two ways side by side keep their boxes level. Stacked, each note is only as tall as its words. */
+@media (min-width: 761px) { .l-way { min-height: 4.5em; } }
 /* On a phone the free rank names do not fit side by side: only the current one shows, spilling left over the hidden ones. */
 @media (max-width: 560px) { #h-labels .free:not(.on) { visibility: hidden; } #h-labels .free { direction: rtl; } }
 

@@ -4,7 +4,7 @@ import "./style.css";
 import landingHtml from "./landing.html?raw";
 
 import type { State, Position } from "./types";
-import { RANKS, FUNDED, RULES, GRAD, MONO, esc, rankAt, page, header, mark, houseLine } from "./ui";
+import { RANKS, FUNDED, RULES, GRAD, MONO, esc, rankAt, page, header, mark } from "./ui";
 import { signedOut, connectX, chooseAI, connectAI, approveAI, connectedAI } from "./screens/setup";
 import { dashboard } from "./screens/dashboard";
 import { bots } from "./screens/bots";
@@ -403,12 +403,12 @@ function ladderRule(i: number) {
   const tier = (name: string, fee: number, what: string) => `<div style="margin-top: 8px"><div style="display: flex; justify-content: space-between; gap: 12px"><span style="font-weight: 500">${name}</span><span>${money((r.stack * fee) / 100)}</span></div><div style="color: #67636B">${what}</div></div>`;
   const body = funded
     ? `<div style="margin-top: 4px">first comes the challenge, on paper: make ${S.challengeWinPct}% before ${S.stopPct}% down. pass it to trade house money.</div>`
-      + part("free") + `<div style="margin-top: 8px">${i === F ? `clear ${RANKS[F - 1].name}` : `make ${S.challengeWinPct}% on ${LADDER[i - 1].name}`}, and the challenge is yours.</div>`
+      + part("free") + `<div style="margin-top: 8px">${i === F ? `clear ${RANKS[F - 1].name}` : `close ${LADDER[i - 1].name} ${S.challengeWinPct}% or more up`}, and the challenge is yours.</div>`
       + part("or buy the challenge") + `<div style="margin-top: 8px">one try, on paper. it is not house money until you pass.</div>`
       + tier("steady", FEE.steady, `the top 100 coins and the perps, leverage up to ${RULES.steadyX}x. no memes.`)
       + tier("hardcore", FEE.hardcore, `steady, plus the top 50 solana memes on coingecko, each up to 10% of the account. leverage up to ${RULES.hardcoreX}x.`)
-      + part("once funded") + row("stop", `closes at ${S.stopPct}% down`) + row("your share", "80% of the profit")
-    : row("session", `up to ${S.days} days`) + row("won at", `+${S.winPct}%`) + row("lost at", `-${S.stopPct}%`) + row("a win", "one step up")
+      + part("once funded") + row("stop", `${S.stopPct}% down, up ${S.stopPct}% with every ${S.stopPct}% made`) + row("profit", "no cap") + row("your share", "80% of the profit")
+    : row("session", `up to ${S.days} days`) + row("won at", `+${S.winPcts[i]}%`) + row("lost at", `-${S.stopPct}%`) + row("out of days", i < S.drawBelow ? "a draw" : "a loss") + row("a win", "one step up")
       + row("a loss", "one step down") + row("steps", `${S.wins} to a rank`) + row("coins", "steady: top 100") + (i === F - 1 ? row("next", `the ${LADDER[F].name} challenge`) : "");
   pop.innerHTML = `<div style="display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 8px; border-bottom: 1px solid #1E1B22"><span style="font-size: 15px; font-weight: 500">${r.name}</span><span style="font-family: ${MONO}; font-size: 11px; color: #67636B">${funded ? "house money" : "paper"}</span></div>
 <div style="margin-top: 10px; font-size: 24px; line-height: 1.1; letter-spacing: -0.02em">${money(r.stack)}</div>${body}`;
@@ -447,15 +447,6 @@ function mountLanding() {
   heroFrame(0);
   heroTimer = setInterval(() => { t = (t + 1) % (N + 3); heroFrame(t); }, 1400);
   ask("pay");
-  // The house's balance as the last statement on house money: its first sentence bold, the rest quiet.
-  const showHouse = () => {
-    const el = $("l-house");
-    if (!s.house || !el) return;
-    const [held, ...rest] = houseLine(s.house.usdcMicro).split(". ");
-    el.innerHTML = `<span style="font-weight: 500">${held}.</span> <span style="color: #67636B">${rest.join(". ")}</span>`;
-    el.hidden = false;
-  };
-  if (houseAsked || sampled) showHouse(); else loadHouse().then(showHouse);
 }
 
 function ask(q: string) {
