@@ -89,18 +89,18 @@ footer { margin: 96px 0 40px; padding-top: 18px; border-top: 1px solid var(--lin
   .l-top-how { display: none !important; }
 }
 
-/* The stacked line in the closing block. */
-.l-stack { overflow: hidden; display: flex; flex-direction: column; justify-content: center; box-sizing: border-box; padding: 0 18px; container-type: inline-size; font-weight: 500; letter-spacing: -0.045em; line-height: 0.86; text-transform: uppercase; white-space: nowrap; color: #1E1B22; }
-.l-stack span { font-size: 10.2cqw; }
-/* As the page opens the whole screen is taped over with the line, band after band running opposite ways, then it lifts. */
+/* The line as tape: band after band of small text at an angle, running opposite ways. As the page opens it covers
+   the whole screen, then lifts. In the closing block it keeps drifting. */
 #h-stack { position: fixed; inset: 0; z-index: 60; overflow: hidden; background: linear-gradient(128deg, #F7B79A 0%, #A8CBEC 100%); pointer-events: none; animation: stack-out 0.6s cubic-bezier(0.7, 0, 0.2, 1) 1s both; }
-#h-stack > div { position: absolute; left: -30%; right: -30%; top: -30%; bottom: -30%; display: flex; flex-direction: column; justify-content: center; transform: rotate(-9deg); }
-#h-stack span { display: block; padding: 0.42em 0; font-size: clamp(15px, 1.7vw, 24px); font-weight: 500; letter-spacing: 0.02em; line-height: 1; text-transform: uppercase; white-space: nowrap; color: #1E1B22; animation: tape-a 2s linear both; }
-#h-stack span:nth-child(even) { background: #1E1B22; color: #F3F0EA; animation-name: tape-b; }
+.l-stack { position: relative; overflow: hidden; }
+#h-stack > div, .l-stack > div { position: absolute; left: -30%; right: -30%; top: -30%; bottom: -30%; display: flex; flex-direction: column; justify-content: center; transform: rotate(-9deg); }
+#h-stack span, .l-stack span { display: block; padding: 0.42em 0; font-size: clamp(15px, 1.7vw, 24px); font-weight: 500; letter-spacing: 0.02em; line-height: 1; text-transform: uppercase; white-space: nowrap; color: #1E1B22; animation: tape-a 2s linear both; }
+#h-stack span:nth-child(even), .l-stack span:nth-child(even) { background: #1E1B22; color: #F3F0EA; animation-name: tape-b; }
+.l-stack span { font-size: 13px; animation-duration: 24s; animation-iteration-count: infinite; animation-direction: alternate; animation-timing-function: ease-in-out; }
 @keyframes tape-a { from { transform: translateX(0); } to { transform: translateX(-14%); } }
 @keyframes tape-b { from { transform: translateX(-14%); } to { transform: translateX(0); } }
 @keyframes stack-out { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 100% 0); visibility: hidden; } }
-@media (prefers-reduced-motion: reduce) { #h-stack { display: none; } }
+@media (prefers-reduced-motion: reduce) { #h-stack { display: none; } .l-stack span { animation: none; } }
 
 /* Example strategies, each one a prompt to copy. */
 #l-ideas { margin-top: 32px; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }

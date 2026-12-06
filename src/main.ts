@@ -430,10 +430,10 @@ function mountLanding() {
   clearInterval(heroTimer); stopHero();
   $("app").innerHTML = landingHtml.replace("<!--mark-->", mark());
   stopHero = startHero($("hero"));
-  const rows = (n: number) => Array.from({ length: n }, (_, i) => `<span style="--i: ${i}">${STACK}</span>`).join("");
-  document.querySelectorAll(".l-stack").forEach((el) => (el.innerHTML = rows(7)));
-  // The stacked line covers the first screen for a moment, once per page load.
-  if (stacked) $("h-stack").remove(); else { stacked = true; $("h-stack").innerHTML = `<div>${Array.from({ length: 60 }, () => `<span>${(STACK + " \u00b7 ").repeat(24)}</span>`).join("")}</div>`; }
+  const tape = (n: number) => `<div>${Array.from({ length: n }, () => `<span>${(STACK + " \u00b7 ").repeat(24)}</span>`).join("")}</div>`;
+  document.querySelectorAll(".l-stack").forEach((el) => (el.innerHTML = tape(30)));
+  // The tape covers the whole screen for a moment, once per page load.
+  if (stacked) $("h-stack").remove(); else { stacked = true; $("h-stack").innerHTML = tape(60); }
   $("l-ideas").innerHTML = IDEAS.map(([kind, text]) => `<div><span class="k">${kind}</span><div class="t">${text}</div><button type="button" data-copy="${esc(`read ${location.origin}/ai.txt and trade for me, free. my strategy: ${text}`)}">copy as a prompt</button></div>`).join("");
   ladderRule(-1);
   // The line over the paste box names the ais it works with, one after another.
