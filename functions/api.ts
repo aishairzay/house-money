@@ -622,6 +622,7 @@ async function useSeat(ctx: any, seatId: string): Promise<{ ok: boolean; text: s
     const start = { stage: "challenge", seat: seatId, seatStack: stack, tier: seat.tier === "wide" ? "wide" : "", passed: false };
     let writes = freshWrites(botId, acct, v.positions, start, t);
     if ((acct.sessionFills || 0) > 0) {
+      if (!acct.stage) Object.assign(acct, await withMark(acct, t));
       const ended = endWrites(botId, acct, v.positions, v.equity, { result: "lost", reason: "left" }, t);
       const a = ended.find((w: any) => w.path === `accounts/${botId}`)!.document;
       const again = freshWrites(botId, acct, [], { ...start, rank: a.rank, wins: a.wins, losses: a.losses, won: a.won, lost: a.lost, seasonPnlMicro: a.seasonPnlMicro }, t);
@@ -937,7 +938,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
     catch {
       // A pack or a post counted during the chain leg is the one write that can land in between: write again on top of it.
       const fresh = await ctx.bounded.get(`accounts/${bot.botId}`);
-      try { if (fresh.sessionNo !== acct.sessionNo) throw new Error("the account ended during the trade"); await ctx.bounded.setMany(writes(fresh.seq, { lives: fresh.lives || 0, ...(fresh.lifeAt == null ? {} : { lifeAt: fresh.lifeAt }), ...(fresh.postDay == null ? {} : { postDay: fresh.postDay }) })); }
+      try { if (fresh.sessionNo !== acct.sessionNo) throw new Error("the account ended during the trade"); await ctx.bounded.setMany(writes(fresh.seq, { lives: fresh.lives || 0, ...(fresh.lifeAt == null ? {} : { lifeAt: fresh.lifeAt }), ...(fresh.postDay == null ? {} : { postDay: fresh.postDay }), ...(fresh.postId == null ? {} : { postId: fresh.postId, boost: !!fresh.boost }) })); }
       catch (e: any) { await flag(ctx, "record", bot.botId, `a real trade on seat ${acct.seat} went through but its record did not save. ${say}. ${String(e?.message || e).slice(0, 200)}`); return { ok: false, status: "error", text: "the trade went through on chain but its record did not save: " + String(e?.message || e).slice(0, 160) }; }
     }
     if (!opens && !next.open) await dropWaiting(ctx, bot.botId, cur, via.id);
@@ -1612,7 +1613,7 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       if (!/^[A-Za-z0-9_-]{1,40}$/.test(nonce)) return text("add nonce=<a new random value>.", 400);
       try { await ctx.bounded.set(`accounts/${bot.botId}/nonces/${nonce}`, { ts: now() }); } catch { return text("this nonce was already used, so nothing new happened."); }
       const v = await view(ctx, bot);
-      const acct = v.acct, t = now();
+      const t = now(), acct = (v.acct.sessionFills || 0) > 0 && !v.acct.stage ? await withMark(v.acct, t) : v.acct;
       if (acct.stage || acct.wind) return text("stepping down is for a bot on the free ranks, between challenges.", 400);
       if (acct.rank <= 0) return text(`${rankAt(0).name} is the floor.`, 400);
       // Stepping down after trading in the session gives that session up as a loss, the same as leaving ranked.
