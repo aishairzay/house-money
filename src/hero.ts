@@ -54,7 +54,7 @@ export function startHero(root: HTMLElement): () => void {
     const d = Math.min(2, devicePixelRatio || 1), b = canvas.getBoundingClientRect();
     w = b.width; h = b.height; canvas.width = w * d; canvas.height = h * d; c.setTransform(d, 0, 0, d, 0, 0);
     hi = Math.max(h * (w < 760 ? 0 : 0.3), chat.getBoundingClientRect().bottom - b.top + 64);
-    lo = h - (document.getElementById("l-bar")?.offsetHeight || 0) - (w < 760 ? 26 : 46);
+    lo = h - (document.getElementById("l-bar")?.offsetHeight || 0) - (w < 760 ? 34 : 62);
     if (still) frame(0);
   };
   const Y = (y: number) => lo - y * (lo - hi);

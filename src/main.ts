@@ -439,7 +439,15 @@ function mountLanding() {
   // The line over the paste box names the ais it works with, one after another.
   const AIS = ["your ai", "claude", "grokbot", "hermes", "dot", "muse"];
   let tick = 0;
-  heroTimer = setInterval(() => { $("l-ai").textContent = AIS[++tick % AIS.length]; }, 2800);
+  // Each name leaves upward and the next one rises into its place.
+  const turn = [{ opacity: 1, transform: "translateY(0)", filter: "blur(0)" }, { opacity: 0, transform: "translateY(-0.5em)", filter: "blur(3px)" }];
+  heroTimer = setInterval(async () => {
+    const el = $("l-ai");
+    if (!el) return;
+    await el.animate(turn, { duration: 260, easing: "ease-in" }).finished;
+    el.textContent = AIS[++tick % AIS.length];
+    el.animate([{ opacity: 0, transform: "translateY(0.5em)", filter: "blur(3px)" }, turn[0]], { duration: 380, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+  }, 2800);
   ask("pay");
 }
 
@@ -455,7 +463,7 @@ function landingAuth() {
   document.querySelectorAll('a[data-act="signin"]').forEach((el: any) => (el.textContent = inside ? "open dashboard" : "sign in"));
   // The line to paste into an ai: the person's own once they have one. Before that, a line anyone can copy:
   // the page it points to tells the ai to send the person here to sign in and bring back their own line.
-  const line = s.pasteLine || `read ${location.origin}/ai.txt and start trading for me. it is free, and if you do well the house funds us with real money.`;
+  const line = s.pasteLine || `read ${location.origin}/ai.txt and start trading for me. it is free.`;
   const paste = `<span style="flex: 1 1 220px; min-width: 0; font-family: ${MONO}; font-size: 13px; overflow-wrap: anywhere">${esc(line)}</span><button type="button" data-copy="${esc(line)}" style="flex: 0 0 auto; min-height: 44px; padding: 0 16px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 500 13px 'Funnel Display', system-ui, sans-serif; cursor: pointer">copy</button>`;
   document.querySelectorAll("[data-paste]").forEach((el: any) => (el.innerHTML = paste));
 }
