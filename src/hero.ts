@@ -20,18 +20,20 @@ type Run = { raw: number[]; calm: number[]; pays: Array<{ i: number; usd: number
 function path(seed: number): Run {
   let r = seed * 9301 + 49297;
   const rnd = () => ((r = (r * 9301 + 49297) % 233280), r / 233280);
-  const raw: number[] = [];
+  const rough: number[] = [];
   let wob = 0;
   for (let i = 0; i < N; i++) {
     const t = i / (N - 1);
-    wob = wob * 0.88 + (rnd() - 0.5) * 0.022;
+    wob = wob * 0.9 + (rnd() - 0.5) * 0.016;
     const base = t < P1[2] ? 0.14                                                           // nothing to trade on yet
       : t < P2[2] ? 0.14 + 0.13 * ((t - P1[2]) / (P2[2] - P1[2]))                           // the first prompt: slowly up
       : t < CROSS ? 0.27 + 0.23 * Math.pow((t - P2[2]) / (CROSS - P2[2]), 0.9)              // the second: it shoots up
       : 0.5 + 0.42 * Math.pow((t - CROSS) / (1 - CROSS), 0.8);                              // house money
-    raw.push(Math.min(0.95, Math.max(0.05, base + wob * (t < P1[2] ? 0.2 : 1))));
+    rough.push(Math.min(0.95, Math.max(0.05, base + wob * (t < P1[2] ? 0.2 : 1))));
   }
-  // The trail is the same path with the bumps taken out.
+  // The value itself moves without jitter: each point is the average of the last few. The trail is the same path with
+  // the bumps taken out altogether.
+  const raw = rough.map((_, i) => { let s = 0, n = 0; for (let k = Math.max(0, i - 7); k <= i; k++) { s += rough[k]; n++; } return s / n; });
   const calm = raw.map((_, i) => { let s = 0, n = 0; for (let k = Math.max(0, i - 14); k <= Math.min(N - 1, i + 14); k++) { s += raw[k]; n++; } return s / n; });
   // Profit is cashed four or five times on house money, each bigger than the last.
   const pays = [], count = 4 + Math.floor(rnd() * 2);
@@ -59,23 +61,19 @@ export function startHero(root: HTMLElement): () => void {
   };
   const Y = (y: number) => lo - y * (lo - hi);
 
-  // One prompt: typed, held a moment, then gone as it is applied.
-  const say = (t: number, p: number[], text: string) => {
-    const typed = Math.min(1, (t - p[0]) / (p[1] - p[0])), out = Math.max(0, (t - p[1]) / (p[2] - p[1]));
-    return { text: text.slice(0, Math.round(typed * text.length)), caret: typed < 1, alpha: out < 0.5 ? 1 : 2 - out * 2 };
-  };
-
   function frame(now: number) {
     let t = ((now - t0) % LOOP) / LOOP;
     if (now - t0 >= LOOP) { t0 = now; run = next; next = path(++seed + 1); t = 0; }
-    const tt = still ? 1 : Math.min(1, t / RUN), head = Math.round(tt * (N - 1)), cross = Math.round(CROSS * (N - 1));
+    const tt = still ? 1 : Math.min(1, t / RUN), headF = tt * (N - 1), head = Math.floor(headF), part = headF - head, cross = Math.round(CROSS * (N - 1));
     // The ending: first the trail clears from its far end up to the value, then the value glides down to the next start.
     const end = still ? 0 : Math.max(0, (t - CLEAR) / (1 - CLEAR)), wipe = Math.min(1, end * 2), glide = Math.max(0, end * 2 - 1), ease = glide * glide * (3 - 2 * glide);
     const fade = (1 - wipe) * (still ? 1 : Math.min(1, t / 0.02));
     // The value sits at headX. Behind it the trail takes the room to the left edge: at first a short stretch of it,
     // then all of it, squeezed closer as the run gets longer.
-    const pad = w < 760 ? 20 : 48, headX = w * (w < 760 ? 0.56 : 0.66), dx = (headX - pad) / Math.max(head, NEAR);
-    const X = (i: number) => headX - (head - i) * dx;
+    const pad = w < 760 ? 20 : 48, headX = w * (w < 760 ? 0.56 : 0.66), dx = (headX - pad) / Math.max(headF, NEAR);
+    const X = (i: number) => headX - (headF - i) * dx;
+    // The value moves between points, not from one to the next.
+    const live = run.raw[head] + (run.raw[Math.min(N - 1, head + 1)] - run.raw[head]) * part;
     // Near the value the line is as it moved. Further back it settles into the smooth trail.
     const at = (i: number) => { const far = Math.min(1, (head - i) / 24); return Y(run.raw[i] + (run.calm[i] - run.raw[i]) * far); };
     const from = Math.max(Math.max(0, head - Math.ceil((headX + 10) / dx)), Math.round(head * wipe * wipe * (3 - 2 * wipe)));
@@ -95,13 +93,14 @@ export function startHero(root: HTMLElement): () => void {
       const g = c.createLinearGradient(X(cross), 0, headX, 0); g.addColorStop(0, "#F7B79A"); g.addColorStop(1, "#A8CBEC");
       c.beginPath(); c.moveTo(X(c0), mid);
       for (let i = c0; i <= head; i++) c.lineTo(X(i), Math.min(mid, at(i)));
-      c.lineTo(headX, mid); c.closePath(); c.globalAlpha = fade * 0.55; c.fillStyle = g; c.fill(); c.globalAlpha = fade;
+      c.lineTo(headX, Math.min(mid, Y(live))); c.lineTo(headX, mid); c.closePath(); c.globalAlpha = fade * 0.55; c.fillStyle = g; c.fill(); c.globalAlpha = fade;
     }
     // the line itself: thin on paper, heavier on house money
     c.lineJoin = "round"; c.lineCap = "round"; c.strokeStyle = INK;
     c.beginPath(); for (let i = from; i <= (head >= cross ? cross : head); i++) (i > from ? c.lineTo(X(i), at(i)) : c.moveTo(X(i), at(i)));
+    if (!real && wipe < 1) c.lineTo(headX, Y(live));
     c.lineWidth = 2; c.stroke();
-    if (real) { c.beginPath(); for (let i = c0; i <= head; i++) (i > c0 ? c.lineTo(X(i), at(i)) : c.moveTo(X(i), at(i))); c.lineWidth = 3; c.stroke(); }
+    if (real) { c.beginPath(); for (let i = c0; i <= head; i++) (i > c0 ? c.lineTo(X(i), at(i)) : c.moveTo(X(i), at(i))); c.lineTo(headX, Y(live)); c.lineWidth = 3; c.stroke(); }
 
     // where each prompt took hold
     for (const p of [P1, P2]) {
@@ -117,9 +116,10 @@ export function startHero(root: HTMLElement): () => void {
     }
 
     // the value itself: a dot, its number, and its rank on its own tag
-    const hy = Y(run.raw[head] + (next.raw[0] - run.raw[head]) * ease), climbing = tt >= P1[2], e1 = Math.round(P1[2] * (N - 1));
+    const hy = Y(live + (next.raw[0] - live) * ease), climbing = tt >= P1[2], e1 = Math.round(P1[2] * (N - 1));
     const k = real ? Math.max(0, Math.min(4, Math.floor(((tt - CROSS) / (1 - CROSS)) * 5))) : climbing ? Math.min(4, Math.floor(((tt - P1[2]) / (CROSS - P1[2])) * 5)) : 0;
-    const pct = (run.raw[head] - run.raw[real ? cross : e1]) * (real ? 60 : 110);
+    // The number steps a few times a second, so it can be read.
+    const pct = (run.raw[head - (head % 4)] - run.raw[real ? cross : e1]) * (real ? 60 : 110);
     const num = real ? `$${Math.round(SIZES[k] * (1 + Math.max(0, pct) / 100)).toLocaleString()}` : climbing ? `${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%` : "$100";
     const rank = real ? FUNDED[k].name : PAPER[k], tag = real ? "real money" : "paper";
     c.globalAlpha = 1; c.beginPath(); c.arc(headX, hy, 5, 0, 7); c.fillStyle = INK; c.fill(); c.globalAlpha = fade;
@@ -132,13 +132,18 @@ export function startHero(root: HTMLElement): () => void {
     if (last && real) { c.fillStyle = INK; c.fillText(`$${paid.reduce((n, p) => n + p.usd, 0).toLocaleString()} paid to you`, headX + 14, hy + 36); }
     c.globalAlpha = 1;
 
-    // the prompt, typed to the ai, then gone once it is applied
-    const s = still ? { text: SECOND, caret: false, alpha: 1 } : tt < P1[2] ? say(tt, P1, FIRST) : tt >= P2[0] && tt < P2[2] ? say(tt, P2, SECOND) : { text: "", caret: false, alpha: 0 };
-    const state = `${s.text}|${s.caret}|${s.alpha.toFixed(2)}`;
+    // the prompt, typed to the ai. It stays while it is being traded. The second is typed under the first, then the
+    // first fades and closes up, and the second is the prompt.
+    const typed = (p: number[], text: string) => text.slice(0, Math.round(Math.max(0, Math.min(1, (tt - p[0]) / (p[1] - p[0]))) * text.length));
+    const one = still ? "" : typed(P1, FIRST), two = still ? SECOND : typed(P2, SECOND);
+    const out = still ? 1 : Math.max(0, Math.min(1, (tt - P2[1]) / (P2[2] - P2[1]))), dim = Math.min(1, out * 2), shut = Math.max(0, out * 2 - 1);
+    const caret = `<span style="opacity: 0.45">|</span>`, show = still ? 1 : Math.min(1, Math.max(0, (tt - P1[0]) / 0.01)) * (1 - wipe);
+    const state = `${one}|${two}|${out.toFixed(2)}|${show.toFixed(2)}`;
     if (state !== shown) {
       shown = state;
-      if (s.alpha > 0) words.innerHTML = `${s.text}${s.caret ? `<span style="opacity: 0.45">|</span>` : ""}`;
-      chat.style.opacity = String(s.alpha);
+      words.innerHTML = (shut < 1 ? `<div style="overflow: hidden; opacity: ${1 - dim}; max-height: ${(1 - shut) * 3}em">${one}${tt < P1[1] ? caret : ""}</div>` : "")
+        + (two ? `<div>${two}${tt < P2[1] ? caret : ""}</div>` : "");
+      chat.style.opacity = String(show);
     }
     if (!still) raf = requestAnimationFrame(frame);
   }

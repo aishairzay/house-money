@@ -76,7 +76,7 @@ footer { margin: 96px 0 40px; padding-top: 18px; border-top: 1px solid var(--lin
 #hero .h-chat { flex: 0 0 340px; box-sizing: border-box; margin-top: 8px; padding: 12px 14px; display: flex; align-items: flex-start; gap: 10px; background: #1E1B22; color: #F3F0EA; border-radius: 14px 14px 2px 14px; opacity: 0; }
 #hero .h-ai { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border: 1px solid rgba(243, 240, 234, 0.4); border-radius: 50%; }
 #hero .h-who { font-size: 12px; font-weight: 500; opacity: 0.6; }
-#hero .h-prompt { margin-top: 2px; min-height: 3em; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; line-height: 1.5; }
+#hero .h-prompt { margin-top: 2px; min-height: 4.5em; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; line-height: 1.5; }
 @media (max-width: 760px) {
   #hero { min-height: 600px; }
   #hero h1 { font-size: 38px; }
@@ -85,7 +85,7 @@ footer { margin: 96px 0 40px; padding-top: 18px; border-top: 1px solid var(--lin
   #hero .h-words { flex: 0 0 auto; }
   #hero .h-words p { margin-top: 12px; font-size: 15px; }
   #hero .h-chat { flex: 0 0 auto; width: 100%; margin-top: 0; }
-  #hero .h-prompt { min-height: 1.5em; font-size: 12px; }
+  #hero .h-prompt { min-height: 4.5em; font-size: 12px; }
   .l-top-how { display: none !important; }
 }
 
