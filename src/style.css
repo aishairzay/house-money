@@ -121,14 +121,14 @@ footer { margin: 96px 0 40px; padding-top: 18px; border-top: 1px solid var(--lin
 #l-bar .b-say b { font-weight: 500; }
 #l-bar #l-ai { display: inline-block; min-width: 4.4em; font-weight: 500; }
 #l-bar .b-line { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 6px 6px 6px 16px; background: #F3F0EA; border: 1px solid #1E1B22; }
-#l-bar .b-line span { flex: 1 1 0 !important; line-height: 1.45; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+#l-bar .b-line span { flex: 1 1 0 !important; line-height: 1.45; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; }
 #l-bar .b-line button { min-height: 44px !important; padding: 0 22px !important; background: #1E1B22 !important; color: #F3F0EA !important; }
 @media (max-width: 760px) {
   #l-bar { left: 8px; right: 8px; bottom: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); }
   #l-bar .b-in { flex-direction: column; align-items: stretch; padding: 10px; }
   #l-bar .b-say { font-size: 15px; }
   #l-bar .b-line { padding-left: 12px; }
-  #l-bar .b-line span { font-size: 12px !important; -webkit-line-clamp: 3; }
+  #l-bar .b-line span { font-size: 12px !important; -webkit-line-clamp: 2; }
 }
 body:has(#l-bar) #toast { bottom: 132px; }
 body:has(#l-bar) #app { padding-bottom: 92px; background: #F3F0EA; }
