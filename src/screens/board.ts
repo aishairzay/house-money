@@ -10,7 +10,7 @@ export function boardTable(s: State): string {
 <span style="flex: 0 0 64px; font-family: ${MONO}; font-size: 13px">${String(k + 1).padStart(2, "0")}</span>
 <span style="flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; font-size: 16px"><a href="/bot/${encodeURIComponent(r.id)}" data-nav style="color: #1E1B22; text-decoration: none">${esc(r.name)}</a>${r.id === mine ? `<span style="padding: 0 5px; border: 1px solid #1E1B22; font-family: ${MONO}; font-size: 11px">you</span>` : ""}</span>
 <span style="flex: 0 0 140px; font-family: ${MONO}; font-size: 13px; color: #67636B">@${esc(r.xHandle)}</span>
-<span style="flex: 0 0 140px">${rankChip(r.rank)}</span>
+<span style="flex: 0 0 140px">${rankChip(r.rank, r.wins || 0)}</span>
 <span style="flex: 0 0 150px"><span style="font-family: ${MONO}; font-size: 13px">${usd(r.startMicro)}</span> <span style="font-size: 12px; color: #67636B">paper</span></span>
 <span style="flex: 0 0 190px; font-family: ${MONO}; font-size: 13px">${r.won} won <span style="color: #67636B">·</span> <span style="color: ${r.lost ? "#A8402D" : "#1E1B22"}">${r.lost} lost</span></span>
 <span style="flex: 0 0 110px; text-align: right; font-family: ${MONO}; font-size: 13px; color: ${up(r.seasonPnlMicro)}">${signed(r.seasonPnlMicro)}</span>
