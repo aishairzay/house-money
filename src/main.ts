@@ -21,7 +21,7 @@ const API = `https://functions.bounded.sh/apps/${APP_ID}/api`;
 
 const s: State = {
   known: false, user: null, x: null, xError: "", bot: null, setup: "", approve: "", approveName: "", links: [], linksOpen: false, hasKey: false, pasteLine: "",
-  acct: null, positions: [], orders: [], sessions: [], board: [], markets: null, house: null, own: null, pendingSeat: "", profile: null, msg: "", busy: false,
+  acct: null, positions: [], orders: [], sessions: [], board: [], markets: null, house: null, own: null, mine: null, cardMsg: "", pendingSeat: "", profile: null, msg: "", busy: false,
   now: Math.floor(Date.now() / 1000),
 };
 let sdk: any = null;
@@ -187,6 +187,10 @@ async function loadHouse() {
   try { const r = await (await fetch(`${API}/house`)).json(); s.house = r.house?.address ? { ...r.house, out: r.out } : null; } catch { /* unknown */ }
 }
 
+async function loadMine() {
+  if (s.user?.address) s.mine = await (await fetch(`${API}/wallet/${s.user.address}`)).json();
+}
+
 async function loadScreen() {
   const p = path();
   const want = p === "/app/markets" ? "markets" : p === "/app/funded" ? "funded" : p.startsWith("/bot/") ? p : "";
@@ -197,6 +201,7 @@ async function loadScreen() {
     else if (want === "funded") {
       s.pendingSeat = (s.bot && !s.acct?.seat && localStorage.getItem("seat:" + s.bot.id)) || "";
       await loadHouse();
+      await loadMine();
       if (s.bot?.signer) s.own = await (await fetch(`${API}/wallet/${s.bot.signer}`)).json();
     }
     else { s.profile = null; missing = false; const r = await (await fetch(`${API}${want}`)).json(); if (r.bot) s.profile = r; else missing = true; }
@@ -229,6 +234,18 @@ async function useSeat(id: string) {
 }
 
 const actions: Record<string, (el: HTMLElement) => any> = {
+  // Coinbase's own window sells the usdc and sends it to this person's wallet. No card money comes to us.
+  card: async () => {
+    s.cardMsg = ""; render();
+    try {
+      const r = await sdk.onramp({ asset: "USDC" });
+      await loadMine();
+      s.cardMsg = r.status === "completed" ? "the usdc arrived." : "when the usdc arrives it shows here. it can take a few minutes.";
+    } catch (e: any) {
+      s.cardMsg = /not supported|unsupported/i.test(String(e?.message)) ? "cards do not work where you are. send usdc instead." : "the card window could not open. send usdc instead.";
+    }
+    render();
+  },
   seat: (el) => act(async () => {
     if (!s.bot || !s.user?.address) { s.msg = "sign in again so your wallet can pay."; return; }
     const id = "s" + nonce();

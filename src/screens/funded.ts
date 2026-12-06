@@ -97,8 +97,10 @@ function wallet(s: State): string {
   return `${head("02", "your wallet and the house")}
 <div style="margin-top: 20px; display: flex; flex-wrap: wrap; gap: 24px 48px">
 <div style="flex: 1 1 320px; min-width: 0"><div style="${LABEL}">your wallet</div>
-<div style="margin-top: 6px; font-family: ${MONO}; font-size: 13px; overflow-wrap: anywhere">${w ? esc(w) : "sign in to see it"}</div>
-<p style="margin: 8px 0 0; ${NOTE}">a seat is paid in usdc from this wallet, and profit is paid to it. it needs the usdc for the seat and a little sol for the network.</p></div>
+<div style="margin-top: 6px; ${STAT}">${s.mine ? usd(s.mine.usdcMicro) : "..."}</div>
+<div style="margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px"><span style="flex: 1 1 220px; min-width: 0; font-family: ${MONO}; font-size: 13px; overflow-wrap: anywhere">${w ? esc(w) : "sign in to see it"}</span>${w ? `<button type="button" data-copy="${esc(w)}" style="${BTN2}; min-height: 32px; padding: 0 12px; font-size: 13px">copy</button>` : ""}</div>
+<p style="margin: 8px 0 0; ${NOTE}">seats are paid from here and profit is paid here. to add money, send usdc on solana to this address, plus a little sol for the network. usdc sent on another network will not arrive.${w ? ` or <a href="#" data-act="card" style="color: #1E1B22">buy usdc with a card</a>.` : ""}</p>
+${s.cardMsg ? `<p role="status" style="margin: 8px 0 0; font-size: 13px; color: #1E1B22">${esc(s.cardMsg)}</p>` : ""}</div>
 <div style="flex: 1 1 320px; min-width: 0"><div style="${LABEL}">the house account</div>
 <div style="margin-top: 6px; ${STAT}">${h ? usd(h.usdcMicro) : "..."}</div>
 ${h?.out ? `<div style="margin-top: 6px; font-family: ${MONO}; font-size: 12px">in use: ${usd(h.out.startMicro)} in ${h.out.accounts - h.out.closing} funded account${h.out.accounts - h.out.closing === 1 ? "" : "s"}, worth ${usd(h.out.equityMicro)} now${h.out.closing ? `. ${h.out.closing} closing` : ""}</div>` : ""}
