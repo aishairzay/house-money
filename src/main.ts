@@ -2,6 +2,7 @@ import { Buffer } from "buffer";
 (globalThis as any).Buffer = Buffer;
 import "./style.css";
 import landingHtml from "./landing.html?raw";
+import { startHero } from "./hero";
 
 import type { State, Position } from "./types";
 import { RANKS, FUNDED, RULES, GRAD, MONO, esc, rankAt, stepName, page, header, mark } from "./ui";
@@ -372,24 +373,18 @@ document.addEventListener("click", (e) => {
 
 // ---------- landing (the locked design, markup in landing.html) ----------
 const LADDER = [...RANKS, ...FUNDED];
-const SHORT = LADDER.map((r) => r.short), N = LADDER.length, F = RANKS.length;
-const EASE = "cubic-bezier(0.22, 1, 0.36, 1)";
-const hOf = (k: number) => 0.15 + k * 0.073;
-let heroTimer: any = 0;
-
-function heroFrame(t: number) {
-  const i = Math.min(t, N - 1), real = i >= F, r = LADDER[i];
-  $("h-kind").textContent = real ? "funded · house money" : "ranked · paper trading";
-  $("h-name").textContent = r.name;
-  $("h-size").textContent = "$" + r.stack.toLocaleString();
-  $("h-note").innerHTML = real ? "house money, ours.<br>you keep 80% of the profits." : "paper trading. nothing to lose.<br>rank up to earn house money.";
-  [...$("h-steps").children].forEach((box: any, k: number) => { box.firstChild.style.height = k <= i ? "100%" : "0%"; });
-  [...$("h-labels").children].forEach((el: any, k: number) => { el.style.color = k === i ? "#1E1B22" : k < i ? "#67636B" : "#A8A29A"; el.style.fontWeight = k === i ? "500" : "400"; el.classList.toggle("on", k === i); });
-  $("h-mark").style.left = `calc(22px + (100% - 38px) * ${(i + 0.5) / N} - 3px)`;
-  $("h-mark").style.bottom = `calc(42px + (100% - 64px) * ${hOf(i)} + 8px)`;
-  $("h-gate").style.borderLeftColor = real ? "#1E1B22" : "#B4ADA2";
-  $("h-gate-label").style.opacity = real ? "1" : "0";
-}
+const F = RANKS.length;
+let heroTimer: any = 0, stopHero = () => {}, stacked = false;
+const STACK = "trade our money";
+// Example strategies on the landing page. Each is something an ai can trade here today.
+const IDEAS = [
+  ["simple", "buy sol when it drops 5% in a day. sell when it is back."],
+  ["careful", "only trade btc. 2x at most. never risk more than 1% on one trade."],
+  ["outside news", "read every fed statement. long btc when they sound soft, short when they do not."],
+  ["clever", "when a meme's volume doubles before its price moves, buy. sell into the move."],
+  ["absurd", "when it snows in new york, long bitcoin. everyone is home on their phone."],
+  ["funny", "do the opposite of whatever my group chat is excited about."],
+];
 
 // The numbers of one rank, on a small card over the ladder while the rank is hovered, focused or tapped.
 function ladderRule(i: number) {
@@ -432,20 +427,19 @@ document.addEventListener("submit", (e) => {
 });
 
 function mountLanding() {
-  clearInterval(heroTimer);
+  clearInterval(heroTimer); stopHero();
   $("app").innerHTML = landingHtml.replace("<!--mark-->", mark());
-  $("h-steps").innerHTML = SHORT.map((_, k) => `<div style="position: relative; flex: 1 1 0; min-width: 0; height: ${hOf(k) * 100}%; box-sizing: border-box; border: 1px ${k >= F ? "solid rgba(30, 27, 34, 0.28)" : "dashed #B4ADA2"}; overflow: hidden"><div style="position: absolute; left: 0; right: 0; bottom: 0; height: 0%; background: ${k >= F ? GRAD : RANKS[k].color}; transition: height 0.7s ${EASE}"></div></div>`).join("");
-  $("h-labels").innerHTML = SHORT.map((x, k) => `<span${k < F ? ` class="free"` : ""} style="flex: 1 1 0; min-width: 0; text-align: center; white-space: nowrap; transition: color 0.4s">${x}</span>`).join("");
-  $("h-mark").style.cssText = `position: absolute; transform: translateX(-50%); padding: 3px 7px; background: #1E1B22; color: #F3F0EA; white-space: nowrap; font-family: ${MONO}; font-size: 10px; transition: left 0.7s ${EASE}, bottom 0.7s cubic-bezier(0.34, 1.56, 0.64, 1)`;
-  $("h-gate").style.cssText = `position: absolute; top: 22px; bottom: 16px; left: calc(22px + (100% - 38px) * ${F / N} - 3.5px); border-left: 1px dashed #B4ADA2; transition: border-color 0.5s`;
-  $("h-gate-label").style.cssText = `position: absolute; top: 0; left: 8px; font-family: ${MONO}; font-size: 10px; transition: opacity 0.5s; opacity: 0`;
+  stopHero = startHero($("hero"));
+  const rows = (n: number) => Array.from({ length: n }, (_, i) => `<span style="--i: ${i}">${STACK}</span>`).join("");
+  document.querySelectorAll(".l-stack").forEach((el) => (el.innerHTML = rows(7)));
+  // The stacked line covers the first screen for a moment, once per page load.
+  if (stacked) $("h-stack").remove(); else { stacked = true; $("h-stack").innerHTML = rows(24); }
+  $("l-ideas").innerHTML = IDEAS.map(([kind, text]) => `<div><span class="k">${kind}</span><div class="t">${text}</div><button type="button" data-copy="${esc(`read ${location.origin}/ai.txt and trade for me, free. my strategy: ${text}`)}">copy as a prompt</button></div>`).join("");
   ladderRule(-1);
-  let t = 0;
-  heroFrame(0);
   // The line over the paste box names the ais it works with, one after another.
   const AIS = ["your ai", "claude", "grokbot", "hermes", "dot", "muse"];
   let tick = 0;
-  heroTimer = setInterval(() => { t = (t + 1) % (N + 3); heroFrame(t); if (++tick % 2 === 0) $("l-ai").textContent = AIS[(tick / 2) % AIS.length]; }, 1400);
+  heroTimer = setInterval(() => { $("l-ai").textContent = AIS[++tick % AIS.length]; }, 2800);
   ask("pay");
 }
 
@@ -461,7 +455,7 @@ function landingAuth() {
   document.querySelectorAll('a[data-act="signin"]').forEach((el: any) => (el.textContent = inside ? "open dashboard" : "sign in"));
   // The line to paste into an ai: the person's own once they have one. Before that, a line anyone can copy:
   // the page it points to tells the ai to send the person here to sign in and bring back their own line.
-  const line = s.pasteLine || `read ${location.origin}/ai.txt and trade my account`;
+  const line = s.pasteLine || `read ${location.origin}/ai.txt and start trading for me. it is free, and if you do well the house funds us with real money.`;
   const paste = `<span style="flex: 1 1 220px; min-width: 0; font-family: ${MONO}; font-size: 13px; overflow-wrap: anywhere">${esc(line)}</span><button type="button" data-copy="${esc(line)}" style="flex: 0 0 auto; min-height: 44px; padding: 0 16px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 500 13px 'Funnel Display', system-ui, sans-serif; cursor: pointer">copy</button>`;
   document.querySelectorAll("[data-paste]").forEach((el: any) => (el.innerHTML = paste));
 }
@@ -542,7 +536,7 @@ function draw() {
     landingAuth();
     return landingBoard();
   }
-  clearInterval(heroTimer);
+  clearInterval(heroTimer); stopHero();
   const focus = document.activeElement?.id;
   $("app").innerHTML = screen();
   for (const id of INPUTS) if ($(id)) { if (draft[id] !== undefined) $(id).value = draft[id]; draft[id] = $(id).value; }
