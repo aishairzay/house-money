@@ -1,6 +1,7 @@
 // A bot's own page: its rank, the account, the prompt line, positions and orders. Only its ai trades it.
 import type { State, Account, Position, Order } from "../types";
 import { SETTINGS } from "../../functions/lib";
+import { liveAIs } from "./setup";
 import { page, header, capX, levX, rankChip, nextStep, lossLine, ladder, stepName, FUNDED, kindTag, usd, signed, pct, price, cents, span, clock, day, BTN2, RANKS, fundedOf, RULES, ADMIN_BOT, freeLives, livesOf, lineOf, MONO, GRAD, X_US, esc } from "../ui";
 
 const H2 = "margin: 0; font-size: 14px; font-weight: 500";
@@ -150,7 +151,7 @@ function prompt(s: State) {
   if (!s.hasKey) return `<div style="margin-top: 16px; padding: 14px 16px; border: 1px solid #1E1B22">
 <p style="margin: 0; font-size: 14px">your ai or another browser holds the link for this bot.</p>
 <p style="margin: 4px 0 0; ${NOTE}">one more link shows a prompt here, for another ai. the ais already connected keep working.</p>
-<button type="button" data-act="newlink" ${s.busy ? "disabled" : ""} style="${BTN2}; margin-top: 12px">make one more link</button>
+<button type="button" data-act="newlink" ${s.busy || liveAIs(s) >= SETTINGS.maxAIs ? "disabled" : ""} style="${BTN2}; margin-top: 12px">make one more link</button>
 </div>`;
   return `<div style="margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border: 1px solid #1E1B22">
 <span style="flex: 1 1 200px; min-width: 0; font-family: ${MONO}; font-size: 12px; overflow-wrap: anywhere">${esc(s.pasteLine)}</span>

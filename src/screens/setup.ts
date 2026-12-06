@@ -125,7 +125,7 @@ export function approveAI(s: State): string {
 <button type="button" data-act="approve" ${s.busy || full ? "disabled" : ""} style="${BTN}">connect it</button>
 <button type="button" data-act="notnow" ${s.busy ? "disabled" : ""} style="${BTN2}">not now</button>
 </div>
-<p style="margin: 14px 0 0; max-width: 520px; ${NOTE}">${full ? `${name} already has ${SETTINGS.maxAIs} ais connected, the most a bot can have. <a href="/app" data-nav style="color: #1E1B22">turn one off on its page</a>, then open this link again.` : `it can trade ${name} from then on. it never sees your sign-in or your wallet, and you can turn it off at any time.`} ${s.bot!.signer ? `${name} holds its own key now. connecting this ai ends that, and ${name} goes back to links.` : `ais already connected to ${name} keep working. you can turn any of them off on the bot's page.`}</p>
+<p style="margin: 14px 0 0; max-width: 520px; ${NOTE}">${full ? `${name} already has ${SETTINGS.maxAIs} ais connected, the most a bot can have. <a href="/app" data-nav style="color: #1E1B22">turn one off on its page</a>, then open this link again.` : `it can trade ${name} from then on. it never sees your sign-in or your wallet, and you can turn it off at any time. ${s.bot!.signer ? `${name} holds its own key now. connecting this ai ends that, and ${name} goes back to links.` : `ais already connected to ${name} keep working.`}`}</p>
 </section>
 </main>`);
 }
