@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "name": "the free ranks and hardcore have no size limit in the rules, a steady challenge and steady house money cannot go over 3 times the account, and an account stops at 10 percent down",
+  "name": "an account cannot go over 25 times its size, or 3 on a steady challenge and steady house money, and stops at 10 percent down",
   "actors": {
     "Engine": "engine"
   },
@@ -76,7 +76,21 @@
       "path": "accounts/a1",
       "data": {
         "seq": 1,
-        "exposureMicro": 25000000000,
+        "exposureMicro": 26000000000,
+        "equityMicro": 999000000,
+        "cashMicro": 999000000,
+        "rank": 0,
+        "wins": 0,
+        "losses": 0
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "accounts/a1",
+      "data": {
+        "seq": 1,
+        "exposureMicro": 24000000000,
         "equityMicro": 999000000,
         "cashMicro": 999000000,
         "rank": 0,
@@ -604,9 +618,19 @@
       "path": "accounts/f1",
       "data": {
         "seq": 3,
+        "equityMicro": 110000000,
+        "exposureMicro": 2800000000
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "accounts/f1",
+      "data": {
+        "seq": 3,
         "cashMicro": 110000000,
         "equityMicro": 110000000,
-        "exposureMicro": 2750000000,
+        "exposureMicro": 2700000000,
         "rank": 0,
         "wins": 0,
         "losses": 0

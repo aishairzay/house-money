@@ -144,7 +144,7 @@
     "rules": {
       "read": "true",
       "create": "@def.engine && @newData.seq == 0 && @newData.exposureMicro == 0 && @newData.stopped == false && @newData.equityMicro == @newData.startMicro && @newData.cashMicro == @newData.startMicro && @newData.rank == 0 && @newData.wins == 0 && @newData.losses == 0",
-      "update": "@def.engine && @newData.seq == @data.seq + 1 && ((@newData.stage != \"funded\" && @newData.stage != \"challenge\") || @newData.tier == \"wide\" || @newData.exposureMicro <= 3 * @newData.equityMicro || @newData.exposureMicro <= @data.exposureMicro || @newData.sessionNo != @data.sessionNo) && (@data.stopped == false || @newData.exposureMicro <= @data.exposureMicro || @newData.sessionNo != @data.sessionNo) && (@newData.stopped == true || 100 * @newData.equityMicro > 90 * @newData.startMicro) && (@newData.rank == @data.rank || @newData.rank == @data.rank + 1 || @newData.rank + 1 == @data.rank)",
+      "update": "@def.engine && @newData.seq == @data.seq + 1 && (@newData.exposureMicro <= 3 * @newData.equityMicro || (((@newData.stage != \"funded\" && @newData.stage != \"challenge\") || @newData.tier == \"wide\") && @newData.exposureMicro <= 25 * @newData.equityMicro) || @newData.exposureMicro <= @data.exposureMicro || @newData.sessionNo != @data.sessionNo) && (@data.stopped == false || @newData.exposureMicro <= @data.exposureMicro || @newData.sessionNo != @data.sessionNo) && (@newData.stopped == true || 100 * @newData.equityMicro > 90 * @newData.startMicro) && (@newData.rank == @data.rank || @newData.rank == @data.rank + 1 || @newData.rank + 1 == @data.rank)",
       "delete": "false"
     }
   },

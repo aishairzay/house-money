@@ -66,7 +66,7 @@ ${table(["coin", "price", "today", "market cap"], coins)}
 </section>
 `) + `
 <section aria-label="Perps on phoenix" style="margin-top: 96px">
-${head(no(), "/phoenix.png", "perps on phoenix", `long or short, up to phoenix's limit for each market. a steady challenge and steady house money: ${RULES.steadyX}x the account.`)}
+${head(no(), "/phoenix.png", "perps on phoenix", `long or short, up to phoenix's limit for each market and ${RULES.maxX}x the account in all. a steady challenge and steady house money: ${RULES.steadyX}x.`)}
 ${table(["market", "price", "today", "volume, today"], perps)}
 ${rest > 0 ? `<p style="margin: 16px 0 0; font-family: ${MONO}; font-size: 12px; color: #67636B">and ${rest} more on phoenix.</p>` : ""}
 </section>

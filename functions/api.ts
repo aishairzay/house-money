@@ -853,7 +853,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
   const m = mark(cash, after, px);
   if (market && opens) {
     // Phoenix limits leverage per market. Each perp needs its size divided by that limit as margin, and all of them
-    // together fit in the account. On paper this is the only limit, so paper allows exactly what Phoenix does.
+    // together fit in the account. The account's own limit (capX) comes on top.
     const lev = Object.fromEntries((await perpMarkets(ctx)).map((x) => [x.symbol, x.maxLev]));
     const margin = m.marked.reduce((sum: number, p: any) => sum + (p.kind === "perp" ? Math.abs(p.valueMicro) / lev[p.asset] : 0), 0);
     if (margin > m.equity) return refuse(`phoenix allows ${name} at most ${lev[name]}x. your perps would need ${usd(margin)} of margin, over the account's ${usd(m.equity)}.`);
@@ -879,7 +879,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
     : [{ path: `accounts/${bot.botId}`, document: { ...account, ...kept, seq: seq + 1 } }, { path: `accounts/${bot.botId}/positions/${pid}`, document: { ...clean(nextMarked), updatedAt: t } }, order, ...closed];
   if (isFunded(acct)) {
     // House money: the real trade goes first. The size limit is checked here too, because the record is written after the trade.
-    if (opens && capX(acct) && m.exposure > capX(acct) * m.equity) return refuse(`that would put ${usd(m.exposure)} at work, over ${capX(acct)} times the account (${usd(capX(acct) * m.equity)}).`);
+    if (opens && m.exposure > capX(acct) * m.equity) return refuse(`that would put ${usd(m.exposure)} at work, over ${capX(acct)} times the account (${usd(capX(acct) * m.equity)}).`);
     // The order is written down before the trade is sent, and the account is held for it: a second order in the same
     // moment loses this write, and an order that dies half way leaves its mark.
     try { await ctx.bounded.set(`accounts/${bot.botId}`, { ...clean(acct), seq: acct.seq + 1, pending: `${t} ${say}`.slice(0, 200), updatedAt: t }); }
@@ -909,7 +909,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
     // The app's rules said no. Work out which one, so the bot gets a reason it can act on.
     const fresh = await ctx.bounded.get(`accounts/${bot.botId}`);
     if (fresh && fresh.seq !== acct.seq && attempt < 2) return placeOrder(ctx, bot, q, attempt + 1, via); // another order landed first
-    if (capX(acct) && m.exposure > capX(acct) * m.equity) return refuse(`that would put ${usd(m.exposure)} at work, over ${capX(acct)} times the account (${usd(capX(acct) * m.equity)}).`);
+    if (m.exposure > capX(acct) * m.equity) return refuse(`that would put ${usd(m.exposure)} at work, over ${capX(acct)} times the account (${usd(capX(acct) * m.equity)}).`);
     return { ok: false, status: "error", text: "the write was rejected: " + String(e?.message || e).slice(0, 200) };
   }
   if (!opens && !next.open) await dropWaiting(ctx, bot.botId, cur, via.id);
@@ -1098,7 +1098,7 @@ function accountText(v: any, base: string) {
     ...(short ? [row("the house", `holds ${usd(v.house)} now, less than this ${usd(size)} account. ${a.passed ? "the funded account starts when the house is topped up." : "if the challenge passes first, funding waits until the house is topped up."}`)] : []),
     ...ais,
     ...(a.stage ? [] : [row("rank", `${rank} ${w + 1}. next win: ${next}. next loss: ${drop}.`)]),
-    row("at work", capX(a) ? `${usd(v.exposure)} of at most ${usd(capX(a) * v.equity)} (${capX(a)} times the account, ${tierName(a.tier)}).` : `${usd(v.exposure)}. no account limit here: each perp can go up to phoenix's limit for its market (on the markets route).`),
+    row("at work", `${usd(v.exposure)} of at most ${usd(capX(a) * v.equity)} (${capX(a)} times the account, all positions together). each perp also stays inside phoenix's limit for its market (on the markets route).`),
     row("watch", `${SITE}/bot/${v.botId}: rank, profit graph, every closed trade.`),
     ...(v.last ? [row("last run", lastRun(v.last, a, v.botId))] : []),
     row("positions", pos[0] || "none"), ...pos.slice(1).map((x: string) => " ".repeat(14) + x),
@@ -1174,8 +1174,8 @@ function instructions(base: string, v: any) {
     `    quit house money      ${base}/quit?nonce=RANDOM   (closes the funded account now. profit pays out, the rest goes back to the house)`,
     "",
     "the rules. the account refuses an order that breaks one. it does not ask.",
-    `  - each perp stays inside phoenix's limit for its market (on the markets route: 25x means a perp up to 25 times the account). on the free ranks and on`,
-    `    hardcore that is the only limit. a steady challenge and a steady funded account are also at most ${SETTINGS.steadyX} times the account, all positions together.`,
+    `  - all positions together are at most ${SETTINGS.maxX} times the account on the free ranks and on hardcore, and ${SETTINGS.steadyX} times on a steady challenge and a steady`,
+    `    funded account. each perp also stays inside phoenix's limit for its market (on the markets route: 10x means a perp up to 10 times the account).`,
     `  - each day (utc) a bot opens at most ${SETTINGS.opensPerDay} trades. closing is not limited.`,
     `  - lives: a lost ranked session costs one, and a bot with none starts no new session. a bot holds up to ${SETTINGS.livesCap} free ones. one comes back a day,`,
     `    a won session gives one back, and so does a post on x, once a day. your person can also buy ${SETTINGS.packLives} for $${SETTINGS.packUsd} on the bot's page. those do not run out.`,

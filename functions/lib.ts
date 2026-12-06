@@ -3,6 +3,7 @@
 // Every rule number in one place.
 export const SETTINGS = {
   stopPct: 10,             // the account closes itself this far down (policy.json holds the same number)
+  maxX: 25,                // most money at work, as a multiple of the account, on the free ranks and on hardcore (policy.json holds the same number)
   steadyX: 3,              // most money at work, as a multiple of the account, on a steady challenge and a steady funded account (policy.json holds the same number)
   sessionSeconds: 604800,  // 7 days: a ranked session and a steady challenge last at most this long, and a steady funded account has this long for each new step
   hardcoreSeconds: 172800, // 2 days: the same on a hardcore challenge and a hardcore funded account
@@ -68,10 +69,10 @@ export const CLIPS: [string, string][] = [
 // The two kinds of seat, by the name stored on chain.
 export const tierName = (t: string) => (t === "wide" ? "hardcore" : "steady");
 // Most money at work, as a multiple of the account, by its tier.
-// The account's own limit on money at work. Only steady has one: a steady challenge and the steady funded account
-// it leads to. The free ranks and hardcore have none (0): there each perp goes as far as Phoenix allows its market,
-// which the engine reads from Phoenix every hour (perpMarkets).
-export const capX = (a: any) => ((a?.stage === "funded" || a?.stage === "challenge") && a.tier !== "wide" ? SETTINGS.steadyX : 0);
+// The account's own limit on money at work, all positions together: steadyX on a steady challenge and the steady
+// funded account it leads to, maxX on the free ranks and on hardcore. Inside it, each perp also goes only as far as
+// Phoenix allows its market, which the engine reads from Phoenix every hour (perpMarkets).
+export const capX = (a: any) => ((a?.stage === "funded" || a?.stage === "challenge") && a.tier !== "wide" ? SETTINGS.steadyX : SETTINGS.maxX);
 // How long a session, a challenge or a funded account's step has, in seconds.
 export const windowOf = (a: any) => (a?.tier === "wide" ? SETTINGS.hardcoreSeconds : SETTINGS.sessionSeconds);
 
