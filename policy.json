@@ -487,7 +487,7 @@
     }
   },
   "perps/$acct/p/$n": {
-    "description": "One Phoenix perp order from an account: long, short, or a reduce-only close (side 1 closes a long, 0 a short). Fills now or not at all, within 1% of the book.",
+    "description": "One Phoenix perp order from an account: long, short, or a reduce-only close (side 1 closes a long, 0 a short). Fills now or not at all, within 1% of the book. A long or short can carry Phoenix's own stop loss (stop, stopExec) and take profit (take, takeExec), placed in the same transaction; prices are Phoenix ticks. The engine cannot open for a funded seat without a stop. The execution price sits at or below the trigger for a long and at or above it for a short, so the close can fill.",
     "onchain": true,
     "isPassthrough": true,
     "fields": {
@@ -495,17 +495,45 @@
       "market": "String!",
       "lots": "UInt!",
       "side": "UInt?",
+      "stop": "UInt?",
+      "stopExec": "UInt?",
+      "take": "UInt?",
+      "takeExec": "UInt?",
       "at": "UInt!"
     },
     "rules": {
       "read": "true",
-      "create": "(@user.address == $acct || (@user.address == @const.ENGINE && get(/funds/$acct) != null)) && @newData.at >= @time.now - 120 && @newData.at <= @time.now + 120 && @newData.lots >= 1 && (@newData.kind == \"long\" || @newData.kind == \"short\" || (@newData.kind == \"close\" && @newData.side <= 1))",
+      "create": "(@user.address == $acct || (@user.address == @const.ENGINE && get(/funds/$acct) != null)) && @newData.at >= @time.now - 120 && @newData.at <= @time.now + 120 && @newData.lots >= 1 && ((@newData.kind == \"long\" && (@user.address == $acct || @newData.stop != null) && (@newData.stop == null || (@newData.stop >= 1 && @newData.stopExec >= 1 && @newData.stopExec <= @newData.stop)) && (@newData.take == null || (@newData.take >= 1 && @newData.takeExec >= 1 && @newData.takeExec <= @newData.take))) || (@newData.kind == \"short\" && (@user.address == $acct || @newData.stop != null) && (@newData.stop == null || (@newData.stop >= 1 && @newData.stopExec >= 1 && @newData.stopExec >= @newData.stop)) && (@newData.take == null || (@newData.take >= 1 && @newData.takeExec >= 1 && @newData.takeExec >= @newData.take))) || (@newData.kind == \"close\" && @newData.side <= 1))",
       "update": "false",
       "delete": "false"
     },
     "hooks": {
       "onchain": {
-        "create": "(@newData.kind == \"long\" && @PhoenixPerpsPlugin.placeLong($acct, @newData.market, @newData.lots, 0, 100)) || (@newData.kind == \"short\" && @PhoenixPerpsPlugin.placeShort($acct, @newData.market, @newData.lots, 0, 100)) || (@newData.kind == \"close\" && @PhoenixPerpsPlugin.closePosition($acct, @newData.market, @newData.lots, @newData.side, 0, 100))"
+        "create": "(@newData.kind == \"close\" && @PhoenixPerpsPlugin.closePosition($acct, @newData.market, @newData.lots, @newData.side, 0, 100)) || (((@newData.kind == \"long\" && @PhoenixPerpsPlugin.placeLong($acct, @newData.market, @newData.lots, 0, 100)) || (@newData.kind == \"short\" && @PhoenixPerpsPlugin.placeShort($acct, @newData.market, @newData.lots, 0, 100))) && (@newData.stop == null || @CPI.phoenixPlaceStopLoss($acct, @newData.market, @newData.stop, @newData.stopExec, @newData.kind == \"long\", 0)) && (@newData.take == null || @CPI.phoenixPlaceTakeProfit($acct, @newData.market, @newData.take, @newData.takeExec, @newData.kind == \"long\", 0)))"
+      }
+    }
+  },
+  "stops/$acct/s/$n": {
+    "description": "Sets or removes Phoenix's own stop loss or take profit on an account's open position in one market. stop and take place one (again replaces it) at trigger, filled at exec or better; unstop and untake remove it. long is true for a long position's, false for a short's. Prices are Phoenix ticks. The wallet that paid for the first one on a market pays its rent and gets it back when the last one is removed; only that wallet can remove them.",
+    "onchain": true,
+    "isPassthrough": true,
+    "fields": {
+      "kind": "String!",
+      "market": "String!",
+      "long": "Bool!",
+      "trigger": "UInt?",
+      "exec": "UInt?",
+      "at": "UInt!"
+    },
+    "rules": {
+      "read": "true",
+      "create": "(@user.address == $acct || (@user.address == @const.ENGINE && get(/funds/$acct) != null)) && @newData.at >= @time.now - 120 && @newData.at <= @time.now + 120 && (@newData.kind == \"unstop\" || @newData.kind == \"untake\" || ((@newData.kind == \"stop\" || @newData.kind == \"take\") && @newData.trigger >= 1 && @newData.exec >= 1 && ((@newData.long == true && @newData.exec <= @newData.trigger) || (@newData.long == false && @newData.exec >= @newData.trigger))))",
+      "update": "false",
+      "delete": "false"
+    },
+    "hooks": {
+      "onchain": {
+        "create": "(@newData.kind == \"stop\" && @CPI.phoenixPlaceStopLoss($acct, @newData.market, @newData.trigger, @newData.exec, @newData.long, 0)) || (@newData.kind == \"take\" && @CPI.phoenixPlaceTakeProfit($acct, @newData.market, @newData.trigger, @newData.exec, @newData.long, 0)) || (@newData.kind == \"unstop\" && @CPI.phoenixCancelStopLoss($acct, @newData.market, @newData.long, 0)) || (@newData.kind == \"untake\" && @CPI.phoenixCancelTakeProfit($acct, @newData.market, @newData.long, 0))"
       }
     }
   },
@@ -647,6 +675,24 @@
       "usd": {
         "returnType": "Int",
         "query": "@PhoenixPerpsPlugin.getPortfolioValue(@newData.addr)"
+      }
+    }
+  },
+  "perpspos/$id": {
+    "description": "Live read of one address's Phoenix position in one market: its signed size in base lots (above zero long, below zero short, zero none). Offchain, like perpsval; the address and the market come as the query arguments addr and market.",
+    "fields": {
+      "note": "String?"
+    },
+    "rules": {
+      "read": "true",
+      "create": "false",
+      "update": "false",
+      "delete": "false"
+    },
+    "queries": {
+      "lots": {
+        "returnType": "Int",
+        "query": "@PhoenixPerpsPlugin.getPositionSize(@newData.addr, @newData.market)"
       }
     }
   },
