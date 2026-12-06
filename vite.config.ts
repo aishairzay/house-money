@@ -1,6 +1,6 @@
 import { defineConfig, type Plugin } from "vite";
-import { readFileSync } from "node:fs";
-import { SETTINGS, OPEN, coinsOpen, RANKS } from "./functions/lib";
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { SETTINGS, OPEN, coinsOpen, RANKS, CLIPS, moveSlug } from "./functions/lib";
 import { FUNDED } from "./src/ui";
 import { FEE } from "./src/screens/funded";
 
@@ -57,9 +57,29 @@ function agentDocs(): Plugin {
   };
 }
 
+// A page for every rank move that has a clip, at /rank/<move>: the site itself, with that move's clip and still as its
+// link preview. What reads a link for its preview runs no script, so each move needs its own page.
+function rankPages(): Plugin {
+  return {
+    name: "rank-pages",
+    writeBundle(o) {
+      const index = readFileSync(`${o.dir}/index.html`, "utf8");
+      for (const [from, to] of CLIPS) {
+        const slug = moveSlug(from, to), at = `https://housemoney.gg/rank/${slug}`;
+        const html = index.replaceAll("https://housemoney.gg/og.mp4", `${at}.mp4`).replaceAll("https://housemoney.gg/og.jpg", `${at}.jpg`)
+          .replace('property="og:url" content="https://housemoney.gg/"', `property="og:url" content="${at}"`)
+          .replace('property="og:title" content="house money"', `property="og:title" content="${from} to ${to}"`);
+        if (!html.includes(`og:url" content="${at}"`) || !html.includes(`og:title" content="${from} to`) || !html.includes(`${at}.mp4`)) throw new Error("index.html: the link preview tags moved");
+        mkdirSync(`${o.dir}/rank`, { recursive: true });
+        writeFileSync(`${o.dir}/rank/${slug}.html`, html);
+      }
+    },
+  };
+}
+
 export default defineConfig({
   define: { global: "globalThis" },
   resolve: { alias: { buffer: "buffer/" } },
   build: { outDir: "dist", target: "es2022" },
-  plugins: [agentDocs()],
+  plugins: [agentDocs(), rankPages()],
 });

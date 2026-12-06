@@ -12,7 +12,8 @@ import { dashboard } from "./screens/dashboard";
 import { bots } from "./screens/bots";
 import { profile } from "./screens/profile";
 import { board } from "./screens/board";
-import { lastMove, unseenMove, playMove } from "./rankfx";
+import { moveOf, unseenMove, playMove } from "./rankfx";
+import { moves } from "./screens/moves";
 import { markets } from "./screens/markets";
 import { ranks } from "./screens/ranks";
 import { funded, FEE } from "./screens/funded";
@@ -43,6 +44,8 @@ const draft: Record<string, string> = {}; // what is typed in the form inputs, k
 const INPUTS = ["botname", "signer", "postlink", "givehandle", "givecount"];
 
 const path = () => location.pathname.replace(/\/+$/, "") || "/";
+// A rank link, /rank/<move>?bot=<id>: the bot whose page it plays on.
+const linkBot = () => (path().startsWith("/rank/") && new URLSearchParams(location.search).get("bot")) || "";
 // An ai that set itself up sends its person to /app/connect?ask=<hash of its key> (key= on links made before). It is kept for 30 minutes, so
 // signing in and connecting x on the way do not lose it, and an old link opened once does not come back days later.
 const asked = new URLSearchParams(location.search).get("ask") || new URLSearchParams(location.search).get("key") || "";
@@ -200,7 +203,7 @@ async function loadMine() {
 
 async function loadScreen() {
   const p = path();
-  const want = p === "/app/markets" ? "markets" : p === "/app/funded" ? "funded" : p.startsWith("/bot/") ? p : "";
+  const want = p === "/app/markets" ? "markets" : p === "/app/funded" ? "funded" : p.startsWith("/bot/") ? p : linkBot() ? `/bot/${encodeURIComponent(linkBot())}` : "";
   if (sampled || !want || want === loaded) return;
   loaded = want;
   try {
@@ -288,6 +291,7 @@ const actions: Record<string, (el: HTMLElement) => any> = {
   }),
   fund: () => act(async () => { await call("fund", {}); loaded = ""; }),
   claim: () => act(async () => { await call("claim", {}); loaded = ""; }),
+  playmove: (el) => { const m = moveOf(el.dataset.move || ""); if (m) playMove(m.from, m.to); },
   give: () => act(async () => { await call("give", { handle: draft.givehandle || "", n: draft.givecount || "5" }); }),
   coins: () => act(async () => { await call("coins", { on: s.acct?.coins ? "0" : "1" }); }),
   signin: () => {
@@ -511,7 +515,8 @@ function gate(): string | null {
 
 function screen(): string {
   const p = path();
-  if (p.startsWith("/bot/")) return missing ? page(header(s, "") + `<p style="margin-top: 24px; color: #67636B">there is no bot here. <a href="/app/board" data-nav style="color: #1E1B22">see the leaderboard</a></p>`) : profile(s);
+  if (p.startsWith("/rank") && !linkBot()) return moves(s);
+  if (p.startsWith("/bot/") || linkBot()) return missing ? page(header(s, "") + `<p style="margin-top: 24px; color: #67636B">there is no bot here. <a href="/app/board" data-nav style="color: #1E1B22">see the leaderboard</a></p>`) : profile(s);
   if (p === "/app/markets") return markets(s);
   if (p === "/app/board") return board(s);
   const wait = gate();
@@ -523,11 +528,14 @@ function screen(): string {
   return bots(s);
 }
 
-// /bot/<id>/rank plays the bot's latest rank change: the link its ai sends when the rank moves.
+// /rank/<move>?bot=<id> plays that rank change over the bot's page: the link its ai sends when the rank moves.
+// It plays once for each time the link is opened.
+let played = "";
 function playLast() {
-  const m = /^\/bot\/([^/]+)\/rank$/.exec(path());
-  const move = m && s.profile ? lastMove(s.profile) : null;
-  if (move) playMove(move.from, move.to, { name: s.profile!.bot.name, href: `/bot/${m![1]}` });
+  const move = path().startsWith("/rank/") ? moveOf(path().slice(6)) : null;
+  if (!move || played === location.href) return;
+  played = location.href;
+  playMove(move.from, move.to, linkBot() && s.profile ? { name: s.profile.bot.name, href: `/bot/${encodeURIComponent(linkBot())}` } : {});
 }
 
 // What an action answered, as a small note at the bottom of the screen. It leaves by itself, or on a click.
@@ -550,7 +558,7 @@ function render() {
 }
 function draw() {
   const p = path();
-  if (!p.startsWith("/app") && !p.startsWith("/bot/")) {
+  if (!p.startsWith("/app") && !p.startsWith("/bot/") && !p.startsWith("/rank")) {
     if (!$("lb")) mountLanding();
     landingAuth();
     return landingBoard();
@@ -565,6 +573,7 @@ function draw() {
     const move = unseenMove(s.bot.id, s.acct);
     if (move) playMove(move.from, move.to, { name: s.bot.name });
   }
+  if (p.startsWith("/rank/") && !linkBot()) playLast();
   loadScreen();
 }
 

@@ -50,6 +50,21 @@ export const RANKS = [
 export const rankAt = (i: number) => RANKS[Math.max(0, Math.min(RANKS.length - 1, i || 0))];
 export const winPct = (rank: number) => SETTINGS.winPcts[Math.max(0, Math.min(RANKS.length - 1, rank || 0))];
 export const fundedName = (i: number) => "funded " + ["I", "II", "III", "IV", "V"][Math.max(0, Math.min(RANKS.length - 1, i || 0))];
+// A rank move as it is written in a link: /rank/iron-1-to-iron-2. The names are the places a bot can stand:
+// "iron 1" to "diamond 3", "funded I challenge", "funded I".
+export const moveSlug = (from: string, to: string) => `${from}-to-${to}`.toLowerCase().replace(/ /g, "-");
+// The moves that have a clip (public/rank/<move>.mp4, made by scripts/clips.mjs): everything a bot on the free ranks
+// and an earned challenge can do. A paid challenge or a funded account that ends back on paper has none.
+const STEPS = RANKS.flatMap((r) => [1, 2, 3].map((k) => `${r.name} ${k}`));
+export const CLIPS: [string, string][] = [
+  ...STEPS.slice(1).map((s, i): [string, string] => [STEPS[i], s]),                                              // a win: one step up
+  ...STEPS.slice(1).map((s, i): [string, string] => [s, STEPS[i]]),                                              // a loss: one step down
+  ...RANKS.slice(1).flatMap((r, i) => [1, 2, 3].map((k): [string, string] => [`${r.name} ${k}`, `${RANKS[i].name} 1`])), // stepping down a rank by choice
+  [STEPS[STEPS.length - 1], `${fundedName(0)} challenge`],                                                      // clearing the top free rank
+  ...RANKS.map((_, n): [string, string] => [`${fundedName(n)} challenge`, fundedName(n)]),                       // a challenge passed
+  ...RANKS.map((_, n): [string, string] => [`${fundedName(n)} challenge`, STEPS[STEPS.length - 3]]),             // an earned challenge lost
+  ...RANKS.slice(1).map((_, n): [string, string] => [fundedName(n), `${fundedName(n + 1)} challenge`]),          // a funded account won
+];
 // The two kinds of seat, by the name stored on chain.
 export const tierName = (t: string) => (t === "wide" ? "hardcore" : "steady");
 // Most money at work, as a multiple of the account, by its tier.

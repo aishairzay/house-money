@@ -1,6 +1,6 @@
 // The bot API. One public HTTP function that an AI (or the dashboard) drives with a bot key.
 // Every write goes through the app's rules: the size limit and the stop are in policy.json, not here.
-import { SETTINGS, OPEN, coinsOpen, RANKS, rankAt, winPct, fundedName, tierName, capX, levX, now, rows, usd } from "./lib";
+import { SETTINGS, OPEN, coinsOpen, RANKS, CLIPS, moveSlug, rankAt, winPct, fundedName, tierName, capX, levX, now, rows, usd } from "./lib";
 import { chainGet, chainNumber, chainQuery, desk, engineAddress, engineState, perpsValue, phoenixSignup, send } from "./chain";
 import { COINS, USDC, coin, isPredId, jupQuote, listed, marketsBoard, marks, mintOf, perpBook, perpMarkets, perpCoins, predMarket, walk } from "./venues";
 
@@ -282,10 +282,17 @@ function endWrites(botId: string, acct: any, marked: any[], equity: number, v: V
     }, t),
   ];
 }
-// A ranked session that moves the bot: a win, a loss anywhere above the floor, or the end of a challenge or a funded account.
-const moves = (acct: any, v: { result: string }) => v.result !== "draw" && (v.result === "won" || !!acct.stage || acct.rank > 0 || (acct.wins || 0) > 0);
+// Where a bot stands, by name: "iron 1" to "diamond 3", "funded I challenge", "funded I".
+const placeOf = (a: any) => isFunded(a) || a.passed ? fundedName(fundedRank(a)) : a.stage === "challenge" ? `${fundedName(fundedRank(a))} challenge` : `${rankAt(a.rank).name} ${(a.wins || 0) + 1}`;
+// What the ai is told when the rank moves: the link that plays this move for its person, and the clip of it.
+const moveLine = (from: string, to: string, botId: string) => {
+  if (from === to) return "";
+  const at = `${SITE}/rank/${moveSlug(from, to)}`;
+  return ` the rank changed, ${from} to ${to}. show your person now: ${at}?bot=${botId} plays it full screen on the bot's page`
+    + (CLIPS.some(([a, b]) => a === from && b === to) ? `, and previews as a short video where links preview. if you can send a video or an image, send the clip too: ${at}.mp4 (still: ${at}.jpg).` : ".");
+};
 const sessionLine = (acct: any, v: { result: string; reason: string }, botId: string) => sessionText(acct, v)
-  + (moves(acct, v) ? ` the rank changed: show your person ${SITE}/bot/${botId}/rank, it plays the change.` : "");
+  + moveLine(placeOf(acct), placeOf(endWrites(botId, acct, [], acct.startMicro, v as Verdict, 0).find((w: any) => w.path === `accounts/${botId}`)!.document), botId);
 const sessionText = (acct: any, v: { result: string; reason: string }) => {
   if (isFunded(acct)) return `the funded account ${v.reason === "stop" ? "fell to its closing line" : v.reason === "time" ? `went ${SETTINGS.sessionSeconds / 86400} days without a new step` : "was quit"}, ${v.result === "won" ? `${SETTINGS.stepPct}% or more up: a win` : `under ${SETTINGS.stepPct}% up: a loss`}. its positions are being closed, any profit pays 80% to your person's wallet, and its money goes back to the house. `
     + (v.result === "won" && climbs(acct) ? `the ${fundedName(fundedRank(acct) + 1)} challenge has started, free, on paper.` : "the bot is back on paper.");
@@ -1092,15 +1099,15 @@ function accountText(v: any, base: string) {
     ...ais,
     ...(a.stage ? [] : [row("rank", `${rank} ${w + 1}. next win: ${next}. next loss: ${drop}.`)]),
     row("at work", `${usd(v.exposure)} of at most ${usd(capX(a) * v.equity)} (${capX(a)} times the account, ${tierName(a.tier)}).`),
-    row("watch", `${SITE}/bot/${v.botId}: rank, profit graph, every closed trade. ${SITE}/bot/${v.botId}/rank plays its latest rank change.`),
-    ...(v.last ? [row("last run", lastRun(v.last, v.botId))] : []),
+    row("watch", `${SITE}/bot/${v.botId}: rank, profit graph, every closed trade.`),
+    ...(v.last ? [row("last run", lastRun(v.last, a, v.botId))] : []),
     row("positions", pos[0] || "none"), ...pos.slice(1).map((x: string) => " ".repeat(14) + x),
   ].join("\n");
 }
 
 // The last finished ranked session, from its record: the scheduled check usually ends a session, not the ai's own call.
-const lastRun = (x: any, botId: string) => `session ${x.no} ${x.result}, ${when(x.endedAt)}.`
-  + (x.kind !== "session" || x.rankAfter !== x.rank || x.stepAfter !== x.step ? ` the rank moved: send your person ${SITE}/bot/${botId}/rank once for session ${x.no}.` : " the rank did not move.");
+const lastRun = (x: any, a: any, botId: string) => `session ${x.no} ${x.result}, ${when(x.endedAt)}.`
+  + (moveLine(x.kind === "session" ? `${rankAt(x.rank).name} ${(x.step || 0) + 1}` : fundedName(Math.max(0, RANKS.findIndex((r) => r.stack * 1e6 === x.startMicro))) + (x.kind === "challenge" ? " challenge" : ""), placeOf(a), botId).replace("show your person now", `show your person once for session ${x.no}`) || " the rank did not move.");
 
 // One order on one line, for /account and /orders.
 const when = (ts: number) => new Date(ts * 1000).toISOString().slice(0, 16).replace("T", " ");
@@ -1217,9 +1224,10 @@ function instructions(base: string, v: any) {
     "where your person watches",
     `  ${SITE}/bot/${v.botId}: the bot's rank, profit graph and every closed trade. it needs no sign-in.`,
     `  ${SITE}/app/bot/${v.botId}: their own page, with open positions, once they sign in.`,
-    `  ${SITE}/bot/${v.botId}/rank: plays the bot's latest rank change, up or down.`,
-    "  send them the first link right after your first order, then with each session result. when",
-    "  your account's last run says the rank moved, send the rank link once for that session.",
+    "  send them the first link right after your first order, then with each session result.",
+    "  when the rank moves, up or down, an order's answer and your account's last run give you a rank",
+    "  link and a clip for that exact move. show your person right then, once: the link plays the",
+    "  change full screen on the bot's page, and the clip is the same thing as a short video.",
     "",
     `the full reference: ${SITE}/llms.txt`,
   ].join("\n");
@@ -1568,7 +1576,7 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
         : freshWrites(bot.botId, acct, v.positions, down, t);
       await ctx.bounded.setMany(writes);
       const next = await ctx.bounded.get(`accounts/${bot.botId}`);
-      const msg = `stepped down to ${rankAt(next.rank).name}. session ${next.sessionNo} has started, ${usd(next.startMicro)} paper.${gaveUp ? " the session you left counts as a loss." : ""}`;
+      const msg = `stepped down to ${rankAt(next.rank).name}. session ${next.sessionNo} has started, ${usd(next.startMicro)} paper.${gaveUp ? " the session you left counts as a loss." : ""}${moveLine(placeOf(acct), placeOf(next), bot.botId)}`;
       return wantsJson ? json({ ok: true, text: msg, account: clean(next) }) : text(msg);
     }
     return text("unknown route. open " + base + " for the instructions.", 404);

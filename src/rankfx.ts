@@ -2,8 +2,9 @@
 // Each rank has its own stone (iron 3 sides up to diamond 8) and funded is a coin of house money. Three marks around it
 // are the step within the rank. A climb charges each stone into light and reforms it as the next; a fall cracks it,
 // shatters it and drops the one below into its place. The row under it is the ranks themselves.
-import type { Account, Profile, Session } from "./types";
+import type { Account } from "./types";
 import { RANKS, FUNDED, GRAD, MONO, esc } from "./ui";
+import { moveSlug } from "../functions/lib";
 
 export type Spot = { order: number; label: string; color: string };
 const PEACH = "#F7B79A", BLUE = "#A8CBEC", INK = "#1E1B22", PAPER = "#F3F0EA", RED = "#A8402D";
@@ -15,6 +16,12 @@ const LADDER: Spot[] = [
   ...FUNDED.map((f, n) => ({ order: 15 + n, label: f.name, color: n % 2 ? BLUE : PEACH })),
 ];
 const challenge = (n: number): Spot => ({ order: 14.5 + n, label: `${FUNDED[n].name} challenge`, color: PEACH });
+const SPOTS = [...LADDER, ...FUNDED.map((_, n) => challenge(n))];
+// The move a rank link names: /rank/iron-1-to-iron-2.
+export function moveOf(slug: string): { from: Spot; to: Spot } | null {
+  for (const from of SPOTS) for (const to of SPOTS) if (from !== to && moveSlug(from.label, to.label) === slug) return { from, to };
+  return null;
+}
 const fundedN = (dollars: number) => Math.max(0, FUNDED.findIndex((f) => f.stack === dollars));
 
 // Where a bot stands. A challenge, a pass and a funded account are placed by their size.
@@ -25,20 +32,6 @@ function spotOf(a: Standing): Spot {
   return LADDER[Math.max(0, Math.min(RANKS.length - 1, a.rank || 0)) * 3 + Math.max(0, Math.min(2, a.wins || 0))];
 }
 export const spotOfAccount = (a: Account) => spotOf({ ...a, funded: a.stage === "funded", dollars: a.seatStack || a.startMicro / 1e6 });
-const spotOfProfile = (b: Profile["bot"]) => spotOf({ rank: b.rankIndex, wins: b.wins, stage: b.stage, funded: b.funded, passed: b.passed, dollars: b.seatStack || b.accountMicro / 1e6 });
-
-// The bot's latest move, from its latest session: a win is one step up, a loss one step down, and a challenge or
-// funded account ends somewhere else. A loss on the floor moved nothing and is no move.
-export function lastMove(p: Profile): { from: Spot; to: Spot } | null {
-  const x: Session | undefined = p.sessions[0], to = spotOfProfile(p.bot);
-  if (!x) return null;
-  let from: Spot | undefined;
-  if (x.kind === "funded") from = LADDER[15 + fundedN(x.startMicro / 1e6)];
-  else if (x.kind === "challenge") from = challenge(fundedN(x.startMicro / 1e6));
-  else if (x.step != null) from = LADDER[x.rank * 3 + Math.min(2, x.step)];
-  else if (x.result === "won" && (to.order < 15 ? Math.floor(to.order / 3) === x.rankAfter : x.rank === RANKS.length - 1)) from = [...LADDER].reverse().find((l) => l.order < to.order);
-  return from && from.label !== to.label ? { from, to } : null;
-}
 
 // A move the signed-in owner has not seen in this browser yet. The first visit only remembers where the bot stands.
 export function unseenMove(botId: string, a: Account): { from: Spot; to: Spot } | null {
@@ -127,13 +120,14 @@ function drawEmblem(g: CanvasRenderingContext2D, x: number, y: number, r: number
   }
   if (E.white > 0) { trace(P); g.fillStyle = `rgba(255,255,255,${Math.min(1, E.white)})`; g.fill(); }
   if (ring) {
-    const R = r * 1.32, w = Math.max(2, r * 0.035), lit = mix(mix(E.color, PEACH, E.brand), "#FFFFFF", 0.35);
+    const R = r * 1.32, w = Math.max(2.5, r * 0.05), lit = mix(mix(E.color, PEACH, E.brand), "#FFFFFF", 0.35);
     g.lineCap = "round"; g.lineWidth = w;
     if (E.dashed) { g.setLineDash([2, w * 3]); g.strokeStyle = hexA(PAPER, 0.55); g.beginPath(); g.arc(0, 0, R, 0, Math.PI * 2); g.stroke(); g.setLineDash([]); }
     else for (let k = 0; k < 3; k++) {
       const a0 = -Math.PI / 2 + (k * 2 * Math.PI) / 3 + 0.1, span = (2 * Math.PI) / 3 - 0.2, f = Math.max(0, Math.min(1, E.steps - k));
       g.strokeStyle = hexA(PAPER, 0.13); g.beginPath(); g.arc(0, 0, R, a0, a0 + span); g.stroke();
       if (f > 0) { g.save(); g.shadowColor = lit; g.shadowBlur = w * 5; g.strokeStyle = lit; g.beginPath(); g.arc(0, 0, R, a0, a0 + span * f); g.stroke(); g.restore(); }
+      if (f > 0.02 && f < 0.98) { const a = a0 + span * f; g.save(); g.shadowColor = "#FFFFFF"; g.shadowBlur = w * 9; g.fillStyle = "#FFFFFF"; g.beginPath(); g.arc(Math.cos(a) * R, Math.sin(a) * R, w * 1.5, 0, Math.PI * 2); g.fill(); g.restore(); }
     }
   }
   g.restore();
@@ -169,7 +163,7 @@ export function playMove(from: Spot, to: Spot, o: { name?: string; href?: string
 .rfx-flash.go { animation: rfx-flash 0.6s ease-out both; }
 .rfx-ring { inset: auto; left: var(--cx); top: var(--cy); width: 44vmin; height: 44vmin; margin: -22vmin 0 0 -22vmin; border-radius: 50%; border: 1.5px solid var(--c); animation: rfx-ring 1.25s cubic-bezier(0.1, 0.7, 0.2, 1) both; }
 .rfx-stage { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 24px; }
-.rfx-word { font: 12px ${MONO}; letter-spacing: 0.24em; text-transform: uppercase; color: rgba(243,240,234,0.7); }
+.rfx-word { font: 13px ${MONO}; letter-spacing: 0.32em; text-transform: uppercase; color: rgba(243,240,234,0.7); }
 .rfx-emb { flex: none; }
 .rfx-win { position: relative; display: flex; align-items: center; justify-content: center; max-width: 100%; }
 .rfx-name { position: relative; font-weight: 300; line-height: 1.2; padding: 0 0.06em; letter-spacing: -0.035em; white-space: nowrap; }
@@ -244,7 +238,7 @@ ${paid ? `<div class="rfx-sub">$0 of house money</div>` : ""}
   });
 
   // Sizes: the stone fits the screen, the canvas covers it, and the light is centred on the stone.
-  const r = Math.round(Math.max(56, Math.min(104, innerWidth * 0.2, innerHeight * 0.13)));
+  const r = Math.round(Math.max(56, Math.min(112, innerWidth * 0.2, (innerHeight - (paid ? 390 : 350)) / 2.9)));
   emb.style.width = emb.style.height = `${Math.round(r * 2.9)}px`;
   let cx = 0, cy = 0;
   const dpr = Math.min(2, devicePixelRatio || 1);
@@ -323,6 +317,12 @@ ${paid ? `<div class="rfx-sub">$0 of house money</div>` : ""}
       bits.push({ x: cx + (Math.random() - 0.5) * innerWidth * 0.7, y: cy + r + Math.random() * innerHeight * 0.4, vx: (Math.random() - 0.5) * 0.3, vy: -0.4 - Math.random() * 0.9, s: 1 + Math.random() * 1.5, c: pick(cs), life: 160 + Math.random() * 220, age: -Math.floor(Math.random() * 60), fall: -0.002, drag: 1 });
     }
   };
+  // Sparks off the end of the mark that is moving around the stone.
+  const trail = (cs: string[], fall: number) => {
+    if (still) return;
+    const k = Math.min(2, Math.floor(E.steps)), a = -Math.PI / 2 + (k * 2 * Math.PI) / 3 + 0.1 + ((2 * Math.PI) / 3 - 0.2) * (E.steps - k), R = r * 1.32;
+    for (let i = 0; i < 3; i++) { const d = a + (Math.random() - 0.5) * 1.6, v = 0.6 + Math.random() * 2.6; bits.push({ x: cx + Math.cos(a) * R, y: cy + Math.sin(a) * R, vx: Math.cos(d) * v, vy: Math.sin(d) * v, s: 0.8 + Math.random() * 1.6, c: pick(cs), life: 26 + Math.random() * 30, age: 0, fall, drag: 0.95 }); }
+  };
   const dust = (power: number) => {
     if (still) return;
     for (let i = 0; i < 80 * power; i++) bits.push({ x: cx + (Math.random() - 0.5) * r * 3, y: cy + (Math.random() - 0.3) * r, vx: (Math.random() - 0.5) * 2.4, vy: Math.random() * 1.5, s: 0.8 + Math.random() * 1.8, c: pick(["#8B857D", "#6E6870", "#A8402D"]), life: 90 + Math.random() * 90, age: 0, fall: 0.05, drag: 0.985 });
@@ -373,7 +373,7 @@ ${paid ? `<div class="rfx-sub">$0 of house money</div>` : ""}
       const a = steps[i - 1], b = steps[i], last = i === n, L = lookOf(b), A: Look = { ...E, pts: E.pts };
       if (up && keyOf(a) === keyOf(b)) {
         // One more mark in the same stone.
-        await tween((last ? 700 : 420) * pace + 80, (t) => (E.steps = A.steps + (L.steps - A.steps) * easeIO(t)));
+        await tween((last ? 900 : 420) * pace + 80, (t) => { E.steps = A.steps + (L.steps - A.steps) * easeIO(t); E.scale = 1 + 0.04 * Math.sin(t * Math.PI); lightUp(lightOf(b), 0.14 + 0.2 * t); if (t < 1) trail([lightOf(b), "#FFFFFF"], 0.03); });
         if (!last) { roll(b, 300 * pace); await tween(160 * pace + 40, (t) => (E.scale = 1 + 0.05 * Math.sin(t * Math.PI))); continue; }
         await tween(240, (t) => { E.white = 0.7 * t * t; E.scale = 1 - 0.06 * t; });
       } else if (up) {
@@ -387,8 +387,12 @@ ${paid ? `<div class="rfx-sub">$0 of house money</div>` : ""}
         await tween(340 * pace + 80, (t) => { morph(L, ease(t), A2); E.steps = 3 + (L.steps - 3) * t; E.white = 0.9 * (1 - t); E.scale = 0.93 + 0.07 * back(t); });
       } else if (keyOf(a) === keyOf(b)) {
         // A step down inside the rank: one mark goes dark in the same stone.
-        await tween(520, (t) => { E.steps = A.steps + (L.steps - A.steps) * easeIO(t); E.grey = 0.35 * Math.sin(t * Math.PI); lightUp(RED, 0.06 + 0.14 * Math.sin(t * Math.PI)); });
-        jolt("rfx-thump 0.35s ease-out"); lightUp(RED, 0.2); land(); return;
+        // It flickers, the mark burns back to dark, and the stone takes the hit.
+        await tween(380, (t) => { E.jitter = r * 0.05 * t; E.crack = 0.35 * t; lightUp(RED, 0.06 + 0.16 * t); });
+        await tween(760, (t) => { E.steps = A.steps + (L.steps - A.steps) * easeIO(t); E.grey = 0.5 * Math.sin(t * Math.PI); if (t < 1) trail([RED, "#E08A6A", "#6E6870"], 0.16); });
+        E.jitter = 0; pop(0.3, "#3A0E0A"); jolt("rfx-quake 0.45s ease-out"); dust(0.6); lightUp(RED, 0.24);
+        tween(900, (t) => (E.crack = 0.35 * (1 - t))).catch(() => {});
+        land(); return;
       } else {
         // The marks go dark, the stone cracks and greys, then shatters, and the one below drops into its place.
         await tween(260 * pace + 60, (t) => (E.steps = A.steps * (1 - t)));
