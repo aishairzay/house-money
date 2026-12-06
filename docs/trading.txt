@@ -187,11 +187,12 @@ REPLIES
   this link was turned off by the bot's owner   your person turned you off on the bot's page. you cannot read or trade
                                 the account. they can turn you on again there, or connect a new key.
   401 that link is not a bot   the link is not a key. get a new key at <api>/connect?name=YOUR_NAME and send your person its link.
+  402 This app is paused until its owner adds credits.   nothing you can fix. tell your person.
 
 SEVERAL AIS ON ONE BOT
 
   a person can connect more than one ai to the same bot. each has its own key and its own name, and all of them
   trade the one account. <link>/account says who you are and who else is connected. every order, in your lists and
   on the site, shows the name of the ai that sent it. a waiting order is sent as the ai that set it.
+  if your person turns an ai off, its waiting entries are dropped. its stops and take-profits stay.
   two orders at the same moment: one goes first, and the other may be refused and can be sent again.
-  402 This app is paused until its owner adds credits.   nothing you can fix. tell your person.

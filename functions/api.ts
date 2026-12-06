@@ -921,6 +921,12 @@ async function checkWaiting(ctx: any, bot: any) {
     // An order sent just before may have closed this position or ended the session.
     if (!(await ctx.bounded.get(`waiting/${id}`))) continue;
     if (gone(await ctx.bounded.get(`accounts/${bot.botId}`), w)) { await cancel(w); continue; }
+    // An ai its owner turned off opens nothing more: its waiting entries are dropped here. Its stops and
+    // take-profits still fire, because they only close what is already open.
+    if (!w.closes && w.who) {
+      const ls = await linksOf(ctx, bot.botId), named = (off: boolean) => ls.some((l) => !!l.off === off && aiName(l.name) === w.who);
+      if (named(true) && !named(false)) { await cancel(w); continue; }
+    }
     let out: Out;
     // It is sent as the ai that set it.
     try { out = await placeOrder(ctx, { ...bot, who: w.who || "" }, new URLSearchParams(`${w.q}&nonce=${id}r${w.tries || 0}`), 0, { level: levelOf(w), id }); }

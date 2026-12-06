@@ -160,7 +160,7 @@ function ais(s: State) {
   return `<div style="margin-top: 14px">
 <button type="button" data-act="links" aria-expanded="${s.linksOpen}" style="padding: 0; border: 0; background: none; color: #1E1B22; font: inherit; font-size: 14px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">${live} ${live === 1 ? "ai" : "ais"} connected</button>
 ${s.linksOpen ? `<ul style="list-style: none; margin: 10px 0 0; padding: 0; max-width: 520px; border-bottom: 1px solid #D9D3C9">${all.map(rowOf).join("")}</ul>
-<p style="margin: 10px 0 0; max-width: 520px; ${NOTE}">each one can trade this bot, and every order shows which one sent it. an ai that is turned off cannot read or trade the account.</p>
+<p style="margin: 10px 0 0; max-width: 520px; ${NOTE}">each one can trade this bot, and every order shows which one sent it. an ai that is turned off cannot read or trade the account. its waiting buys are dropped. its stops and take-profits stay, since they only close what is open.</p>
 <p style="margin: 10px 0 0; max-width: 520px; ${NOTE}">to add another ai, tell it: read ${location.origin}/ai.txt and trade my account. it names itself and sends you a link to connect it. or <a href="#" data-act="newlink" style="color: #1E1B22">make one more link here</a> and give it the prompt above. the others keep working.</p>` : ""}
 </div>`;
 }
