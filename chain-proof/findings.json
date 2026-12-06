@@ -14,20 +14,20 @@
   "margin": {
     "ok": true,
     "error": null,
-    "computeUnits": 160252
+    "computeUnits": 160257
   },
   "refused": {
     "bare": {
       "ok": false,
       "error": "{\"InstructionError\":[0,{\"Custom\":6003}]}",
-      "computeUnits": 353048,
+      "computeUnits": 352566,
       "logs": [
         "Program log: Successfully added position to selected trader",
         "Program log: Phoenix Eternal: Transfer Collateral",
         "Program log: after settle funding",
         "Program log: after settle funding",
-        "Program log: Found trade amount 607713, collected fee: 607",
-        "Program log: Create rule failed for path: \"perps/seat1/p/3\" with input data: {\"perps/seat1/p/3\": [KVPair { key: \"market\", value: StringVal { value: \"71Si24E4uc3oCaPbPZTozC1ptSNNqygjjebxSmErSsC2\" } }, KVPair { key: \"at\", value: U64Val { value: 1796596852 } }, KVPair { key: \"kind\", value: StringVal { value: \"long\" } }, KVPair { key: \"lots\", value: U64Val { value: 1 } }]} with user: 3KGPnPD3jLM4Cpi7XwW2DS1emU2JjakUCAEYdpjaQx2x",
+        "Program log: Found trade amount 606613, collected fee: 606",
+        "Program log: Create rule failed for path: \"perps/seat1/p/3\" with input data: {\"perps/seat1/p/3\": [KVPair { key: \"market\", value: StringVal { value: \"71Si24E4uc3oCaPbPZTozC1ptSNNqygjjebxSmErSsC2\" } }, KVPair { key: \"at\", value: U64Val { value: 1796597458 } }, KVPair { key: \"kind\", value: StringVal { value: \"long\" } }, KVPair { key: \"lots\", value: U64Val { value: 1 } }]} with user: 3KGPnPD3jLM4Cpi7XwW2DS1emU2JjakUCAEYdpjaQx2x",
         "Program log: AnchorError occurred. Error Code: UnauthorizedCreate. Error Number: 6003. Error Message: Unauthorized: Failed policy check to create document at this path..",
         "Program openTv7fbpYSseNHYmCZFZ1CZgj4r8D9fKNgEz1qo6F failed: custom program error: 0x1773"
       ]
@@ -35,14 +35,14 @@
     "wrongSide": {
       "ok": false,
       "error": "{\"InstructionError\":[0,{\"Custom\":6003}]}",
-      "computeUnits": 417954,
+      "computeUnits": 417485,
       "logs": [
         "Program log: Phoenix Eternal: Transfer Collateral",
         "Program log: after settle funding",
         "Program log: after settle funding",
-        "Program log: Found trade amount 607713, collected fee: 607",
+        "Program log: Found trade amount 606613, collected fee: 606",
         "Program log: Phoenix Eternal: Place Stop Loss",
-        "Program log: Create rule failed for path: \"perps/seat1/p/4\" with input data: {\"perps/seat1/p/4\": [KVPair { key: \"market\", value: StringVal { value: \"71Si24E4uc3oCaPbPZTozC1ptSNNqygjjebxSmErSsC2\" } }, KVPair { key: \"at\", value: U64Val { value: 1796596852 } }, KVPair { key: \"kind\", value: StringVal { value: \"long\" } }, KVPair { key: \"lots\", value: U64Val { value: 1 } }, KVPair { key: \"stop\", value: U64Val { value: 5000 } }, KVPair { key: \"stopExec\", value: U64Val { value: 6000 } }]} with user: 3KGPnPD3jLM4Cpi7XwW2DS1emU2JjakUCAEYdpjaQx2x",
+        "Program log: Create rule failed for path: \"perps/seat1/p/4\" with input data: {\"perps/seat1/p/4\": [KVPair { key: \"market\", value: StringVal { value: \"71Si24E4uc3oCaPbPZTozC1ptSNNqygjjebxSmErSsC2\" } }, KVPair { key: \"at\", value: U64Val { value: 1796597458 } }, KVPair { key: \"kind\", value: StringVal { value: \"long\" } }, KVPair { key: \"lots\", value: U64Val { value: 1 } }, KVPair { key: \"stop\", value: U64Val { value: 5000 } }, KVPair { key: \"stopExec\", value: U64Val { value: 6000 } }]} with user: 3KGPnPD3jLM4Cpi7XwW2DS1emU2JjakUCAEYdpjaQx2x",
         "Program log: AnchorError occurred. Error Code: UnauthorizedCreate. Error Number: 6003. Error Message: Unauthorized: Failed policy check to create document at this path..",
         "Program openTv7fbpYSseNHYmCZFZ1CZgj4r8D9fKNgEz1qo6F failed: custom program error: 0x1773"
       ]
@@ -50,14 +50,14 @@
     "shortWrong": {
       "ok": false,
       "error": "{\"InstructionError\":[0,{\"Custom\":6003}]}",
-      "computeUnits": 418392,
+      "computeUnits": 420811,
       "logs": [
         "Program log: Phoenix Eternal: Transfer Collateral",
         "Program log: after settle funding",
         "Program log: after settle funding",
-        "Program log: Found trade amount 607187, collected fee: 607",
+        "Program log: Found trade amount 605887, collected fee: 605",
         "Program log: Phoenix Eternal: Place Stop Loss",
-        "Program log: Create rule failed for path: \"perps/seat1/p/5\" with input data: {\"perps/seat1/p/5\": [KVPair { key: \"market\", value: StringVal { value: \"71Si24E4uc3oCaPbPZTozC1ptSNNqygjjebxSmErSsC2\" } }, KVPair { key: \"at\", value: U64Val { value: 1796596852 } }, KVPair { key: \"kind\", value: StringVal { value: \"short\" } }, KVPair { key: \"lots\", value: U64Val { value: 1 } }, KVPair { key: \"stop\", value: U64Val { value: 90000 } }, KVPair { key: \"stopExec\", value: U64Val { value: 80000 } }]} with user: 3KGPnPD3jLM4Cpi7XwW2DS1emU2JjakUCAEYdpjaQx2x",
+        "Program log: Create rule failed for path: \"perps/seat1/p/5\" with input data: {\"perps/seat1/p/5\": [KVPair { key: \"market\", value: StringVal { value: \"71Si24E4uc3oCaPbPZTozC1ptSNNqygjjebxSmErSsC2\" } }, KVPair { key: \"at\", value: U64Val { value: 1796597458 } }, KVPair { key: \"kind\", value: StringVal { value: \"short\" } }, KVPair { key: \"lots\", value: U64Val { value: 1 } }, KVPair { key: \"stop\", value: U64Val { value: 90000 } }, KVPair { key: \"stopExec\", value: U64Val { value: 80000 } }]} with user: 3KGPnPD3jLM4Cpi7XwW2DS1emU2JjakUCAEYdpjaQx2x",
         "Program log: AnchorError occurred. Error Code: UnauthorizedCreate. Error Number: 6003. Error Message: Unauthorized: Failed policy check to create document at this path..",
         "Program openTv7fbpYSseNHYmCZFZ1CZgj4r8D9fKNgEz1qo6F failed: custom program error: 0x1773"
       ]
@@ -67,7 +67,7 @@
     "opened": {
       "ok": true,
       "error": null,
-      "computeUnits": 484679
+      "computeUnits": 484223
     },
     "paidLamports": 2326480,
     "afterOpen": {
@@ -76,12 +76,14 @@
         "triggerPrice": "90000",
         "executionPrice": "89000",
         "tradeSize": "0",
+        "sequence": 1,
         "flags": 3
       },
       "lessThan": {
         "triggerPrice": "5000",
         "executionPrice": "4500",
         "tradeSize": "0",
+        "sequence": 1,
         "flags": 1
       },
       "funder": "3KGPnPD3jLM4Cpi7XwW2DS1emU2JjakUCAEYdpjaQx2x"
@@ -89,7 +91,7 @@
     "added": {
       "ok": true,
       "error": null,
-      "computeUnits": 426585
+      "computeUnits": 424863
     },
     "afterAdd": {
       "lamports": 2316480,
@@ -97,12 +99,14 @@
         "triggerPrice": "90000",
         "executionPrice": "89000",
         "tradeSize": "0",
+        "sequence": 1,
         "flags": 3
       },
       "lessThan": {
         "triggerPrice": "5500",
         "executionPrice": "5000",
         "tradeSize": "0",
+        "sequence": 1,
         "flags": 1
       },
       "funder": "3KGPnPD3jLM4Cpi7XwW2DS1emU2JjakUCAEYdpjaQx2x"
@@ -110,12 +114,12 @@
     "movedTake": {
       "ok": true,
       "error": null,
-      "computeUnits": 164010
+      "computeUnits": 164023
     },
     "movedStop": {
       "ok": true,
       "error": null,
-      "computeUnits": 160288
+      "computeUnits": 160301
     },
     "afterMove": {
       "lamports": 2316480,
@@ -123,12 +127,14 @@
         "triggerPrice": "80000",
         "executionPrice": "79000",
         "tradeSize": "0",
+        "sequence": 1,
         "flags": 3
       },
       "lessThan": {
         "triggerPrice": "6000",
         "executionPrice": "5500",
         "tradeSize": "0",
+        "sequence": 1,
         "flags": 1
       },
       "funder": "3KGPnPD3jLM4Cpi7XwW2DS1emU2JjakUCAEYdpjaQx2x"
@@ -136,10 +142,10 @@
     "badMove": {
       "ok": false,
       "error": "{\"InstructionError\":[0,{\"Custom\":6003}]}",
-      "computeUnits": 152601,
+      "computeUnits": 152614,
       "logs": [
         "Program log: Phoenix Eternal: Place Stop Loss",
-        "Program log: Create rule failed for path: \"stops/seat1/s/10\" with input data: {\"stops/seat1/s/10\": [KVPair { key: \"market\", value: StringVal { value: \"71Si24E4uc3oCaPbPZTozC1ptSNNqygjjebxSmErSsC2\" } }, KVPair { key: \"at\", value: U64Val { value: 1796596852 } }, KVPair { key: \"kind\", value: StringVal { value: \"stop\" } }, KVPair { key: \"long\", value: BoolVal { value: true } }, KVPair { key: \"trigger\", value: U64Val { value: 6000 } }, KVPair { key: \"exec\", value: U64Val { value: 6500 } }]} with user: 3KGPnPD3jLM4Cpi7XwW2DS1emU2JjakUCAEYdpjaQx2x",
+        "Program log: Create rule failed for path: \"stops/seat1/s/10\" with input data: {\"stops/seat1/s/10\": [KVPair { key: \"market\", value: StringVal { value: \"71Si24E4uc3oCaPbPZTozC1ptSNNqygjjebxSmErSsC2\" } }, KVPair { key: \"at\", value: U64Val { value: 1796597458 } }, KVPair { key: \"kind\", value: StringVal { value: \"stop\" } }, KVPair { key: \"long\", value: BoolVal { value: true } }, KVPair { key: \"trigger\", value: U64Val { value: 6000 } }, KVPair { key: \"exec\", value: U64Val { value: 6500 } }]} with user: 3KGPnPD3jLM4Cpi7XwW2DS1emU2JjakUCAEYdpjaQx2x",
         "Program log: AnchorError occurred. Error Code: UnauthorizedCreate. Error Number: 6003. Error Message: Unauthorized: Failed policy check to create document at this path..",
         "Program openTv7fbpYSseNHYmCZFZ1CZgj4r8D9fKNgEz1qo6F failed: custom program error: 0x1773"
       ]
@@ -155,12 +161,14 @@
         "triggerPrice": "80000",
         "executionPrice": "79000",
         "tradeSize": "0",
+        "sequence": 1,
         "flags": 2
       },
       "lessThan": {
         "triggerPrice": "6000",
         "executionPrice": "5500",
         "tradeSize": "0",
+        "sequence": 1,
         "flags": 1
       },
       "funder": "3KGPnPD3jLM4Cpi7XwW2DS1emU2JjakUCAEYdpjaQx2x"
@@ -175,14 +183,14 @@
     "closed": {
       "ok": true,
       "error": null,
-      "computeUnits": 352701
+      "computeUnits": 355446
     }
   },
   "keeper": {
     "opened": {
       "ok": true,
       "error": null,
-      "computeUnits": 429214
+      "computeUnits": 430319
     },
     "stuck": {
       "err": {
@@ -210,12 +218,14 @@
         "triggerPrice": "100",
         "executionPrice": "100",
         "tradeSize": "0",
+        "sequence": 3,
         "flags": 7
       },
       "lessThan": {
         "triggerPrice": "0",
         "executionPrice": "0",
         "tradeSize": "0",
+        "sequence": 0,
         "flags": 0
       },
       "funder": "3KGPnPD3jLM4Cpi7XwW2DS1emU2JjakUCAEYdpjaQx2x"
@@ -223,7 +233,7 @@
     "replaced": {
       "ok": true,
       "error": null,
-      "computeUnits": 162094
+      "computeUnits": 162107
     },
     "fire": {
       "err": null,
@@ -232,7 +242,7 @@
         "Program log: Attempting to activate trader",
         "Program log: 9woJ33ZoxNk1ddANErpZ2RQxHcp4ZLapwu8D4gKxBzuj",
         "Program log: Successfully activated selected trader",
-        "Program log: Stop loss executed with order_sequence_number: SequenceNumber { sequence_number: 86147687, last_update_slot: 478353780 }"
+        "Program log: Stop loss executed with order_sequence_number: SequenceNumber { sequence_number: 86149702, last_update_slot: 478356633 }"
       ]
     },
     "funderReceived": 2311480,
@@ -240,7 +250,7 @@
     "placeAfterFire": {
       "ok": false,
       "error": "{\"InstructionError\":[0,{\"Custom\":28674}]}",
-      "computeUnits": 142834,
+      "computeUnits": 142847,
       "logs": [
         "Program log: Phoenix Eternal: Place Stop Loss",
         "Program log: StopLossNoPosition: A stop loss requires an open position",
@@ -249,27 +259,237 @@
       ]
     }
   },
+  "survival": {
+    "atOpen": {
+      "lamports": 2316480,
+      "greaterThan": {
+        "triggerPrice": "100",
+        "executionPrice": "90",
+        "tradeSize": "0",
+        "sequence": 5,
+        "flags": 3
+      },
+      "lessThan": {
+        "triggerPrice": "5000",
+        "executionPrice": "4500",
+        "tradeSize": "0",
+        "sequence": 5,
+        "flags": 1
+      },
+      "funder": "3KGPnPD3jLM4Cpi7XwW2DS1emU2JjakUCAEYdpjaQx2x"
+    },
+    "afterAdd": {
+      "lamports": 2316480,
+      "greaterThan": {
+        "triggerPrice": "100",
+        "executionPrice": "90",
+        "tradeSize": "0",
+        "sequence": 5,
+        "flags": 3
+      },
+      "lessThan": {
+        "triggerPrice": "5500",
+        "executionPrice": "5000",
+        "tradeSize": "0",
+        "sequence": 5,
+        "flags": 1
+      },
+      "funder": "3KGPnPD3jLM4Cpi7XwW2DS1emU2JjakUCAEYdpjaQx2x"
+    },
+    "firedAfterAdd": {
+      "fired": true,
+      "err": null,
+      "logs": [
+        "Program log: Attempting to activate trader",
+        "Program log: 9woJ33ZoxNk1ddANErpZ2RQxHcp4ZLapwu8D4gKxBzuj",
+        "Program log: Successfully activated selected trader",
+        "Program log: Stop loss executed with order_sequence_number: SequenceNumber { sequence_number: 86149702, last_update_slot: 478356633 }"
+      ]
+    },
+    "afterFire": {
+      "lamports": 2316480,
+      "greaterThan": {
+        "triggerPrice": "100",
+        "executionPrice": "90",
+        "tradeSize": "0",
+        "sequence": 5,
+        "flags": 2
+      },
+      "lessThan": {
+        "triggerPrice": "5500",
+        "executionPrice": "5000",
+        "tradeSize": "0",
+        "sequence": 5,
+        "flags": 1
+      },
+      "funder": "3KGPnPD3jLM4Cpi7XwW2DS1emU2JjakUCAEYdpjaQx2x"
+    },
+    "placeAfterFire": {
+      "ok": false,
+      "error": "{\"InstructionError\":[0,{\"Custom\":28674}]}",
+      "computeUnits": 138584,
+      "logs": [
+        "Program log: Phoenix Eternal: Place Stop Loss",
+        "Program log: StopLossNoPosition: A stop loss requires an open position",
+        "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih failed: custom program error: 0x7002",
+        "Program openTv7fbpYSseNHYmCZFZ1CZgj4r8D9fKNgEz1qo6F failed: custom program error: 0x7002"
+      ]
+    },
+    "unstopWithNoPosition": {
+      "ok": true,
+      "error": null,
+      "computeUnits": 129638
+    },
+    "rentBack": 2306480,
+    "goneAfterUnstop": true,
+    "afterPartial": {
+      "lamports": 2316480,
+      "greaterThan": {
+        "triggerPrice": "100",
+        "executionPrice": "90",
+        "tradeSize": "0",
+        "sequence": 7,
+        "flags": 3
+      },
+      "lessThan": {
+        "triggerPrice": "5000",
+        "executionPrice": "4500",
+        "tradeSize": "0",
+        "sequence": 7,
+        "flags": 1
+      },
+      "funder": "3KGPnPD3jLM4Cpi7XwW2DS1emU2JjakUCAEYdpjaQx2x"
+    },
+    "firedAfterPartial": {
+      "fired": true,
+      "err": null,
+      "logs": [
+        "Program log: Attempting to activate trader",
+        "Program log: 9woJ33ZoxNk1ddANErpZ2RQxHcp4ZLapwu8D4gKxBzuj",
+        "Program log: Successfully activated selected trader",
+        "Program log: Stop loss executed with order_sequence_number: SequenceNumber { sequence_number: 86149702, last_update_slot: 478356633 }"
+      ]
+    },
+    "leftover": {
+      "lamports": 2316480,
+      "greaterThan": {
+        "triggerPrice": "100",
+        "executionPrice": "90",
+        "tradeSize": "0",
+        "sequence": 7,
+        "flags": 2
+      },
+      "lessThan": {
+        "triggerPrice": "5000",
+        "executionPrice": "4500",
+        "tradeSize": "0",
+        "sequence": 7,
+        "flags": 1
+      },
+      "funder": "3KGPnPD3jLM4Cpi7XwW2DS1emU2JjakUCAEYdpjaQx2x"
+    },
+    "cleanup": {
+      "ok": true,
+      "error": null,
+      "computeUnits": 125138
+    },
+    "goneAtEnd": true
+  },
+  "shortBracket": {
+    "opened": {
+      "ok": true,
+      "error": null,
+      "computeUnits": 485006
+    },
+    "set": {
+      "lamports": 2316480,
+      "greaterThan": {
+        "triggerPrice": "90000",
+        "executionPrice": "91000",
+        "tradeSize": "0",
+        "sequence": 9,
+        "flags": 7
+      },
+      "lessThan": {
+        "triggerPrice": "500",
+        "executionPrice": "600",
+        "tradeSize": "0",
+        "sequence": 9,
+        "flags": 5
+      },
+      "funder": "3KGPnPD3jLM4Cpi7XwW2DS1emU2JjakUCAEYdpjaQx2x"
+    },
+    "closed": {
+      "ok": true,
+      "error": null,
+      "computeUnits": 359320
+    },
+    "untake": {
+      "ok": true,
+      "error": null,
+      "computeUnits": 127195
+    },
+    "unstop": {
+      "ok": true,
+      "error": null,
+      "computeUnits": 125141
+    },
+    "rentBack": 2296480,
+    "gone": true
+  },
+  "tickScale": {
+    "solPriceUsd": "61",
+    "under": "4880",
+    "over": "7320",
+    "quiet": {
+      "fired": false,
+      "err": {
+        "InstructionError": [
+          1,
+          {
+            "Custom": 28673
+          }
+        ]
+      },
+      "logs": [
+        "Program log: Successfully activated selected trader",
+        "Program log: Stop loss execution failed: StopLoss(TriggerNotMet)",
+        "Program log: StopLossTriggerNotMet: Stop-loss trigger condition is not met",
+        "Program EtrnLzgbS7nMMy5fbD42kXiUzGg8XQzJ972Xtk1cjWih failed: custom program error: 0x7001"
+      ]
+    },
+    "fires": {
+      "fired": true,
+      "err": null,
+      "logs": [
+        "Program log: Attempting to activate trader",
+        "Program log: 9woJ33ZoxNk1ddANErpZ2RQxHcp4ZLapwu8D4gKxBzuj",
+        "Program log: Successfully activated selected trader",
+        "Program log: Stop loss executed with order_sequence_number: SequenceNumber { sequence_number: 86149702, last_update_slot: 478356633 }"
+      ]
+    }
+  },
   "ownKey": {
     "margined": {
       "ok": true,
       "error": null,
-      "computeUnits": 161615
+      "computeUnits": 166119
     },
     "opened": {
       "ok": true,
       "error": null,
-      "computeUnits": 366472
+      "computeUnits": 366170
     },
     "engineOnAnUnfundedAccount": {
       "ok": false,
-      "error": "send: Signature verification failed.\nMissing signature for public key [`CBXEqCs8GPKrUHcMASivjH2Kr1BA7WekDjEtjJf4L8e9`].",
+      "error": "send: Signature verification failed.\nMissing signature for public key [`Fhzs7o2ULs9B7PH8JpuWSTcfwBPkJA8Ln5fEAXX52NH2`].",
       "computeUnits": null,
       "logs": []
     },
     "ownKeyWithStop": {
       "ok": true,
       "error": null,
-      "computeUnits": 439279
+      "computeUnits": 437518
     }
   }
 }

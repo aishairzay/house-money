@@ -38,7 +38,7 @@ for (const key of KEEP) policy[key] = JSON.parse(JSON.stringify(real[key]).split
 const fieldType = (collection: string, field: string) => String(real[collection].fields[field]).replace(/[!?]/g, '');
 
 function decodeStops(data: Buffer) {
-    const slot = (at: number) => ({ triggerPrice: data.readBigUInt64LE(at + 8), executionPrice: data.readBigUInt64LE(at + 16), tradeSize: data.readBigUInt64LE(at + 24), flags: data[at + 41] });
+    const slot = (at: number) => ({ triggerPrice: data.readBigUInt64LE(at + 8), executionPrice: data.readBigUInt64LE(at + 16), tradeSize: data.readBigUInt64LE(at + 24), sequence: data[at + 40], flags: data[at + 41] });
     return { greaterThan: slot(8), lessThan: slot(88), funder: new PublicKey(data.subarray(192, 224)).toBase58() };
 }
 
@@ -80,6 +80,35 @@ describe('House money stops on a mainnet fork', function () {
     const perps = async (doc: Record<string, unknown>, acct = SEAT, signer: Keypair = owner) => write('perps/$acct/p/$n', `perps/${acct}/p/${n}`, { market: SOL_MARKET, at: await now(), ...doc }, signer);
     const stops = async (doc: Record<string, unknown>, acct = SEAT, signer: Keypair = owner) => write('stops/$acct/s/$n', `stops/${acct}/s/${n}`, { market: SOL_MARKET, at: await now(), ...doc }, signer);
     const big = (value: unknown) => JSON.parse(JSON.stringify(value, (_k, v) => (typeof v === 'bigint' ? v.toString() : v)));
+
+    // Phoenix's keeper, played by the throwaway key on the fork: simulate the execute, then send it.
+    const keeper = async (lessThan: boolean) => {
+        const exchange = (await phoenixExchangeAccountsProvider()).slots.map((slot: any) => slot.address);
+        const keys = [
+            [PHOENIX, false], [new PublicKey('GdxfTLSsdSY37G6fZoYtdGDSfgFnbT2EmRpuePZxWShS'), false], [owner.publicKey, true],
+            [KEEPER_PERMISSION, true], [trader, true], ...exchange.map((key: PublicKey) => [key, true]),
+            [new PublicKey(SOL_MARKET), true], [SPLINE, true], [GLOBAL_CONFIG, true], [owner.publicKey, true], [stopAccount, true],
+        ] as Array<[PublicKey, boolean]>;
+        const build = async () => {
+            n += 1;
+            const tx = new Transaction().add(ComputeBudgetProgram.setComputeUnitLimit({ units: 400_000 + n }), new TransactionInstruction({
+                programId: PHOENIX, keys: keys.map(([pubkey, isWritable], index) => ({ pubkey, isWritable, isSigner: index === 2 })),
+                data: Buffer.from([0x26, 0x7a, 0x5a, 0x5a, 0xb6, 0xf1, 0x07, 0x04, lessThan ? 1 : 0]),
+            }));
+            tx.feePayer = owner.publicKey;
+            tx.recentBlockhash = (await provider.connection.getLatestBlockhash('processed')).blockhash;
+            tx.sign(owner);
+            return tx;
+        };
+        const permission = (await provider.connection.getAccountInfo(KEEPER_PERMISSION, 'processed'))!;
+        const data = Buffer.from(permission.data);
+        owner.publicKey.toBuffer().copy(data, 40);
+        await surfnet.rpc('surfnet_setAccount', [KEEPER_PERMISSION.toBase58(), { lamports: permission.lamports, data: data.toString('hex'), owner: PHOENIX.toBase58(), executable: false, rentEpoch: 0 }]);
+        // Asked over raw RPC: with the clock stopped, web3.js waits for a new blockhash that never comes.
+        const sim = (await (provider.connection as any)._rpcRequest('simulateTransaction', [(await build()).serialize().toString('base64'), { encoding: 'base64', commitment: 'processed' }])).result.value;
+        if (!sim.err) await provider.connection.sendRawTransaction((await build()).serialize(), { skipPreflight: true });
+        return { fired: !sim.err, err: sim.err, logs: (sim.logs ?? []).filter((line: string) => /Program log|failed/.test(line)).slice(-4) };
+    };
 
     before(async () => {
         await surfnet.start();
@@ -213,6 +242,72 @@ describe('House money stops on a mainnet fork', function () {
         expect(afterStuck!.greaterThan.flags & 1).to.equal(1);
         expect(fireSim.err, JSON.stringify(logs(fireSim))).to.equal(null);
         expect(noPosition.ok, 'the position is gone').to.equal(false);
+    });
+
+    it('a take profit that was not re-placed still fires after an add, and after a partial close; the stop left behind cancels for the rent', async () => {
+        // The take profit below the price is triggered from the start; the stop is far away.
+        const opened = await perps({ kind: 'long', lots: 1n, stop: 50n * DOLLAR, stopExec: 45n * DOLLAR, take: 1n * DOLLAR, takeExec: 90n });
+        expect(opened.ok, JSON.stringify(outcome(opened))).to.equal(true);
+        const atOpen = await stopState();
+        const added = await perps({ kind: 'long', lots: 1n, stop: 55n * DOLLAR, stopExec: 50n * DOLLAR });
+        expect(added.ok, JSON.stringify(outcome(added))).to.equal(true);
+        const afterAdd = await stopState();
+        const firedAfterAdd = await keeper(false);
+        const afterFire = await stopState();
+        const positionGone = await stops({ kind: 'take', long: true, trigger: 900n * DOLLAR, exec: 890n * DOLLAR });
+        const before = await balance();
+        const unstop = await stops({ kind: 'unstop', long: true });
+        const rentBack = await balance() - before;
+        const goneAfterUnstop = (await stopState()) === null;
+
+        const reopened = await perps({ kind: 'long', lots: 2n, stop: 50n * DOLLAR, stopExec: 45n * DOLLAR, take: 1n * DOLLAR, takeExec: 90n });
+        expect(reopened.ok, JSON.stringify(outcome(reopened))).to.equal(true);
+        const partial = await perps({ kind: 'close', lots: 1n, side: 1n });
+        expect(partial.ok, JSON.stringify(outcome(partial))).to.equal(true);
+        const afterPartial = await stopState();
+        const firedAfterPartial = await keeper(false);
+        const leftover = await stopState();
+        const cleanup = await stops({ kind: 'unstop', long: true });
+        findings.survival = { atOpen, afterAdd, firedAfterAdd, afterFire, placeAfterFire: outcome(positionGone), unstopWithNoPosition: outcome(unstop), rentBack, goneAfterUnstop,
+            afterPartial, firedAfterPartial, leftover, cleanup: outcome(cleanup), goneAtEnd: (await stopState()) === null };
+        expect(firedAfterAdd.fired, JSON.stringify(firedAfterAdd)).to.equal(true);
+        expect(positionGone.ok, 'the take profit closed the whole position').to.equal(false);
+        expect(unstop.ok, JSON.stringify(outcome(unstop))).to.equal(true);
+        expect(goneAfterUnstop).to.equal(true);
+        expect(firedAfterPartial.fired, JSON.stringify(firedAfterPartial)).to.equal(true);
+        expect(cleanup.ok, JSON.stringify(outcome(cleanup))).to.equal(true);
+    });
+
+    it('a short opens with its stop and take profit in one write, and both cancel after the position is closed', async () => {
+        const opened = await perps({ kind: 'short', lots: 1n, stop: 900n * DOLLAR, stopExec: 910n * DOLLAR, take: 5n * DOLLAR, takeExec: 6n * DOLLAR });
+        expect(opened.ok, JSON.stringify(outcome(opened))).to.equal(true);
+        const set = await stopState();
+        const closed = await perps({ kind: 'close', lots: 1n, side: 0n });
+        expect(closed.ok, JSON.stringify(outcome(closed))).to.equal(true);
+        const before = await balance();
+        const untake = await stops({ kind: 'untake', long: false });
+        const unstop = await stops({ kind: 'unstop', long: false });
+        const rentBack = await balance() - before;
+        findings.shortBracket = { opened: outcome(opened), set, closed: outcome(closed), untake: outcome(untake), unstop: outcome(unstop), rentBack, gone: (await stopState()) === null };
+        expect(set!.greaterThan.triggerPrice).to.equal(900n * DOLLAR);
+        expect(set!.lessThan.triggerPrice).to.equal(5n * DOLLAR);
+        expect(untake.ok, JSON.stringify(outcome(untake))).to.equal(true);
+        expect(unstop.ok, JSON.stringify(outcome(unstop))).to.equal(true);
+        expect(await stopState()).to.equal(null);
+    });
+
+    it('prices are 100 ticks per dollar on SOL: a stop 20% under the price does not fire, one 20% over it does', async () => {
+        const price = BigInt(Math.round(Number(process.env.SOL_PRICE)));
+        const under = price * 80n, over = price * 120n;
+        const opened = await perps({ kind: 'long', lots: 1n, stop: under, stopExec: 1n });
+        expect(opened.ok, JSON.stringify(outcome(opened))).to.equal(true);
+        const quiet = await keeper(true);
+        const moved = await stops({ kind: 'stop', long: true, trigger: over, exec: 1n });
+        expect(moved.ok, JSON.stringify(outcome(moved))).to.equal(true);
+        const fires = await keeper(true);
+        findings.tickScale = { solPriceUsd: price, under, over, quiet, fires };
+        expect(quiet.fired, JSON.stringify(quiet)).to.equal(false);
+        expect(fires.fired, JSON.stringify(fires)).to.equal(true);
     });
 
     it('an account that holds its own key still opens with no stop', async () => {
