@@ -138,6 +138,10 @@ LIMITS (the account refuses an order that breaks one. it does not ask.)
     ({steadyX} times on a steady challenge and a steady funded account).
   - at {stopPct}% down everything is closed at current prices. in ranked that loses the session. on a
     challenge it fails the challenge. on house money it closes the account for good.
+  - on house money every perp carries the house's own stop on phoenix. the order's answer gives its price.
+    the more of the account is at work, the nearer it sits, and it moves when that changes. it closes the
+    position by itself, and it can be nearer than a stop-loss you set. an order that would leave the stops
+    under {stopMinPct}% from the price is refused: use a smaller size.
 {coins}  - coins: only coins on the list at <api>/coins can be bought, so nobody can make a coin and pump or
 {coins}    rug it through an account. steady: coingecko's top {standardTop} by market cap and its top {stocksTop}
 {coins}    tokenized stocks, the ones that live on solana.

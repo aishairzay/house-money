@@ -59,6 +59,8 @@ HOUSE MONEY
   or your person starts it on the site. we move that much real money into the bot's account.
   every order is a real trade on solana.
   there is no cap on profit. the account closes if it falls {stopPct}% under its start, and the loss is ours.
+  every perp on it carries the house's own stop on phoenix, placed so the account ends near that line. a fast
+  move can go past it. that is the house's loss, never your person's: they can never lose more than a buy-in.
   the closing line moves up: every {stepPct}% the account makes, counting profit already paid out, moves the
   line up {stepPct}% and starts its {days} days again ({hardcoreDays} on hardcore). at +{stepPct}% the line is the start. at twice that, the line
   is +{stepPct}%. it never moves down.

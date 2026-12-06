@@ -2,7 +2,8 @@
 // Every write goes through the app's rules: the size limit and the stop are in policy.json, not here.
 import { SETTINGS, OPEN, coinsOpen, RANKS, CLIPS, moveSlug, sessionMove, rankAt, winPct, fundedName, tierName, capX, windowOf, levX, now, rows, usd } from "./lib";
 import { chainGet, chainNumber, chainQuery, desk, engineAddress, engineState, perpsValue, phoenixSignup, send } from "./chain";
-import { COINS, USDC, coin, isPredId, jupQuote, listed, marketsBoard, marks, mintOf, perpBook, perpMarkets, perpCoins, predMarket, walk } from "./venues";
+import { COINS, USDC, coin, isPredId, jupQuote, listed, marketsBoard, marks, mintOf, perpBook, perpMarkets, perpCoins, phoenixPositions, predMarket, walk } from "./venues";
+import { covers, planStops, type Stop } from "./stops";
 
 const CORS = {
   "access-control-allow-origin": "*",
@@ -340,7 +341,7 @@ const sessionText = (acct: any, v: { result: string; reason: string }) => {
 // seat's money home.
 function windSteps(marked: any[]) {
   return [
-    ...marked.filter((p) => p.kind === "perp").map((p) => ({ c: "perps", doc: { kind: "close", market: p.ref, lots: p.lots || 1, side: p.side === "long" ? 1 : 0 } })),
+    ...marked.filter((p) => p.kind === "perp").map((p) => ({ c: "perps", asset: p.asset, doc: { kind: "close", market: p.ref, lots: p.lots || 1, side: p.side === "long" ? 1 : 0 } })),
     ...marked.filter((p) => p.kind === "spot").map((p) => ({ c: "swaps", doc: { mint: p.ref } })),
     { c: "money" },
   ];
@@ -425,7 +426,7 @@ async function runWind(ctx: any, botId: string) {
   w.at = now();
   try { await ctx.bounded.set(path, { ...clean(acct), seq: acct.seq + 1, wind: JSON.stringify(w), updatedAt: w.at }); }
   catch { return acct.windNote || "closing"; }
-  let note = "", paid = 0, profit = 0;
+  let note = "", paid = 0, profit = 0, held: Record<string, number> | null | undefined;
   // Another write to the account can land in between, so a save is tried twice. If both miss, the next pass sends the
   // step again, which the chain refuses or repeats safely.
   const save = async () => { for (let i = 0; i < 2 && !(await put().then(() => true, () => false)); i++); };
@@ -445,7 +446,14 @@ async function runWind(ctx: any, botId: string) {
       if (!note) w.steps.shift();
       break;
     }
+    // A perp that its stop already closed on Phoenix is done.
+    if (st.c === "perps" && st.asset) {
+      if (held === undefined) held = await phoenixPositions((await desk(ctx, w.seat)).address);
+      if (held && !held[st.asset]) { w.steps.shift(); await save(); continue; }
+    }
     const err = st.c === "swaps" ? await sellCoin(ctx, w.seat, st.doc.mint, 0, true) : await send(ctx, chainPath(st.c, w.seat), st.doc);
+    // The stop a closed perp leaves behind holds a little rent. Taking it down gives that back; nothing depends on it.
+    if (st.c === "perps" && !err) await send(ctx, chainPath("stops", w.seat), { kind: "unstop", market: st.doc.market, long: st.doc.side === 1 });
     if (err) {
       st.tries = (st.tries || 0) + 1;
       note = `${st.c}: ${err}`;
@@ -466,8 +474,13 @@ async function runWind(ctx: any, botId: string) {
 }
 
 // The chain side of one order on a funded account. Returns "" when it landed.
-async function chainLeg(ctx: any, seat: string, o: { perp: boolean; action: string; ref: string; lots: number; side: string; sizeMicro: number; raw: number; all: boolean; perpsAfterMicro: number }) {
+async function chainLeg(ctx: any, seat: string, o: { perp: boolean; action: string; ref: string; lots: number; side: string; sizeMicro: number; raw: number; all: boolean; perpsAfterMicro: number; stop?: Stop | null; tighten?: any[] }) {
   if (o.perp && o.action !== "close") {
+    // The other positions' stops move first: more size at work leaves each less room. If one cannot move, nothing opens.
+    for (const s of o.tighten || []) {
+      const e = await send(ctx, chainPath("stops", seat), { kind: "stop", ...s });
+      if (e) return `the stop on another position could not be moved: ${e}`;
+    }
     // Keep half of the perp positions' size on Phoenix as margin. Post what is missing from the USDC the seat holds.
     // Margin stays there between trades: Phoenix charges for each withdrawal.
     const d = await desk(ctx, seat);
@@ -484,10 +497,12 @@ async function chainLeg(ctx: any, seat: string, o: { perp: boolean; action: stri
       }
       if (e) return e;
     }
-    return send(ctx, chainPath("perps", seat), { kind: o.action, market: o.ref, lots: o.lots });
+    return send(ctx, chainPath("perps", seat), { kind: o.action, market: o.ref, lots: o.lots, ...(o.stop ? { stop: o.stop.trigger, stopExec: o.stop.exec } : {}) });
   }
   if (o.perp) {
-    return send(ctx, chainPath("perps", seat), { kind: "close", market: o.ref, lots: o.lots, side: o.side === "long" ? 1 : 0 });
+    const e = await send(ctx, chainPath("perps", seat), { kind: "close", market: o.ref, lots: o.lots, side: o.side === "long" ? 1 : 0 });
+    if (!e && o.all) await send(ctx, chainPath("stops", seat), { kind: "unstop", market: o.ref, long: o.side === "long" });
+    return e;
   }
   if (o.action === "buy") {
     if ((await desk(ctx, seat)).usdcMicro < o.sizeMicro) await send(ctx, chainPath("margin", seat), { dir: "out" });
@@ -917,17 +932,35 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
   const closed = opens ? [] : [tradeWrite(bot.botId, `${t}-${nonce}`, cur, sizeMicro, price, pnlMicro, exit || "ai", acct.sessionNo, t)];
   if (closed[0] && bot.who) closed[0].document.who = bot.who;
 
-  // `kept` is what a pack, a gift or a post changed on the account while a real trade was on its way.
+  // `kept` is what a pack, a gift or a post changed on the account while a real trade was on its way. `moved` are the
+  // other positions whose stop this order moved.
+  const moved: any[] = [], tighten: any[] = [];
+  let stop: Stop | null = null;
   const writes = (seq: number, kept: any = {}) => over ? [order, ...closed, ...traded, ...endWrites(bot.botId, { ...account, ...kept, seq }, m.marked, m.equity, over, t)]
-    : [{ path: `accounts/${bot.botId}`, document: { ...account, ...kept, seq: seq + 1 } }, { path: `accounts/${bot.botId}/positions/${pid}`, document: { ...clean(nextMarked), updatedAt: t } }, order, ...closed];
+    : [{ path: `accounts/${bot.botId}`, document: { ...account, ...kept, seq: seq + 1 } }, { path: `accounts/${bot.botId}/positions/${pid}`, document: { ...clean(nextMarked), updatedAt: t } }, order, ...closed, ...moved];
   if (isFunded(acct)) {
     // House money: the real trade goes first. The size limit is checked here too, because the record is written after the trade.
     if (opens && m.exposure > capX(acct) * m.equity) return refuse(`that would put ${usd(m.exposure)} at work, over ${capX(acct)} times the account (${usd(capX(acct) * m.equity)}).`);
+    if (market && opens) {
+      // Every funded perp carries the house's stop on Phoenix (stops.ts). This one's goes out with the open itself. The
+      // others' move first when theirs is now too far.
+      const list = await perpMarkets(ctx), plan = planStops(m.marked.filter((p: any) => p.kind === "perp"), m.equity - lineAt(account), list);
+      if (plan.why) return refuse(`${plan.why}. the account is ${usd(m.equity)} and closes at ${usd(lineAt(account))}: with ${usd(m.exposure)} at work there is too little room. try a smaller size.`);
+      for (const { p, s } of plan.stops) {
+        if (p === nextMarked) stop = s;
+        else if (!covers(p, s)) {
+          tighten.push({ market: p.ref, long: p.side === "long", trigger: s.trigger, exec: s.exec });
+          moved.push({ path: `accounts/${bot.botId}/positions/${posId(p)}`, document: { ...clean(p), stopTick: s.trigger, stopExec: s.exec, updatedAt: t } });
+        }
+      }
+      Object.assign(nextMarked, { stopTick: stop!.trigger, stopExec: stop!.exec });
+      order.document.text = say = `${say}. the house's stop on it is at ${at(stop!.trigger / list.find((x) => x.symbol === name)!.tick)}`;
+    }
     // The order is written down before the trade is sent, and the account is held for it: a second order in the same
     // moment loses this write, and an order that dies half way leaves its mark.
     try { await ctx.bounded.set(`accounts/${bot.botId}`, { ...clean(acct), seq: acct.seq + 1, pending: `${t} ${say}`.slice(0, 200), updatedAt: t }); }
     catch { return refuse("another order on this account landed first. try again."); }
-    const err = await chainLeg(ctx, acct.seat, { perp: !!market, action, ref, lots: real.lots || 0, side: cur?.side || action, sizeMicro, raw: Number(real.inAmount || 0), all: !next.open, perpsAfterMicro: m.marked.filter((p: any) => p.kind === "perp").reduce((sum: number, p: any) => sum + Math.abs(p.valueMicro), 0) });
+    const err = await chainLeg(ctx, acct.seat, { perp: !!market, action, ref, lots: real.lots || 0, side: cur?.side || action, sizeMicro, raw: Number(real.inAmount || 0), all: !next.open, perpsAfterMicro: m.marked.filter((p: any) => p.kind === "perp").reduce((sum: number, p: any) => sum + Math.abs(p.valueMicro), 0), stop, tighten });
     if (err) {
       // A refused trade is normal (price moved, too big). The engine's own faults are not.
       if (/chain code|sign-up|not confirmed|unavailable|timed out/i.test(err)) await flag(ctx, "trade", bot.botId, `an order on seat ${acct.seat} failed in the engine: ${err}`);
@@ -942,6 +975,8 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
       catch (e: any) { await flag(ctx, "record", bot.botId, `a real trade on seat ${acct.seat} went through but its record did not save. ${say}. ${String(e?.message || e).slice(0, 200)}`); return { ok: false, status: "error", text: "the trade went through on chain but its record did not save: " + String(e?.message || e).slice(0, 160) }; }
     }
     if (!opens && !next.open) await dropWaiting(ctx, bot.botId, cur, via.id);
+    // Less size at work gives the stops that are left more room. Nothing depends on it: a stop left where it was is nearer, not further.
+    if (market && !opens && !over) await moveStops(ctx, bot.botId, account, m.marked, m.equity, t, true);
     if (over) await runWind(ctx, bot.botId);
     return { ok: true, status: "filled", text: `filled on chain. ${say}. account ${usd(m.equity)}.${over ? " " + sessionLine(acct, over, bot.botId) : ""}${acct.fills ? "" : firstFill(bot.botId)}`, account };
   }
@@ -1060,6 +1095,55 @@ async function dropWaiting(ctx: any, botId: string, p: any, filled: string) {
   }
 }
 
+// ---------- the house's stops ----------
+// Move every perp's stop to where the account's room now puts it: the ones that are too far, and with `loosen` also
+// the ones that sit a quarter nearer the price than they need to. Returns "" when all are in place.
+async function moveStops(ctx: any, botId: string, acct: any, marked: any[], equity: number, t: number, loosen = false) {
+  const list = await perpMarkets(ctx), plan = planStops(marked.filter((p) => p.kind === "perp"), equity - lineAt(acct), list);
+  if (plan.why) return plan.why;
+  for (const { p, s } of plan.stops) {
+    const at = p.mark * list.find((x) => x.symbol === p.asset)!.tick;
+    if (covers(p, s) && !(loosen && Math.abs(p.stopTick - s.trigger) > Math.abs(at - s.trigger) / 4)) continue;
+    const e = await send(ctx, chainPath("stops", acct.seat), { kind: "stop", market: p.ref, long: p.side === "long", trigger: s.trigger, exec: s.exec });
+    if (e) return `${p.asset}: ${e}`;
+    await ctx.bounded.set(`accounts/${botId}/positions/${posId(p)}`, { ...clean(p), stopTick: s.trigger, stopExec: s.exec, updatedAt: t });
+  }
+  return "";
+}
+// A stop on Phoenix closes a position with nobody watching, so the record still shows it open. Phoenix says what the
+// seat really holds; a recorded perp it no longer lists was closed there. Its result is what the seat's real money
+// says: the USDC it holds plus what Phoenix says the account is worth. A read that fails changes nothing. True when
+// something was closed on the record.
+async function stopped(ctx: any, botId: string, acct: any, marked: any[], t: number) {
+  const d = await desk(ctx, acct.seat), held = d.ok && d.address ? await phoenixPositions(d.address) : null;
+  // An order that just filled may not show on Phoenix's side yet.
+  const gone = held ? marked.filter((p) => p.kind === "perp" && !held[p.asset] && t - (p.updatedAt || 0) > 60) : [];
+  if (!gone.length) return false;
+  const rest = marked.filter((p) => !gone.includes(p)), list = await perpMarkets(ctx);
+  const cash = d.usdcMicro + d.perpsMicro - rest.reduce((n, p) => n + (p.kind === "perp" ? p.pnlMicro : 0), 0);
+  const size = gone.reduce((n, p) => n + Math.abs(p.valueMicro), 0) || 1;
+  // No stop fills past its execution price. A result worse than that (with 1% of the size for fees and funding) is a
+  // bad read, not a loss: it is held to that and a person is told.
+  const worst = gone.reduce((n, p) => { const tick = list.find((x) => x.symbol === p.asset)?.tick; return n + (p.stopExec && tick ? Math.round(p.qty * (p.stopExec / tick - p.entry) * (p.side === "short" ? -1 : 1) * 1e6) : p.pnlMicro) - Math.abs(p.valueMicro) / 100; }, 0);
+  let pnl = cash - acct.cashMicro;
+  if (pnl < worst) { await flag(ctx, "stops", botId, `seat ${acct.seat}: positions closed on phoenix and the seat reads ${usd(pnl)} on them, worse than their stops allow (${usd(worst)}). the record uses ${usd(worst)}: check the seat.`); pnl = worst; }
+  try {
+    await ctx.bounded.setMany([
+      { path: `accounts/${botId}`, document: { ...clean(acct), seq: acct.seq + 1, cashMicro: Math.round(acct.cashMicro + pnl), updatedAt: t } },
+      ...gone.flatMap((p, i) => {
+        const part = Math.round((pnl * Math.abs(p.valueMicro)) / size), price = p.entry + (part / 1e6 / p.qty) * (p.side === "short" ? -1 : 1);
+        return [
+          { path: `accounts/${botId}/positions/${posId(p)}`, document: { ...clean(p), open: false, qty: 0, lots: 0, valueMicro: 0, updatedAt: t } },
+          tradeWrite(botId, `${t}-stop${i}`, p, Math.abs(p.valueMicro), price, part, "house stop", acct.sessionNo, t),
+          { path: `accounts/${botId}/orders/${t}-stop${i}`, document: { ts: t, by: "house", action: "close", asset: p.asset, usdMicro: Math.abs(p.valueMicro), price, status: "filled", reason: "", pnlMicro: part, text: `the house's stop on phoenix closed ${p.asset} perp ${usd(Math.abs(p.valueMicro))}` } },
+        ];
+      }),
+    ]);
+  } catch { return false; }
+  for (const p of gone) await dropWaiting(ctx, botId, p, "");
+  return true;
+}
+
 // ---------- views ----------
 async function view(ctx: any, bot: any) {
   let acct = await ensureAccount(ctx, bot);
@@ -1075,6 +1159,12 @@ async function view(ctx: any, bot: any) {
   // House money is judged on what the seat really holds when that is less than the record: real fills, fees and funding
   // are never exactly the record, and the owner's wallet can take a payout on chain itself. A read that fails, or a low
   // one that a second read does not confirm, leaves the record to judge.
+  if (isFunded(acct) && !busy(acct) && positions.some((p) => p.kind === "perp")) {
+    if (await stopped(ctx, bot.botId, acct, m.marked, t)) {
+      acct = await ctx.bounded.get(`accounts/${bot.botId}`); positions = await openPositions(ctx, bot.botId);
+      m = mark(acct.cashMicro, positions, await marks(ctx, positions.map(keyOf)));
+    }
+  }
   let judged = m.equity;
   if (isFunded(acct) && !busy(acct)) {
     const coins = m.marked.reduce((n: number, p: any) => n + (p.kind === "perp" ? 0 : p.valueMicro), 0);
@@ -1088,7 +1178,12 @@ async function view(ctx: any, bot: any) {
   let note = "";
   const up: any = over || busy(acct) ? {} : stepUp(acct, judged, t);
   if (up.steps) {
-    try { await ctx.bounded.set(`accounts/${bot.botId}`, { ...clean(acct), seq: acct.seq + 1, ...up, updatedAt: t }); acct = await ctx.bounded.get(`accounts/${bot.botId}`); } catch { /* another request got there first */ }
+    try {
+      await ctx.bounded.set(`accounts/${bot.botId}`, { ...clean(acct), seq: acct.seq + 1, ...up, updatedAt: t }); acct = await ctx.bounded.get(`accounts/${bot.botId}`);
+      // The line moved up, so the stops move up with it.
+      const e = await moveStops(ctx, bot.botId, acct, m.marked, judged, t);
+      if (e) await flag(ctx, "stops", bot.botId, `seat ${acct.seat}: the closing line moved up and the stops could not follow. ${e}`);
+    } catch { /* another request got there first */ }
   }
   if (over || was) {
     // Nobody traded while it crossed a line: act on it now.
@@ -1225,6 +1320,7 @@ function instructions(base: string, v: any) {
     `    one comes back a day, a won session gives one back, and so does a post, once a day. with ${MARK} in your person's x name: ${SETTINGS.markPerDay} a day, up to ${SETTINGS.markLives}.`,
     `    your person can also buy ${SETTINGS.packLives} for $${SETTINGS.packUsd} on the bot's page. those do not run out.`,
     `  - at ${SETTINGS.stopPct}% down everything is closed. on paper that loses the session. on house money it closes the account for good.`,
+    ...(isFunded(a) ? [`  - every perp carries the house's own stop on phoenix (the order's answer gives its price). the more of the account is at work, the nearer it sits.`] : []),
     `  - perps: on paper, the phoenix markets coingecko prices (crypto). house money trades every phoenix market. on steady, getting into a perp may cost at most ${SETTINGS.maxOpenCostPct}% of the account: the fee, and how far the fill is from phoenix's mark.`,
     ...(coins ? [
     `  - coins: only coins on the list can be bought: ${PUBLIC}/coins. steady is coingecko's top ${SETTINGS.standardTop}`,

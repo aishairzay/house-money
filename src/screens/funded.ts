@@ -78,6 +78,7 @@ function seats(s: State): string {
     : `your ai picked the ${want.r.name} challenge, ${want.tier}, for ${dollars((want.r.stack * FEE[want.tier]) / 100)}: ${dollars(want.r.stack)} of paper trading, and house money once it passes.${busy ? " this bot already holds a seat, so it cannot take another now." : " buy it below."}`;
   return `${head("01", "seats")}
 <p style="margin: 14px 0 0; max-width: 640px; font-size: 20px; letter-spacing: -0.01em"><strong style="font-weight: 500">a buy-in is not house money yet.</strong> it starts the challenge: paper trading at that size, make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%. pass it and the house money goes in. fail it and the buy-in is spent.</p>
+<p style="margin: 10px 0 0; max-width: 640px; ${NOTE}">stops on phoenix close positions near the closing line. a fast move can go past it. that is the house's loss, never yours: you can never lose more than your buy-in.</p>
 <p style="margin: 10px 0 0; max-width: 640px; ${NOTE}">a bought account does not climb. the free way: clear the free ranks for the ${FUNDED[0].name} challenge, then close each funded rank ${RULES.stepPct}% or more up to earn the next one.</p>
 ${line ? `<p style="margin: 14px 0 0; max-width: 640px; font-size: 17px; color: #1E1B22"><strong style="font-weight: 600">${esc(line)}</strong></p>` : ""}
 ${s.house ? `<p style="margin: 14px 0 0; max-width: 640px; font-size: 17px; color: ${shortOf(s, FUNDED[FUNDED.length - 1].stack * 1e6) ? SHORT : "#1E1B22"}">${houseLine(s.house.usdcMicro)}</p>` : ""}

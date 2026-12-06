@@ -27,17 +27,30 @@ async function getJson(url: string, headers: Record<string, string> = {}) {
 }
 
 // ---------- phoenix ----------
-export type PerpMarket = { symbol: string; market: string; lot: number; takerFee: number; maxLev: number };
+// tick: phoenix's price ticks in one dollar, for this market.
+export type PerpMarket = { symbol: string; market: string; lot: number; takerFee: number; maxLev: number; tick: number };
 
 // Every market Phoenix lists, kept for an hour.
 export async function perpMarkets(ctx: any): Promise<PerpMarket[]> {
   const doc = await ctx.bounded.get("prices/perpmarkets");
-  if (doc?.json && now() - doc.ts < 3600) return JSON.parse(doc.json);
+  const kept = doc?.json && now() - doc.ts < 3600 ? JSON.parse(doc.json) : null;
+  if (kept?.[0]?.tick) return kept;
   const list = (await getJson(`${PHX}/view/exchange/markets`))
     .filter((m: any) => m.marketStatus === "active")
-    .map((m: any) => ({ symbol: m.symbol, market: m.marketPubkey, lot: 10 ** -m.baseLotsDecimals, takerFee: m.takerFee, maxLev: m.leverageTiers[0].maxLeverage }));
+    .map((m: any) => ({ symbol: m.symbol, market: m.marketPubkey, lot: 10 ** -m.baseLotsDecimals, takerFee: m.takerFee, maxLev: m.leverageTiers[0].maxLeverage, tick: 1e6 / (m.tickSize * 10 ** m.baseLotsDecimals) }));
   await ctx.bounded.set("prices/perpmarkets", { json: JSON.stringify(list), ts: now(), source: "phoenix" });
   return list;
+}
+
+// What an address holds on Phoenix, per market, in signed lots. null when Phoenix could not be read or does not list
+// the account: never an empty answer to act on.
+export async function phoenixPositions(authority: string): Promise<Record<string, number> | null> {
+  try {
+    const s = await getJson(`${PHX}/trader/state/${authority}?traderPdaIndex=0`);
+    const sub = (s?.snapshot?.subaccounts || []).find((x: any) => Number(x.subaccountIndex) === 0);
+    if (!sub || !Array.isArray(sub.positions)) return null;
+    return Object.fromEntries(sub.positions.map((p: any) => [String(p.symbol), Number(p.basePositionLots)]));
+  } catch { return null; }
 }
 
 export async function perpBook(symbol: string): Promise<{ bids: [number, number][]; asks: [number, number][] }> {

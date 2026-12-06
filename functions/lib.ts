@@ -10,6 +10,9 @@ export const SETTINGS = {
   hardcoreSeconds: 172800, // 2 days: the same on a hardcore challenge and a hardcore funded account
   maxAIs: 3,               // a bot has at most this many ais connected at once
   livesCap: 3,             // a lost ranked session costs a life, and a bot with none starts no new one. the free ones hold up to this many, and one comes back a day
+  stopSharePct: 80,        // a funded account's stops on phoenix fire once this share of its room down to the closing line is lost
+  stopGapPct: 0.25,        // a stop fills this far past its trigger at worst, or not at all. at high leverage that can end past the line
+  stopMinPct: 0.1,         // an open is refused when the stops would sit closer than this to the price
   startLives: 1,           // until the bot's person has posted about it on x, it holds this many free lives
   markLives: 6,            // with the mark (a house and a cash emoji) in the person's x name, the free lives hold up to this many
   markPerDay: 3,           // and this many come back a day
