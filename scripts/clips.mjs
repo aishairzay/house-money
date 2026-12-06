@@ -50,7 +50,7 @@ async function clip(slug) {
   await page.close();
   const enc = ["-y", "-loglevel", "error"];
   execFileSync("ffmpeg", [...enc, "-framerate", String(FPS), "-i", `${dir}%04d.png`, "-vf", `scale=${W}:${H}:flags=lanczos:out_color_matrix=bt709,format=yuv420p`,
-    "-c:v", "libx264", "-preset", "slow", "-crf", "23", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-movflags", "+faststart", `${OUT}${slug}.mp4`]);
+    "-c:v", "libx264", "-preset", "slow", "-crf", "29", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-movflags", "+faststart", `${OUT}${slug}.mp4`]);
   execFileSync("ffmpeg", [...enc, "-i", `${dir}${String(n - 1).padStart(4, "0")}.png`, "-vf", `scale=${W}:${H}:flags=lanczos`, "-q:v", "3", `${OUT}${slug}.jpg`]);
   rmSync(dir, { recursive: true, force: true });
   console.log(slug, `${(n / FPS).toFixed(1)}s`);

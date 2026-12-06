@@ -7,23 +7,37 @@ const block = (aria: string, no: string, name: string, inner: string, top = 96) 
 const quiet = (text: string) => `<p style="margin: 0; padding: 16px 0; border-top: 1px solid #D9D3C9; border-bottom: 1px solid #D9D3C9; color: #67636B">${text}</p>`;
 const moved = (x: Session) => (x.rankAfter > x.rank ? "up" : "down");
 
-// Profit over its closed trades, one point per trade, oldest first, from zero.
+// Profit over its closed trades, one point per trade, oldest first, from zero. The side shows the dollars at the top,
+// at zero and at the bottom, and pointing at a trade shows what it made and where that left the total.
 function chart(trades: Trade[]) {
   const done = [...trades].sort((a, b) => a.ts - b.ts);
   if (done.length < 2) return quiet("the graph starts once it has closed two trades.");
   let sum = 0;
   const ys = [0, ...done.map((t) => (sum += t.pnlMicro))];
-  const W = 800, H = 220, lo = Math.min(0, ...ys), hi = Math.max(0, ...ys), range = hi - lo || 1;
-  const x = (i: number) => ((i / (ys.length - 1)) * W).toFixed(1), y = (v: number) => (8 + (1 - (v - lo) / range) * (H - 16)).toFixed(1);
+  const W = 800, H = 220, lo = Math.min(0, ...ys), hi = Math.max(0, ...ys), range = hi - lo || 1, n = ys.length - 1;
+  const x = (i: number) => ((i / n) * W).toFixed(1), y = (v: number) => (8 + (1 - (v - lo) / range) * (H - 16)).toFixed(1);
+  const top = (v: number) => ((Number(y(v)) / H) * 100).toFixed(2);
   const line = ys.map((v, i) => `${i ? "L" : "M"}${x(i)},${y(v)}`).join("");
+  const tick = (v: number) => `<span style="position: absolute; right: 10px; top: ${top(v)}%; transform: translateY(-50%); white-space: nowrap">${v ? signed(v) : "$0"}</span>`;
+  const point = (v: number, i: number) => {
+    const d = done[i - 1], side = i > n / 2 ? "right: 50%; margin-right: 10px" : "left: 50%; margin-left: 10px";
+    return `<div class="pg-pt" style="left: ${((i - 0.5) / n) * 100}%; width: ${100 / n}%">
+<i style="top: ${top(v)}%"></i>
+<div style="${side}; top: ${Number(top(v)) > 60 ? "auto; bottom: 8px" : "8px"}"><b style="color: ${color(v)}">${signed(v)}</b> total
+${d ? `<br><span style="color: ${color(d.pnlMicro)}">${signed(d.pnlMicro)}</span> ${esc(d.side)} ${esc(d.asset).slice(0, 28)}<br>${day(d.ts)} · ${clock(d.ts)}` : "<br>start"}</div></div>`;
+  };
   return `<p style="margin: 0; font-size: 13px; color: #67636B">profit from its closed trades, one point per trade.</p>
-<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="profit over ${done.length} closed trades, ending at ${signed(sum)}" style="display: block; width: 100%; height: 220px; margin-top: 16px">
+<div style="display: flex; margin-top: 16px">
+<div aria-hidden="true" style="position: relative; flex: 0 0 76px; font-family: ${MONO}; font-size: 11px; color: #67636B">${[...new Set([hi, 0, lo])].map(tick).join("")}</div>
+<div style="position: relative; flex: 1 1 0; min-width: 0">
+<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="profit over ${done.length} closed trades, ending at ${signed(sum)}" style="display: block; width: 100%; height: 220px">
 <defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7B79A"/><stop offset="1" stop-color="#A8CBEC"/></linearGradient></defs>
-<path d="${line}L${x(ys.length - 1)},${y(0)}L0,${y(0)}Z" fill="url(#pg)" opacity="0.5"/>
+<path d="${line}L${x(n)},${y(0)}L0,${y(0)}Z" fill="url(#pg)" opacity="0.5"/>
 <line x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="#B4ADA2" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
 <path d="${line}" fill="none" stroke="#1E1B22" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
-</svg>
-<div style="display: flex; justify-content: space-between; padding-top: 10px; border-top: 1px solid #D9D3C9; font-family: ${MONO}; font-size: 12px; color: #67636B"><span>${day(done[0].ts)}</span><span>${day(done[done.length - 1].ts)}</span></div>`;
+</svg>${ys.map(point).join("")}
+</div></div>
+<div style="display: flex; justify-content: space-between; margin-left: 76px; padding-top: 10px; border-top: 1px solid #D9D3C9; font-family: ${MONO}; font-size: 12px; color: #67636B"><span>${day(done[0].ts)}</span><span>${day(done[done.length - 1].ts)}</span></div>`;
 }
 
 function why(x: Session) {

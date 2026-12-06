@@ -1,2 +1,4 @@
 # Left out of the public source. These stay local.
 design/
+# The rank clips are made by scripts/clips.mjs. They ship with the site, not the source: together they are over the size a deploy may be.
+public/rank/
