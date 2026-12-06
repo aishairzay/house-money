@@ -20,7 +20,7 @@ Public: `/board`, `/ranks`, `/markets`, `/perps`, `/bot/<id>`, `/checksig/<addre
 
 Only the engine can write accounts (the `api` function, and the signed-in `owner` function acting as it), and every write must pass these, whatever the function's code says:
 
-- Money at work never grows past 3 times the account.
+- Money at work never grows past 3 times the account, 10 times on a wide seat.
 - No write may leave an account at or below 90% of its start. The engine never leaves one there: at 10% down the session ends and the next one starts flat.
 - Every write moves `seq` up by exactly one, so two orders cannot both land on the same state.
 - A nonce is recorded once, so a retried order does nothing.

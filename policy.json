@@ -401,7 +401,7 @@
     "OWNER_DESK": "7kf6yKHeaUiXf8K9SLiqz4uzDT8iisrpparUiG51nAHn"
   },
   "seats/$seatId": {
-    "description": "No seat can be named house: a seat's account is named after it, and house is the house account. A person's wallet takes a seat for one bot: it pays the entry fee into the house account and becomes the only wallet that seat's profits can be paid to. standard (shown as steady) costs 7% of the account, wide (shown as hardcore) 12%. A seat with no fee is an earned seat: the person's wallet can take the funded I one, the engine takes any of them for the person, and the engine funds it only after the bot passed that rank's challenge.",
+    "description": "No seat can be named house: a seat's account is named after it, and house is the house account. A person's wallet takes a seat for one bot: it pays the entry fee into the house account and becomes the only wallet that seat's profits can be paid to. standard (shown as steady) costs 4% of the account, wide (shown as hardcore) 6%. A seat with no fee is an earned seat: the person's wallet can take the funded I one, the engine takes any of them for the person, and the engine funds it only after the bot passed that rank's challenge.",
     "onchain": true,
     "fields": {
       "botId": "String!",
@@ -424,7 +424,7 @@
     }
   },
   "runs/$runId": {
-    "description": "A person's wallet pays $1 for one bot's day: as many ranked runs and trades again as the daily limits allow, for that day (utc). The daily limits keep spam out and this price does too. The fee goes into the house account. The engine counts each payment once.",
+    "description": "A person's wallet pays $5 for more lives for one bot. This rule fixes the price and sends the fee into the house account. The engine then adds 5 lives to the bot and counts each payment once. A lost ranked session costs a life, and bought lives do not run out.",
     "onchain": true,
     "fields": {
       "botId": "String!",

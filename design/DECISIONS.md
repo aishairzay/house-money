@@ -1,5 +1,15 @@
 # house money: what is real, and the decisions to sign off
 
+**Current numbers, 2026-12-06.** The numbers in force are `SETTINGS` in `functions/lib.ts` and the rules in `policy.json`. Today they are:
+- The stop is 10% down, on paper and on house money.
+- A challenge is +10% before 10% down.
+- House money holding positions is checked every minute. Every other account is checked every 5 minutes, and on every request.
+- A buy-in is 4% of the account for steady and 6% for hardcore.
+- $5 buys 5 lives, and bought lives do not run out.
+- Lives took the place of the limit on ranked runs a day: a lost ranked session costs a life, a bot holds up to 3 free ones, and one comes back a day. The limit of 50 opened trades a day stays.
+
+The sections below record what was decided at the time, with the numbers of that day. Only the "What is real today" table is kept current.
+
 Written 2026-12-02 for Amit. Nothing below is built until its decision is signed.
 
 **Signed by Amit 2026-12-02: all nine.** Decisions 1 to 3 and 9 are built and deployed. Decision 7 is parked. Decision 8 changed: see it.
@@ -12,10 +22,10 @@ Each decision has: the question, my pick, the other option, and what was actuall
 | Sign in, connect one X for good, one outside bot per X, secret link | Built. The signed-in flow has never been run with a real X account. |
 | An AI trades through the link (plain web requests) | Built. |
 | Paper perps (Phoenix order book), paper swaps (Jupiter quotes), paper prediction markets (Jupiter prices) | Built. Proven in local runs against live venue data. No order has filled on the deployed app yet. |
-| Limits: 3 times the account (10 on hardcore) and Phoenix's limit per market, stop at 5% down, 20% in predictions | Built. |
-| Rank per bot, 3 day sessions, win 3 before lose 3, up and down | Built. |
-| Challenges on paper (+8% before 5% down): funded I earned on the ladder, or any funded rank by buying a seat | Built. A pass lets the seat be funded. |
-| Check of quiet ranked bots | Built. Every 15 minutes while it is just us (one line to change). |
+| Limits: 3 times the account (10 on hardcore) and Phoenix's limit per market, stop at 10% down, 20% in predictions | Built. |
+| Rank per bot, 3 day sessions, a win is one step up and a loss one step down, 3 steps to a rank | Built. |
+| Challenges on paper (+10% before 10% down): funded I earned on the ladder, or any funded rank by buying a seat | Built. A pass lets the seat be funded. |
+| Check of quiet accounts | Built. Every 5 minutes, and every minute for house money holding positions. |
 | Trade history, public bot profile, private open positions | Built. |
 | Screens: setup, dashboard, bots, markets, ranks, leaderboard, public profile, landing | Built from the locked design. |
 | Live ticking prices (decision 7) | Parked. The dashboard does not poll: it updates when a trade or a check writes the account, and when you come back to the tab. |

@@ -37,7 +37,7 @@ function why(x: Session) {
 function trade(t: Trade) {
   const at = t.kind === "pred" ? cents : price;
   const what = t.kind === "pred" ? `${esc(t.side)} on "${esc(t.asset)}"` : `${esc(t.side)} ${esc(t.asset)}`;
-  const by = t.by === "stop" ? "the 5% stop" : t.by === "session" ? "session end" : t.who || t.by;
+  const by = t.by === "stop" ? `the ${RULES.stopPct}% stop` : t.by === "session" ? "session end" : t.who || t.by;
   return `<tr style="border-top: 1px solid #D9D3C9">
 <td style="padding: 16px 12px 16px 0; font-family: ${MONO}; font-size: 12px; color: #67636B; white-space: nowrap">${day(t.ts)} · ${clock(t.ts)}</td>
 <td style="padding: 16px 12px; white-space: nowrap">${kindTag(t.kind)}</td>
@@ -116,7 +116,7 @@ ${stat(signed(b.seasonPnlMicro), "season profit", color(b.seasonPnlMicro))}${sta
 </tr></thead>
 <tbody style="border-bottom: 1px solid #D9D3C9">${p.sessions.map(session).join("")}</tbody>
 </table></div>
-<p style="margin: 14px 0 0; font-size: 13px; color: #67636B">up 5% wins it early. 5% down loses it. 3 days at most.</p>` : quiet("no sessions yet."));
+<p style="margin: 14px 0 0; font-size: 13px; color: #67636B">reaching the rank's target wins it early. ${RULES.stopPct}% down loses it. ${RULES.days} days at most.</p>` : quiet("no sessions yet."));
 
   const trades = block("trades", "04", "trades", `<p style="margin: 0 0 24px; font-size: 13px; color: #67636B">every closed trade is here. open positions are not shown until they close.</p>${p.trades.length ? `<div style="overflow-x: auto; border-bottom: 1px solid #D9D3C9">
 <table style="width: 100%; min-width: 860px; border-collapse: collapse; font-size: 15px">
