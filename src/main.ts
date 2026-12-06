@@ -433,8 +433,10 @@ function mountLanding() {
   const tape = (n: number) => `<div>${Array.from({ length: n }, () => `<span>${(STACK + " \u00b7 ").repeat(24)}</span>`).join("")}</div>`;
   document.querySelectorAll(".l-stack").forEach((el) => (el.innerHTML = tape(30)));
   // The stamped cover shows for a moment, once per page load.
-  const stamp = (text: string, n: number, from: number) => `<p>${Array.from({ length: n }, (_, i) => `<span style="--i: ${from + i}">${text}</span>`).join("")}</p>`;
-  if (stacked) $("h-stack").remove(); else { stacked = true; $("h-stack").innerHTML = stamp(STACK, 15, 0) + stamp("for free", 9, 15); }
+  // Each stack is a column of the same line, written top to bottom. A column starts a beat after the one before it.
+  const stamp = (text: string, left: number, from: number) => `<p style="left: ${left}em">${Array.from({ length: 36 }, (_, i) => `<span style="--i: ${from + i}">${text}</span>`).join("")}</p>`;
+  if (stacked) $("h-stack").remove();
+  else { stacked = true; $("h-stack").innerHTML = [0.15, 9.65, 14.25, 23.75, 28.35].map((left, k) => stamp(k % 2 ? "for free" : STACK, left, k * 6)).join(""); }
   $("l-ideas").innerHTML = IDEAS.map(([kind, text]) => `<div><span class="k">${kind}</span><div class="t">${text}</div><button type="button" data-copy="${esc(`read ${location.origin}/ai.txt and trade for me, free. my strategy: ${text}`)}">copy as a prompt</button></div>`).join("");
   ladderRule(-1);
   // The line over the paste box names the ais it works with, one after another.

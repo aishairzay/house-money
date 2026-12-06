@@ -90,12 +90,12 @@ footer { margin: 96px 0 40px; padding-top: 18px; border-top: 1px solid var(--lin
 }
 
 /* The line as tape in the closing block: band after band of small text at an angle, drifting opposite ways. */
-/* As the page opens, one flat colour covers the whole screen and the line is stamped on it over and over in a tight
-   heavy stack, then a second stack lands across the first. Then the cover lifts. */
-#h-stack { position: fixed; inset: 0; z-index: 60; overflow: hidden; background: #F7B79A; pointer-events: none; animation: stack-out 0.6s cubic-bezier(0.7, 0, 0.2, 1) 1.55s both; }
-#h-stack p { position: absolute; left: 50%; top: 50%; margin: 0; font-size: clamp(24px, 3.3vw, 46px); font-weight: 800; line-height: 0.83; letter-spacing: -0.035em; text-transform: uppercase; white-space: nowrap; color: #1E1B22; transform: translate(-64%, -58%); }
-#h-stack p + p { transform: translate(6%, 2%); }
-#h-stack p span { display: block; opacity: 0; animation: stamp 1ms linear calc(var(--i) * 40ms) both; }
+/* As the page opens, one flat colour covers the whole screen and the line is stamped on it over and over, in tight
+   heavy stacks that run the full height, side by side and into each other, until the screen is full. Then it lifts. */
+#h-stack { position: fixed; inset: 0; z-index: 60; overflow: hidden; background: #F7B79A; pointer-events: none; animation: stack-out 0.6s cubic-bezier(0.7, 0, 0.2, 1) 1.75s both; font-size: clamp(26px, 4.4vw, 68px); }
+#h-stack p { position: absolute; top: -0.2em; margin: 0; font-weight: 800; line-height: 0.83; letter-spacing: -0.035em; text-transform: uppercase; white-space: nowrap; color: #1E1B22; }
+#h-stack p:nth-child(even) { top: -0.62em; }
+#h-stack p span { display: block; opacity: 0; animation: stamp 1ms linear calc(var(--i) * 22ms) both; }
 @keyframes stamp { to { opacity: 1; } }
 .l-stack { position: relative; overflow: hidden; }
 .l-stack > div { position: absolute; left: -30%; right: -30%; top: -30%; bottom: -30%; display: flex; flex-direction: column; justify-content: center; transform: rotate(-9deg); }
