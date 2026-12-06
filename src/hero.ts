@@ -10,7 +10,7 @@ const PAPER = RANKS.map((r) => r.name), SIZES = FUNDED.map((r) => r.stack);
 const INK = "#1E1B22", QUIET = "#67636B", MONO = "'DM Mono', ui-monospace, monospace", SANS = "'Funnel Display', system-ui, sans-serif";
 const LOOP = 26000;                          // one run, in ms
 const RUN = 0.9, CLEAR = 0.95;               // the run ends, it holds, then from CLEAR the trail clears and the value glides back
-const P1 = [0.02, 0.1, 0.15], P2 = [0.4, 0.48, 0.53]; // each prompt: typing starts, typing ends, it has faded and applies
+const P1 = [0.02, 0.09, 0.12], P2 = [0.42, 0.48, 0.51]; // each prompt: typing starts, typing ends, it has faded and applies
 const CROSS = 0.7;                           // when the line crosses into house money
 const N = 480, NEAR = 70;                    // points in a run, and how many the view holds before it starts pulling back
 
@@ -20,21 +20,26 @@ type Run = { raw: number[]; calm: number[]; pays: Array<{ i: number; usd: number
 function path(seed: number): Run {
   let r = seed * 9301 + 49297;
   const rnd = () => ((r = (r * 9301 + 49297) % 233280), r / 233280);
-  const rough: number[] = [];
+  const rough: number[] = [], d1 = 0.34 + rnd() * 0.04, d2 = 0.8 + rnd() * 0.08, deep1 = rnd() < 0.7 ? 0.1 : 0.03, deep2 = rnd() < 0.6 ? 0.09 : 0.02;
+  // Sharp moves: it jumps or drops within a moment, then works its way back to its course.
+  const jolts = Array.from({ length: 7 }, (_, k) => ({ at: 0.16 + ((k + rnd() * 0.8) / 7) * 0.8, size: (rnd() < 0.45 ? -1 : 1) * (0.025 + rnd() * 0.035) }));
+  const jolt = (t: number) => jolts.reduce((s, j) => s + (t < j.at ? 0 : j.size * Math.min(1, (t - j.at) / 0.008) * Math.exp(-(t - j.at) / 0.045)), 0);
   let wob = 0;
   for (let i = 0; i < N; i++) {
     const t = i / (N - 1);
-    wob = wob * 0.9 + (rnd() - 0.5) * 0.016;
+    wob = wob * 0.9 + (rnd() - 0.5) * 0.02;
     const base = t < P1[2] ? 0.14                                                           // nothing to trade on yet
       : t < P2[2] ? 0.14 + 0.13 * ((t - P1[2]) / (P2[2] - P1[2]))                           // the first prompt: slowly up
       : t < CROSS ? 0.27 + 0.23 * Math.pow((t - P2[2]) / (CROSS - P2[2]), 0.9)              // the second: it shoots up
       : 0.5 + 0.42 * Math.pow((t - CROSS) / (1 - CROSS), 0.8);                              // house money
-    rough.push(Math.min(0.95, Math.max(0.05, base + wob * (t < P1[2] ? 0.2 : 1))));
+    // It does not only go up: it gives some back before the second prompt, and once more on house money.
+    const dip = (at: number, wide: number, deep: number) => -deep * Math.exp(-(((t - at) / wide) ** 2));
+    rough.push(Math.min(0.95, Math.max(0.05, base + dip(d1, 0.04, deep1) + dip(d2, 0.03, deep2) + jolt(t) + wob * (t < P1[2] ? 0.2 : 1))));
   }
   // The value itself moves without jitter: each point is the average of the last few. The trail is the same path with
   // the bumps taken out altogether.
-  const raw = rough.map((_, i) => { let s = 0, n = 0; for (let k = Math.max(0, i - 7); k <= i; k++) { s += rough[k]; n++; } return s / n; });
-  const calm = raw.map((_, i) => { let s = 0, n = 0; for (let k = Math.max(0, i - 14); k <= Math.min(N - 1, i + 14); k++) { s += raw[k]; n++; } return s / n; });
+  const raw = rough.map((_, i) => { let s = 0, n = 0; for (let k = Math.max(0, i - 3); k <= i; k++) { s += rough[k]; n++; } return s / n; });
+  const calm = raw.map((_, i) => { let s = 0, n = 0; for (let k = Math.max(0, i - 6); k <= Math.min(N - 1, i + 6); k++) { s += raw[k]; n++; } return s / n; });
   // Profit is cashed four or five times on house money, each bigger than the last.
   const pays = [], count = 4 + Math.floor(rnd() * 2);
   for (let k = 0; k < count; k++) {
@@ -42,6 +47,14 @@ function path(seed: number): Run {
     pays.push({ i: Math.round(t * (N - 1)), usd: Math.round((SIZES[Math.min(4, k)] * (0.08 + rnd() * 0.1)) / 10) * 10 });
   }
   return { raw, calm, pays };
+}
+
+// How many characters of a line are typed at a point in its typing. Keys land unevenly, the way a person types:
+// quick inside a word, a beat after a space, longer after a full stop.
+function keys(text: string, at: number): number {
+  let total = 0;
+  const due = [...text].map((ch, i) => (total += ch === " " ? 1.7 : text[i - 1] === "." ? 3.2 : 0.6 + ((i * 7919) % 5) * 0.22));
+  return due.filter((d) => d <= at * total).length;
 }
 
 export function startHero(root: HTMLElement): () => void {
@@ -134,15 +147,15 @@ export function startHero(root: HTMLElement): () => void {
 
     // the prompt, typed to the ai. It stays while it is being traded. The second is typed under the first, then the
     // first fades and closes up, and the second is the prompt.
-    const typed = (p: number[], text: string) => text.slice(0, Math.round(Math.max(0, Math.min(1, (tt - p[0]) / (p[1] - p[0]))) * text.length));
+    const typed = (p: number[], text: string) => text.slice(0, keys(text, Math.max(0, Math.min(1, (tt - p[0]) / (p[1] - p[0])))));
     const one = still ? "" : typed(P1, FIRST), two = still ? SECOND : typed(P2, SECOND);
     const out = still ? 1 : Math.max(0, Math.min(1, (tt - P2[1]) / (P2[2] - P2[1]))), dim = Math.min(1, out * 2), shut = Math.max(0, out * 2 - 1);
-    const caret = `<span style="opacity: 0.45">|</span>`, show = still ? 1 : Math.min(1, Math.max(0, (tt - P1[0]) / 0.01)) * (1 - wipe);
-    const state = `${one}|${two}|${out.toFixed(2)}|${show.toFixed(2)}`;
+    const caret = `<span style="opacity: ${now % 700 < 400 ? 0.8 : 0}">\u258c</span>`, mark = `<span style="opacity: 0.5">&gt; </span>`, show = still ? 1 : Math.min(1, Math.max(0, (tt - P1[0]) / 0.01)) * (1 - wipe);
+    const state = `${one}|${two}|${out.toFixed(2)}|${show.toFixed(2)}|${now % 700 < 400}`;
     if (state !== shown) {
       shown = state;
-      words.innerHTML = (shut < 1 ? `<div style="overflow: hidden; opacity: ${1 - dim}; max-height: ${(1 - shut) * 3}em">${one}${tt < P1[1] ? caret : ""}</div>` : "")
-        + (two ? `<div>${two}${tt < P2[1] ? caret : ""}</div>` : "");
+      words.innerHTML = (shut < 1 ? `<div style="overflow: hidden; opacity: ${1 - dim}; max-height: ${(1 - shut) * 3}em">${mark}${one}${tt < P2[0] ? caret : ""}</div>` : "")
+        + (tt >= P2[0] || still ? `<div>${mark}${two}${wipe < 1 ? caret : ""}</div>` : "");
       chat.style.opacity = String(show);
     }
     if (!still) raf = requestAnimationFrame(frame);
