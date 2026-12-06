@@ -445,6 +445,9 @@ async function usePost(ctx: any, botId: string, link: string): Promise<{ ok: boo
   if (!id) return { ok: false, text: "that is not a link to a post on x. it looks like https://x.com/name/status/123." };
   const bot = /^\w{1,64}$/.test(botId) ? await ctx.bounded.get(`bots/${botId}`) : null;
   if (!bot) return { ok: false, text: "there is no such bot." };
+  const used = "today's post is already counted. one a day. the next counts from 00:00 utc.";
+  // Asked first, so a repeat does not cost a call to x.
+  if ((await ctx.bounded.get(`accounts/${botId}`))?.postDay === Math.floor(now() / 86400)) return { ok: false, text: used };
   let post: any;
   try {
     const r = await fetch(`https://cdn.syndication.twimg.com/tweet-result?id=${id}&token=a`, { signal: AbortSignal.timeout(8000) });
@@ -463,7 +466,7 @@ async function usePost(ctx: any, botId: string, link: string): Promise<{ ok: boo
     if (!a) return { ok: false, text: "that bot has no account yet." };
     const t = now(), today = Math.floor(t / 86400), fresh = a.day !== today;
     if (await ctx.bounded.get(`accounts/${botId}/nonces/post-${id}`)) return { ok: false, text: "that post is already counted." };
-    if (a.postDay === today) return { ok: false, text: "today's post is already counted. one a day. the next counts from 00:00 utc." };
+    if (a.postDay === today) return { ok: false, text: used };
     const doc = { ...clean(a), seq: a.seq + 1, updatedAt: t, day: today, dayOpens: fresh ? 0 : a.dayOpens || 0, dayStarts: fresh ? 0 : a.dayStarts || 0, dayPacks: (fresh ? 0 : a.dayPacks || 0) + 1, postDay: today };
     try { await ctx.bounded.setMany([{ path: `accounts/${botId}/nonces/post-${id}`, document: { ts: t } }, { path: `accounts/${botId}`, document: doc }]); return done; }
     catch { /* another write landed first: read again */ }
@@ -654,7 +657,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
   const opensToday = fresh ? 0 : acct.dayOpens || 0, startsToday = fresh ? 0 : acct.dayStarts || 0, packs = fresh ? 0 : acct.dayPacks || 0;
   const starts = opens && !acct.stage && !(acct.sessionFills > 0);
   const tomorrow = `from 00:00 utc, in ${Math.ceil(((today + 1) * 86400 - t) / 3600)} hours`;
-  const paid = packs ? `, ${1 + packs} times that today with what your person paid` : "";
+  const paid = packs ? `, ${1 + packs} times that today with what your person added` : "";
   const free = acct.postDay === today ? "" : `. or free, once a day: your person posts about you on x and tags @${X_US}. read how at ${PUBLIC}/post/${bot.botId}`;
   const buy = `or your person adds ${SETTINGS.sessionsPerDay} runs and ${SETTINGS.opensPerDay} trades for today for $${SETTINGS.packUsd} (it keeps spam out): ${SITE}/app/bot/${bot.botId}${free}`;
   if (opens && opensToday >= SETTINGS.opensPerDay * (1 + packs)) return { ok: false, status: "refused", text: `refused. a bot opens at most ${SETTINGS.opensPerDay} trades a day${paid}. closing is not limited. more ${tomorrow}, ${buy}. nothing happened.`, account: acct };
@@ -1255,7 +1258,7 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
     if (parts[0] === "post") {
       // Open to anyone: the post's author is the proof. With no link it says what to post.
       const link = url.searchParams.get("url") || "";
-      if (!link) { const a = await ctx.bounded.get(`accounts/${parts[1]}`); return a ? text(postOffer(a, parts[1], `${PUBLIC}/post/${parts[1]}`)) : text("there is no such bot.", 404); }
+      if (!link) { const a = /^\w{1,64}$/.test(parts[1] || "") ? await ctx.bounded.get(`accounts/${parts[1]}`) : null; return a ? text(postOffer(a, parts[1], `${PUBLIC}/post/${parts[1]}`)) : text("there is no such bot.", 404); }
       const out = await usePost(ctx, parts[1] || "", link);
       return wantsJson ? json(out, out.ok ? 200 : 400) : text(out.text, out.ok ? 200 : 400);
     }
