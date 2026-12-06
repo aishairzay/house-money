@@ -1,11 +1,30 @@
-// The landing page's first screen: one example run, drawn as a balance line that loops. The current value stays in
+// The landing page's first screen: example runs, one after another, each drawn as a balance line. The current value stays in
 // the middle right and leaves a smooth trail, and the view pulls back until the whole run shows. A prompt is typed to
 // an ai and the line climbs slowly on paper. A second prompt is typed and it shoots up, crosses the dotted line into
 // house money and pays out. Then the trail clears, the value glides back to where it began, and another path starts.
 import { RANKS, FUNDED } from "./ui";
 
-const FIRST = "buy $nvidia when it dips. sell when it is back.";
-const SECOND = "trade with 3x leverage instead.";
+// What is typed to the ai: a strategy, then a change to it. Each run takes the next pair.
+const ASKS = [
+  ["buy $nvidia when it dips. sell when it is back.", "trade with 3x leverage instead."],
+  ["long $btc when the fed sounds soft.", "short it when they sound tough too."],
+  ["buy $sol every time it drops 5% in a day.", "only when $btc is green that day."],
+  ["do the opposite of my group chat.", "double the size when they are sure."],
+  ["buy $tsla after every earnings beat.", "add $nvda and $aapl. same rule."],
+  ["when it snows in new york, long $btc.", "also when it rains in london."],
+  ["buy the meme with the most new holders today.", "sell the moment its volume fades."],
+  ["long $eth when gas is cheap.", "go 2x when it stays cheap for a day."],
+  ["buy $wif when elon posts a dog.", "take profit at 20%. no exceptions."],
+  ["short $sol when everyone on x is bullish.", "only after three green days."],
+  ["buy $aapl on mondays. sell on fridays.", "skip weeks with a fed meeting."],
+  ["copy the best wallet on solana.", "only its buys over $50k."],
+  ["long $btc at night. flat during the day.", "2x on weekends."],
+  ["buy $bonk when it is down 10%.", "sell half at +10%. let the rest run."],
+  ["trade $btc on the 4 hour trend.", "cut losers at 1%. let winners run."],
+  ["buy the stocks congress is buying.", "sell when they sell."],
+  ["long $sol when its volume doubles.", "5x, with a stop 2% under."],
+  ["buy $nvda the day before earnings.", "sell at the open. never hold through."],
+];
 const PAPER = RANKS.map((r) => r.name), SIZES = FUNDED.map((r) => r.stack);
 const INK = "#1E1B22", QUIET = "#67636B", MONO = "'DM Mono', ui-monospace, monospace", SANS = "'Funnel Display', system-ui, sans-serif";
 const LOOP = 26000;                          // one run, in ms
@@ -14,27 +33,34 @@ const P1 = [0.02, 0.09, 0.12], P2 = [0.42, 0.48, 0.51]; // each prompt: typing s
 const CROSS = 0.7;                           // when the line crosses into house money
 const N = 480, NEAR = 70;                    // points in a run, and how many the view holds before it starts pulling back
 
-type Run = { raw: number[]; calm: number[]; pays: Array<{ i: number; usd: number }> };
+type Run = { raw: number[]; calm: number[]; pays: Array<{ i: number; usd: number }>; ask: string[] };
 
 // A path as heights from 0 (bottom) to 1 (top). The dotted line sits at 0.5.
 function path(seed: number): Run {
   let r = seed * 9301 + 49297;
   const rnd = () => ((r = (r * 9301 + 49297) % 233280), r / 233280);
-  const rough: number[] = [], d1 = 0.34 + rnd() * 0.04, d2 = 0.8 + rnd() * 0.08, deep1 = rnd() < 0.7 ? 0.1 : 0.03, deep2 = rnd() < 0.6 ? 0.09 : 0.02;
+  // No two runs take the same road. Some climb steadily. Some swing hard, up and down, the whole way. In some the
+  // first prompt barely works and the second one saves it. Where it ends, and how it bends on the way, differs too.
+  const rough: number[] = [], d1 = 0.3 + rnd() * 0.1, d2 = 0.78 + rnd() * 0.12, deep1 = rnd() < 0.7 ? 0.06 + rnd() * 0.09 : 0.02, deep2 = rnd() < 0.6 ? 0.05 + rnd() * 0.08 : 0.02;
+  const wild = rnd() < 0.5, swing = wild ? 0.07 + rnd() * 0.07 : rnd() * 0.02, turns = 3 + rnd() * 5, lean = rnd() * 6.283;
+  const first = rnd() < 0.3 ? -0.04 + rnd() * 0.06 : 0.09 + rnd() * 0.08, bend1 = 0.6 + rnd() * 0.9, bend2 = 0.55 + rnd() * 0.8, top = 0.36 + rnd() * 0.09, rough1 = wild ? 1.5 : 0.6 + rnd() * 0.8;
   // Sharp moves: it jumps or drops within a moment, then works its way back to its course.
-  const jolts = Array.from({ length: 7 }, (_, k) => ({ at: 0.16 + ((k + rnd() * 0.8) / 7) * 0.8, size: (rnd() < 0.45 ? -1 : 1) * (0.025 + rnd() * 0.035) }));
+  const jolts = Array.from({ length: 8 }, (_, k) => ({ at: 0.16 + ((k + rnd() * 0.8) / 8) * 0.8, size: (rnd() < 0.45 ? -1 : 1) * (0.025 + rnd() * 0.035) * rough1 }));
   const jolt = (t: number) => jolts.reduce((s, j) => s + (t < j.at ? 0 : j.size * Math.min(1, (t - j.at) / 0.008) * Math.exp(-(t - j.at) / 0.045)), 0);
   let wob = 0;
   for (let i = 0; i < N; i++) {
-    const t = i / (N - 1);
+    const t = i / (N - 1), mid1 = 0.14 + first;
     wob = wob * 0.9 + (rnd() - 0.5) * 0.02;
-    const base = t < P1[2] ? 0.14                                                           // nothing to trade on yet
-      : t < P2[2] ? 0.14 + 0.13 * ((t - P1[2]) / (P2[2] - P1[2]))                           // the first prompt: slowly up
-      : t < CROSS ? 0.27 + 0.23 * Math.pow((t - P2[2]) / (CROSS - P2[2]), 0.9)              // the second: it shoots up
-      : 0.5 + 0.42 * Math.pow((t - CROSS) / (1 - CROSS), 0.8);                              // house money
-    // It does not only go up: it gives some back before the second prompt, and once more on house money.
+    const base = t < P1[2] ? 0.14                                                                 // nothing to trade on yet
+      : t < P2[2] ? 0.14 + first * ((t - P1[2]) / (P2[2] - P1[2]))                                // the first prompt
+      : t < CROSS ? mid1 + (0.5 - mid1) * Math.pow((t - P2[2]) / (CROSS - P2[2]), bend1)          // the second: it shoots up
+      : 0.5 + top * Math.pow((t - CROSS) / (1 - CROSS), bend2);                                   // house money
     const dip = (at: number, wide: number, deep: number) => -deep * Math.exp(-(((t - at) / wide) ** 2));
-    rough.push(Math.min(0.95, Math.max(0.05, base + dip(d1, 0.04, deep1) + dip(d2, 0.03, deep2) + jolt(t) + wob * (t < P1[2] ? 0.2 : 1))));
+    const wave = swing * Math.sin(t * turns * 6.283 + lean) * Math.min(1, Math.max(0, (t - P1[2]) / 0.06));
+    const off = dip(d1, 0.04, deep1) + dip(d2, 0.03, deep2) + jolt(t) + wave + wob * (t < P1[2] ? 0.2 : 1);
+    // However hard it swings, it stays on its side of the dotted line: under it on paper, over it on house money.
+    const room = Math.abs(base - 0.5) * 0.75;
+    rough.push(Math.min(0.95, Math.max(0.05, base + (t < CROSS ? Math.min(off, room) : Math.max(off, -room)))));
   }
   // The value itself moves without jitter: each point is the average of the last few. The trail is the same path with
   // the bumps taken out altogether.
@@ -46,7 +72,7 @@ function path(seed: number): Run {
     const t = CROSS + ((k + 0.8 + rnd() * 0.3) / (count + 0.6)) * (1 - CROSS);
     pays.push({ i: Math.round(t * (N - 1)), usd: Math.round((SIZES[Math.min(4, k)] * (0.08 + rnd() * 0.1)) / 10) * 10 });
   }
-  return { raw, calm, pays };
+  return { raw, calm, pays, ask: ASKS[seed % ASKS.length] };
 }
 
 // How many characters of a line are typed at a point in its typing. Keys land unevenly, the way a person types:
@@ -190,7 +216,7 @@ export function startHero(root: HTMLElement): () => void {
     // the prompt, typed to the ai. It stays while it is being traded. The second is typed under the first, then the
     // first fades and closes up, and the second is the prompt.
     const typed = (p: number[], text: string) => text.slice(0, keys(text, Math.max(0, Math.min(1, (tt - p[0]) / (p[1] - p[0])))));
-    const one = still ? "" : typed(P1, FIRST), two = still ? SECOND : typed(P2, SECOND);
+    const one = still ? "" : typed(P1, run.ask[0]), two = still ? run.ask[1] : typed(P2, run.ask[1]);
     const out = still ? 1 : Math.max(0, Math.min(1, (tt - P2[1]) / (P2[2] - P2[1]))), dim = Math.min(1, out * 2), shut = Math.max(0, out * 2 - 1);
     const caret = `<span style="opacity: ${now % 700 < 400 ? 0.8 : 0}">\u258c</span>`, mark = `<span style="opacity: 0.5">&gt; </span>`, show = still ? 1 : Math.min(1, Math.max(0, (tt - P1[0]) / 0.01)) * (1 - wipe);
     const state = `${one}|${two}|${out.toFixed(2)}|${show.toFixed(2)}|${now % 700 < 400}`;
@@ -202,7 +228,7 @@ export function startHero(root: HTMLElement): () => void {
     }
     if (w >= 760) {
       const want = Math.max(8, hy - 62 - chatH);
-      chatY = chatY < 0 ? want : chatY + (want - chatY) * 0.08;
+      chatY = chatY < 0 ? want : chatY + (want - chatY) * 0.3;
       chat.style.transform = `translate(${headX + 10 - ox}px, ${chatY - oy}px)`;
     }
     if (!still) raf = requestAnimationFrame(frame);
