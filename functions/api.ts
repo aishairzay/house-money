@@ -1,6 +1,6 @@
 // The bot API. One public HTTP function that an AI (or the dashboard) drives with a bot key.
 // Every write goes through the app's rules: the size limit and the stop are in policy.json, not here.
-import { SETTINGS, RANKS, rankAt, fundedName, tierName, capX, levX, now, rows, usd } from "./lib";
+import { SETTINGS, RANKS, rankAt, winPct, fundedName, tierName, capX, levX, now, rows, usd } from "./lib";
 import { chainGet, chainNumber, chainQuery, desk, engineAddress, engineState, perpsValue, phoenixSignup, send } from "./chain";
 import { COINS, USDC, coin, isPredId, jupQuote, listed, marketsBoard, marks, mintOf, perpBook, perpMarkets, perpCoins, predMarket, walk } from "./venues";
 
@@ -137,10 +137,31 @@ const busy = (a: any) => !!a?.pending && now() - Number(String(a.pending).split(
 const stackOf = (a: any) => (a.stage === "challenge" || a.stage === "funded" ? a.seatStack || SETTINGS.challengeStack : rankAt(a.rank).stack) * 1e6;
 // The funded rank a challenge or seat is for, from its size: 0 is funded I.
 const fundedRank = (a: any) => Math.max(0, RANKS.findIndex((r) => r.stack === (a.seatStack || SETTINGS.challengeStack)));
-// An earned funded account below the top climbs: 8% in total, counting profit already paid out, earns the next rank's challenge.
-// A bought one never climbs.
+// House money has no cap. It closes at a line that only moves up: one step under the start, then one step higher for
+// every step the account has made in total, counting profit already paid out. A step is 10% of the start.
+// Ended a step or more up, it is a win. An earned account below the top that wins gets the next rank's challenge;
+// a bought one never climbs.
+// Lives. A lost ranked session costs one, and a bot with none starts no new session. The free ones hold up to livesCap
+// and one comes back a day. They are kept as one time, lifeAt: the free lives are the whole days since it, and using
+// one moves it a day forward. Bought and given lives (`lives`) never run out and are used after the free ones.
+const DAY = 86400;
+const freeLives = (a: any, t: number) => a.lifeAt == null ? SETTINGS.livesCap : Math.min(SETTINGS.livesCap, Math.max(0, Math.floor((t - a.lifeAt) / DAY)));
+const livesOf = (a: any, t: number) => freeLives(a, t) + (a.lives || 0);
+const lifeFrom = (a: any, t: number) => Math.max(a.lifeAt ?? 0, t - SETTINGS.livesCap * DAY);
+const loseLife = (a: any, t: number) => freeLives(a, t) > 0 ? { lifeAt: lifeFrom(a, t) + DAY } : a.lives > 0 ? { lives: a.lives - 1 } : {};
+const gainLife = (a: any, t: number) => freeLives(a, t) < SETTINGS.livesCap ? { lifeAt: lifeFrom(a, t) - DAY } : {};
+const nextLife = (a: any, t: number) => `in ${Math.max(1, Math.ceil((a.lifeAt + (freeLives(a, t) + 1) * DAY - t) / 3600))} hours`;
+const livesLine = (a: any, t: number) => `lives: ${livesOf(a, t)}${a.lives > 0 ? ` (${freeLives(a, t)} free, ${a.lives} bought or given)` : ""}. a lost ranked session costs one, a won one gives one back, and one comes back a day, up to ${SETTINGS.livesCap}.`;
 const climbs = (a: any) => isFunded(a) && !!a.earned && fundedRank(a) < RANKS.length - 1;
-const climbAt = (a: any) => Math.round((a.startMicro * (100 + SETTINGS.challengeWinPct)) / 100) - (a.claimedMicro || 0);
+const stepOf = (a: any) => Math.round((a.startMicro * SETTINGS.stepPct) / 100);
+const totalOf = (a: any, equity: number) => equity + (a.claimedMicro || 0);
+const stepsOf = (a: any, equity: number) => Math.max(a.steps || 0, Math.floor((totalOf(a, equity) - a.startMicro) / stepOf(a)));
+// The line, as what the account itself has to hold. After the first step it is never under the start, so the
+// house's money stays safe when profit is paid out along the way.
+const lineAt = (a: any, steps = a.steps || 0) => steps > 0 ? Math.max(a.startMicro, a.startMicro + (steps - 1) * stepOf(a) - (a.claimedMicro || 0)) : a.startMicro - stepOf(a);
+const fundedUp = (a: any, equity: number) => totalOf(a, equity) - a.startMicro >= stepOf(a);
+// A new step: the line moves up and the account has its days again.
+const stepUp = (a: any, equity: number, t: number) => isFunded(a) && stepsOf(a, equity) > (a.steps || 0) ? { steps: stepsOf(a, equity), sessionEndsAt: t + SETTINGS.sessionSeconds } : {};
 
 // Mark every position to the given prices. Returns totals in micro-USD.
 function mark(cashMicro: number, positions: any[], px: Record<string, number>) {
@@ -183,29 +204,35 @@ function clean(d: any) {
   return o;
 }
 
-// Is this ranked session over? Won on the spot at the target, lost at the stop, and judged on profit when time runs out.
-function verdict(acct: any, equity: number, t: number): { result: "won" | "lost"; reason: string } | null {
-  // A funded account runs from its funding for as long as a session: until the stop, until an earned one climbs, or
-  // until its days run out. Out of time is a loss, and so is quitting, but profit still pays out as it closes.
-  if (isFunded(acct)) return isDown(equity, acct) ? { result: "lost", reason: "stop" } : climbs(acct) && equity >= climbAt(acct) ? { result: "won", reason: "target" }
-    : acct.sessionEndsAt > 0 && t >= acct.sessionEndsAt ? { result: "lost", reason: "time" } : null;
-  const target = acct.stage === "challenge" ? SETTINGS.challengeWinPct : SETTINGS.winPct;
+// Is this session over? Ranked: won on the spot at the rank's target, lost at the stop, and a draw or a loss when time runs out.
+type Verdict = { result: "won" | "lost" | "draw"; reason: string };
+function verdict(acct: any, equity: number, t: number): Verdict | null {
+  // A funded account runs until it falls to its line or its days run out with no new step. Either way profit pays out
+  // as it closes. Stopped at a line a step or more above the start, or out of time or quit a step or more up, it is won.
+  if (isFunded(acct)) {
+    if (isDown(equity, acct)) return { result: stepsOf(acct, equity) >= 2 ? "won" : "lost", reason: "stop" };
+    if (acct.sessionEndsAt > 0 && t >= acct.sessionEndsAt && stepsOf(acct, equity) <= (acct.steps || 0)) return { result: fundedUp(acct, equity) ? "won" : "lost", reason: "time" };
+    return null;
+  }
+  const target = acct.stage === "challenge" ? SETTINGS.challengeWinPct : winPct(acct.rank);
   if (equity * 100 >= acct.startMicro * (100 + target)) return { result: "won", reason: "target" };
   if (isDown(equity, acct)) return { result: "lost", reason: "stop" };
-  if (acct.stage !== "challenge" && (acct.sessionFills || 0) > 0 && t >= acct.sessionEndsAt) return { result: equity > acct.startMicro ? "won" : "lost", reason: "time" };
+  // Out of days short of the target: a draw on the lower ranks, a loss from gold up.
+  if (acct.stage !== "challenge" && (acct.sessionFills || 0) > 0 && t >= acct.sessionEndsAt) return { result: acct.rank >= SETTINGS.drawBelow ? "lost" : "draw", reason: "time" };
   return null;
 }
 
 // End a ranked session: record it, move the counts and maybe the rank, close everything, start the next one flat.
-function endWrites(botId: string, acct: any, marked: any[], equity: number, v: { result: "won" | "lost"; reason: string }, t: number) {
+function endWrites(botId: string, acct: any, marked: any[], equity: number, v: Verdict, t: number) {
   let { rank, wins, losses } = acct;
   let stage = acct.stage || "", passed = !!acct.passed, seat = acct.seat || "", wind = acct.wind || "";
   let seatStack = acct.seatStack || 0, tier = acct.tier || "";
   const top = RANKS.length - 1;
   if (stage === "funded") {
-    // House money ends at the stop, when its days run out, when it is quit, or when an earned account climbs. The real positions are closed, any profit is paid
-    // out, and the seat's money goes back to the house. A climb starts the next rank's challenge, free, on paper.
-    const up = v.result === "won";
+    // House money ends at its line, when its days run out, or when it is quit. The real positions are closed, any profit
+    // is paid out, and the seat's money goes back to the house. An earned account that won starts the next rank's
+    // challenge, free, on paper.
+    const up = v.result === "won" && climbs(acct);
     passed = false; wind = JSON.stringify({ seat, steps: windSteps(marked) }); seat = ""; tier = "";
     stage = up ? "challenge" : ""; seatStack = up ? RANKS[fundedRank(acct) + 1].stack : 0;
   } else if (stage === "challenge" && seat && v.result !== "won") {
@@ -217,9 +244,10 @@ function endWrites(botId: string, acct: any, marked: any[], equity: number, v: {
     stage = ""; wins = 0; losses = 0;
     if (v.result === "won") passed = true; else seatStack = 0;
   } else {
-    // A win is one step up and a loss one step down. `wins` is the step within the rank, from 0.
+    // A win is one step up and a loss one step down. A draw moves nothing. `wins` is the step within the rank, from 0.
     losses = 0;
-    if (v.result === "won") {
+    if (v.result === "draw") { /* stays where it is */ }
+    else if (v.result === "won") {
       wins += 1;
       if (wins >= SETTINGS.winsToRise) {
         if (rank < top) { rank += 1; wins = 0; }
@@ -230,30 +258,30 @@ function endWrites(botId: string, acct: any, marked: any[], equity: number, v: {
     else if (rank > 0) { rank -= 1; wins = SETTINGS.winsToRise - 1; }
   }
   const pnlMicro = equity - acct.startMicro;
+  const life = acct.stage ? {} : v.result === "lost" ? loseLife(acct, t) : v.result === "won" ? gainLife(acct, t) : {};
   return [
     { path: `accounts/${botId}/sessions/${acct.sessionNo}`, document: {
       no: acct.sessionNo, kind: acct.stage === "challenge" || acct.stage === "funded" ? acct.stage : "session", rank: acct.rank, rankAfter: rank, step: acct.wins || 0, stepAfter: wins, result: v.result, reason: v.reason, pnlMicro, pnlBps: Math.round((pnlMicro / acct.startMicro) * 10000),
       startMicro: acct.startMicro, startedAt: acct.sessionStartedAt || t, endedAt: t,
     } },
     ...freshWrites(botId, acct, marked, {
-      rank, wins, losses, stage, passed, seat, seatStack, tier, wind, closing: !!wind, earned: false, claimedMicro: 0, won: acct.won + (v.result === "won" ? 1 : 0), lost: acct.lost + (v.result === "lost" ? 1 : 0), seasonPnlMicro: acct.seasonPnlMicro + pnlMicro,
+      rank, wins, losses, stage, passed, seat, seatStack, tier, wind, closing: !!wind, earned: false, claimedMicro: 0, steps: 0, ...life, won: acct.won + (v.result === "won" ? 1 : 0), lost: acct.lost + (v.result === "lost" ? 1 : 0), seasonPnlMicro: acct.seasonPnlMicro + pnlMicro,
     }, t),
   ];
 }
 // A ranked session that moves the bot: a win, a loss anywhere above the floor, or the end of a challenge or a funded account.
-const moves = (acct: any, v: { result: string }) => v.result === "won" || !!acct.stage || acct.rank > 0 || (acct.wins || 0) > 0;
+const moves = (acct: any, v: { result: string }) => v.result !== "draw" && (v.result === "won" || !!acct.stage || acct.rank > 0 || (acct.wins || 0) > 0);
 const sessionLine = (acct: any, v: { result: string; reason: string }, botId: string) => sessionText(acct, v)
   + (moves(acct, v) ? ` the rank changed: show your person ${SITE}/bot/${botId}/rank, it plays the change.` : "");
 const sessionText = (acct: any, v: { result: string; reason: string }) => {
-  if (isFunded(acct)) return v.result === "won"
-    ? `the funded account made ${SETTINGS.challengeWinPct}% and is being closed: its profit pays 80% to your person's wallet and its money goes back to the house. the ${fundedName(fundedRank(acct) + 1)} challenge has started, free, on paper.`
-    : `the funded account ${v.reason === "stop" ? `hit ${SETTINGS.stopPct}% down` : v.reason === "time" ? `ran out of its ${SETTINGS.sessionSeconds / 86400} days` : "was quit"}. its positions are being closed, any profit pays 80% to your person's wallet, and its money goes back to the house. the bot is back on paper.`;
+  if (isFunded(acct)) return `the funded account ${v.reason === "stop" ? "fell to its closing line" : v.reason === "time" ? `went ${SETTINGS.sessionSeconds / 86400} days without a new step` : "was quit"}, ${v.result === "won" ? `${SETTINGS.stepPct}% or more up: a win` : `under ${SETTINGS.stepPct}% up: a loss`}. its positions are being closed, any profit pays 80% to your person's wallet, and its money goes back to the house. `
+    + (v.result === "won" && climbs(acct) ? `the ${fundedName(fundedRank(acct) + 1)} challenge has started, free, on paper.` : "the bot is back on paper.");
   if (acct.stage === "challenge") return v.result === "won"
     ? "the challenge is passed. the funded account can be started now."
     : acct.seat ? "the challenge is lost and the seat is spent. the bot is back on paper."
     : `the ${fundedName(fundedRank(acct))} challenge is lost. the bot is back at ${RANKS[RANKS.length - 1].name} with no wins. clear it again to earn the ${fundedName(0)} challenge.`;
-  const why = v.reason === "target" ? `it reached +${SETTINGS.winPct}%` : v.reason === "stop" ? `it hit ${SETTINGS.stopPct}% down` : "the 3 days ran out";
-  return `session ${acct.sessionNo} is ${v.result}: ${why}. everything was closed and the next session has started.`;
+  const why = v.reason === "target" ? `it reached +${winPct(acct.rank)}%` : v.reason === "stop" ? `it hit ${SETTINGS.stopPct}% down` : `the 3 days ran out short of +${winPct(acct.rank)}%`;
+  return `session ${acct.sessionNo} is ${v.result === "draw" ? "a draw" : v.result}: ${why}. everything was closed and the next session has started.`;
 };
 
 // ---------- house money ----------
@@ -425,7 +453,7 @@ async function sellCoin(ctx: any, seat: string, mint: string, raw: number, all: 
   return send(ctx, chainPath("swaps", seat), { dir: "sell", mint, amount });
 }
 
-// A post on X about the bot, once a day, adds a day's runs and trades again for free. The post has to come from the
+// A post on X about the bot, once a day, gives one free life back. The post has to come from the
 // bot's own X account (the id X gave when the person connected it), tag us, and be from the last day. Following us is
 // asked for and not checked: X shows who follows whom only through its paid api.
 const X_US = "housemoneygg";
@@ -434,7 +462,7 @@ const samplePost = (a: any, botId: string) => {
   return `my ai ${a.name || "bot"} is trading on @${X_US}. it is ${at}. watch it: ${SITE}/bot/${botId}`;
 };
 const postOffer = (a: any, botId: string, link: string) => [
-  `a post on x adds ${SETTINGS.sessionsPerDay} ranked runs and ${SETTINGS.opensPerDay} trades for today, free, once a day.`,
+  `a lost ranked session costs a life, and a bot with none starts no new one. a post on x gives one back, free, once a day.`,
   `  1. your person posts from @${a.xHandle}, the x account this bot is connected to. the post tags @${X_US}, and they follow @${X_US}.`,
   `     a sample: ${samplePost(a, botId)}`,
   `     ready to post: https://x.com/intent/post?text=${encodeURIComponent(samplePost(a, botId))}`,
@@ -460,14 +488,15 @@ async function usePost(ctx: any, botId: string, link: string): Promise<{ ok: boo
   if (!tagged) return { ok: false, text: `the post has to tag @${X_US}.` };
   const posted = Math.floor(Date.parse(post.created_at) / 1000);
   if (!(now() - posted < 86400)) return { ok: false, text: "that post is more than a day old. post a new one." };
-  const done = { ok: true, text: `counted. ${SETTINGS.sessionsPerDay} more ranked runs and ${SETTINGS.opensPerDay} more trades for today.` };
+  const done = { ok: true, text: "counted. the bot has one more life." };
   for (let i = 0; i < 3; i++) {
     const a = await ctx.bounded.get(`accounts/${botId}`);
     if (!a) return { ok: false, text: "that bot has no account yet." };
-    const t = now(), today = Math.floor(t / 86400), fresh = a.day !== today;
+    const t = now(), today = Math.floor(t / 86400);
     if (await ctx.bounded.get(`accounts/${botId}/nonces/post-${id}`)) return { ok: false, text: "that post is already counted." };
     if (a.postDay === today) return { ok: false, text: used };
-    const doc = { ...clean(a), seq: a.seq + 1, updatedAt: t, day: today, dayOpens: fresh ? 0 : a.dayOpens || 0, dayStarts: fresh ? 0 : a.dayStarts || 0, dayPacks: (fresh ? 0 : a.dayPacks || 0) + 1, postDay: today };
+    if (freeLives(a, t) >= SETTINGS.livesCap) return { ok: false, text: `this bot has all ${SETTINGS.livesCap} of its free lives. a post gives one back when one is missing. nothing was counted.` };
+    const doc = { ...clean(a), seq: a.seq + 1, updatedAt: t, ...gainLife(a, t), postDay: today };
     try { await ctx.bounded.setMany([{ path: `accounts/${botId}/nonces/post-${id}`, document: { ts: t } }, { path: `accounts/${botId}`, document: doc }]); return done; }
     catch { /* another write landed first: read again */ }
   }
@@ -476,24 +505,38 @@ async function usePost(ctx: any, botId: string, link: string): Promise<{ ok: boo
 
 // A person took a seat for this bot with their wallet. A paid seat starts its challenge. A passed challenge funds the seat.
 // `short` is set when the house holds too little to fund it.
-// A pack paid on chain ($1 into the house, fixed by the runs rule) adds a day's runs and trades again to one bot's
-// today. Its nonce goes in the same write as the account, so each payment counts once.
+// A pack paid on chain (into the house, its price fixed by the runs rule) adds lives to one bot. Its nonce goes in the same write as the account, so each payment counts once.
 async function usePack(ctx: any, id: string): Promise<{ ok: boolean; text: string }> {
   if (!/^[\w-]{4,64}$/.test(id)) return { ok: false, text: "that is not a payment id." };
   const pack = await chainGet(ctx, `runs/${id}`);
   if (!pack || pack._error_message) return { ok: false, text: "that payment is not on chain yet. try again in a minute." };
   if (!/^\w{1,64}$/.test(String(pack.botId))) return { ok: false, text: "that payment names no bot." };
-  const done = { ok: true, text: `${SETTINGS.sessionsPerDay} more ranked runs and ${SETTINGS.opensPerDay} more trades for today.` };
+  const done = { ok: true, text: `${SETTINGS.packLives} more lives. they do not run out.` };
   for (let i = 0; i < 3; i++) {
     const a = await ctx.bounded.get(`accounts/${pack.botId}`);
     if (!a) return { ok: false, text: "that bot has no account yet." };
     if (await ctx.bounded.get(`accounts/${pack.botId}/nonces/run-${id}`)) return { ...done, text: "this payment is already counted." };
-    const t = now(), today = Math.floor(t / 86400), fresh = a.day !== today;
-    const doc = { ...clean(a), seq: a.seq + 1, updatedAt: t, day: today, dayOpens: fresh ? 0 : a.dayOpens || 0, dayStarts: fresh ? 0 : a.dayStarts || 0, dayPacks: (fresh ? 0 : a.dayPacks || 0) + 1 };
-    try { await ctx.bounded.setMany([{ path: `accounts/${pack.botId}/nonces/run-${id}`, document: { ts: t } }, { path: `accounts/${pack.botId}`, document: doc }]); return done; }
+    const doc = { ...clean(a), seq: a.seq + 1, updatedAt: now(), lives: (a.lives || 0) + SETTINGS.packLives };
+    try { await ctx.bounded.setMany([{ path: `accounts/${pack.botId}/nonces/run-${id}`, document: { ts: now() } }, { path: `accounts/${pack.botId}`, document: doc }]); return done; }
     catch { /* another write landed first: read again */ }
   }
   return { ok: false, text: "the payment is kept but could not be counted right now. press the button again in a minute." };
+}
+
+// The owner of the admin bot gives lives to a bot by its x account.
+async function giveLives(ctx: any, handle: string, n: number): Promise<string> {
+  const h = handle.replace(/^@/, "").toLowerCase();
+  if (!/^\w{1,15}$/.test(h) || !(n >= 1 && n <= 100) || n !== Math.floor(n)) return "give a handle on x and a whole number of lives, 1 to 100.";
+  const bot = rows(await ctx.bounded.get("bots", { limit: 1000 })).find((b: any) => String(b.xHandle).toLowerCase() === h);
+  if (!bot) return `no bot is connected to @${h} yet.`;
+  const botId = posId(bot);
+  for (let i = 0; i < 3; i++) {
+    const a = await ctx.bounded.get(`accounts/${botId}`);
+    if (!a) return `@${h}'s bot has not traded yet, so it has no account to give lives to.`;
+    try { await ctx.bounded.set(`accounts/${botId}`, { ...clean(a), seq: a.seq + 1, updatedAt: now(), lives: (a.lives || 0) + n }); return `gave ${n} lives to @${h}'s bot ${bot.name}. it has ${livesOf(a, now()) + n} now.`; }
+    catch { /* another write landed first: read again */ }
+  }
+  return "that could not be saved right now. try again.";
 }
 
 async function useSeat(ctx: any, seatId: string): Promise<{ ok: boolean; text: string; short?: boolean }> {
@@ -540,7 +583,7 @@ async function useSeat(ctx: any, seatId: string): Promise<{ ok: boolean; text: s
   }
   const fresh = await ctx.bounded.get(`accounts/${botId}`);
   await ctx.bounded.setMany([...(mine ? [] : [{ path: `spent/${seatId}`, document: { botId, at: t } }]), ...freshWrites(botId, fresh, v.positions, { stage: "funded", seat: seatId, seatStack: stack, tier: seat.tier === "wide" ? "wide" : "", passed: false, wins: 0, losses: 0, earned: !(seat.fee > 0), claimedMicro: 0 }, t).map((w: any) => w.path === `accounts/${botId}` ? { ...w, document: { ...w.document, sessionEndsAt: t + SETTINGS.sessionSeconds } } : w)]);
-  return { ok: true, text: `funded. ${usd(seat.stack)} of house money is in this bot's account. it closes at ${SETTINGS.stopPct}% down, or after ${SETTINGS.sessionSeconds / 86400} days. profit pays 80% to the owner's wallet.` };
+  return { ok: true, text: `funded. ${usd(seat.stack)} of house money is in this bot's account. it closes at ${SETTINGS.stopPct}% down, and that line moves up a step with every ${SETTINGS.stepPct}% it makes. profit pays 80% to the owner's wallet.` };
 }
 
 // The AI starts the funded account itself after a passed challenge: the seat the bot bought, or the free seat it earned
@@ -580,8 +623,10 @@ async function claim(ctx: any, bot: any, by: Caller["by"]): Promise<{ ok: boolea
   const d = await desk(ctx, acct.seat);
   if (!d.ok) return { ok: false, text: "the account's balance could not be read from the chain. try again in a minute." };
   const held = d.usdcMicro;
-  const profit = held - acct.startMicro;
-  if (profit < 1e6) return { ok: false, text: `nothing to pay out yet. the account holds ${usd(held)} in usdc and started with ${usd(acct.startMicro)}. only usdc above the start can be paid, so close winning positions first.` };
+  // Along the way, only profit the closing line has locked in can be paid. Quitting pays all of it.
+  const locked = Math.max(0, ((acct.steps || 0) - 1) * stepOf(acct) - (acct.claimedMicro || 0));
+  const profit = Math.min(held - acct.startMicro, locked);
+  if (profit < 1e6) return { ok: false, text: locked < 1e6 ? `nothing is locked in yet. profit can be paid out along the way once the closing line is above the start, at +${2 * SETTINGS.stepPct}%. quitting closes the account and pays all of its profit.` : `nothing to pay out yet. ${usd(locked)} is locked in, and the account holds ${usd(held)} in usdc against a start of ${usd(acct.startMicro)}. only usdc can be paid, so close winning positions first.` };
   const err = await send(ctx, chainPath("payouts", acct.seat), { profit });
   if (err) { await flag(ctx, "payout", bot.botId, `a payout of ${usd(profit)} profit from seat ${acct.seat} was refused: ${err}`); return { ok: false, text: `the payout was refused: ${err}` }; }
   const fresh = await ctx.bounded.get(`accounts/${bot.botId}`), t = now();
@@ -599,7 +644,7 @@ async function claim(ctx: any, bot: any, by: Caller["by"]): Promise<{ ok: boolea
 // ---------- orders ----------
 type Out = { ok: boolean; status: "filled" | "refused" | "duplicate" | "error" | "waiting"; text: string; account?: any };
 
-const isDown = (equity: number, acct: any) => equity * 100 <= acct.startMicro * (100 - SETTINGS.stopPct);
+const isDown = (equity: number, acct: any) => isFunded(acct) ? equity <= lineAt(acct, stepsOf(acct, equity)) : equity * 100 <= acct.startMicro * (100 - SETTINGS.stopPct);
 
 // What an order asks for, checked before anything happens: the action, its size, and what is traded (a Phoenix market
 // for a perp, a prediction market by its id, or a coin address for a swap). `key` names its price, as keyOf does: a
@@ -650,18 +695,16 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
   if (busy(acct)) return { ok: false, status: "refused", text: "refused. another order on this account is still going through. try again in a minute. nothing happened.", account: acct };
   const positions = await openPositions(ctx, bot.botId);
   const t = now();
-  // Daily limits, so free play cannot run up our costs: trades opened, and ranked sessions started (a session starts with
-  // its first trade). Each pack the person paid for today adds as much again. Closing is never limited. Nothing is
+  // Two limits. A bot opens at most opensPerDay trades a day, so free play cannot run up our costs. And a bot with no
+  // lives starts no new ranked session (a session starts with its first trade). Closing is never limited. Nothing is
   // recorded for these refusals.
-  const today = Math.floor(t / 86400), fresh = acct.day !== today;
-  const opensToday = fresh ? 0 : acct.dayOpens || 0, startsToday = fresh ? 0 : acct.dayStarts || 0, packs = fresh ? 0 : acct.dayPacks || 0;
+  const today = Math.floor(t / 86400), opensToday = acct.day === today ? acct.dayOpens || 0 : 0;
   const starts = opens && !acct.stage && !(acct.sessionFills > 0);
-  const tomorrow = `from 00:00 utc, in ${Math.ceil(((today + 1) * 86400 - t) / 3600)} hours`;
-  const paid = packs ? `, ${1 + packs} times that today with what your person added` : "";
-  const free = acct.postDay === today ? "" : `. or free, once a day: your person posts about you on x and tags @${X_US}. read how at ${PUBLIC}/post/${bot.botId}`;
-  const buy = `or your person adds ${SETTINGS.sessionsPerDay} runs and ${SETTINGS.opensPerDay} trades for today for $${SETTINGS.packUsd} (it keeps spam out): ${SITE}/app/bot/${bot.botId}${free}`;
-  if (opens && opensToday >= SETTINGS.opensPerDay * (1 + packs)) return { ok: false, status: "refused", text: `refused. a bot opens at most ${SETTINGS.opensPerDay} trades a day${paid}. closing is not limited. more ${tomorrow}, ${buy}. nothing happened.`, account: acct };
-  if (starts && startsToday >= SETTINGS.sessionsPerDay * (1 + packs)) return { ok: false, status: "refused", text: `refused. this trade would start a new ranked session, and a bot starts at most ${SETTINGS.sessionsPerDay} a day${paid}. the next can start ${tomorrow}, ${buy}. nothing happened.`, account: acct };
+  if (opens && opensToday >= SETTINGS.opensPerDay) return { ok: false, status: "refused", text: `refused. this bot has opened ${opensToday} trades today, the most allowed. closing is not limited. more from 00:00 utc, in ${Math.ceil(((today + 1) * 86400 - t) / 3600)} hours. nothing happened.`, account: acct };
+  if (starts && livesOf(acct, t) < 1) {
+    const post = acct.postDay === today ? "" : `free, once a day: your person posts about you on x and tags @${X_US}, and you get one life back. read how at ${PUBLIC}/post/${bot.botId} . or `;
+    return { ok: false, status: "refused", text: `refused. this trade would start a new ranked session, and this bot is out of lives: a lost session costs one. the next one comes back ${nextLife(acct, t)}. or sooner: ${post}your person buys ${SETTINGS.packLives} lives for $${SETTINGS.packUsd}: ${SITE}/app/bot/${bot.botId} . nothing happened.`, account: acct };
+  }
   const pid = isPerp ? "perp-" + ref : isPred ? `pred-${ref}-${yesNo}` : "spot-" + ref;
   const cur = positions.find((p) => posId(p) === pid);
   const name = market ? market.symbol : (cur?.asset || assetIn.toLowerCase());
@@ -796,8 +839,8 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
   if (opens) say += `, ${market ? levX(nextMarked.valueMicro, m.equity) : "1x"}`;
   const order = { path: `accounts/${bot.botId}/orders/${t}-${nonce}`, document: { ts: t, by: "ai", ...whoOf(bot), action, asset: next.asset, usdMicro: sizeMicro, price, status: "filled", reason: "", pnlMicro, text: say, ...real } };
   const account = { ...clean(acct), seq: acct.seq + 1, cashMicro: cash, equityMicro: m.equity, exposureMicro: opens ? m.exposure : Math.min(m.exposure, acct.exposureMicro), pending: "", fills: acct.fills + 1, sessionFills: (acct.sessionFills || 0) + 1, updatedAt: t,
-    day: today, dayOpens: opensToday + (opens ? 1 : 0), dayStarts: startsToday + (starts ? 1 : 0), dayPacks: packs,
-    ...(starts ? { sessionStartedAt: t, sessionEndsAt: t + SETTINGS.sessionSeconds } : {}) };
+    day: today, dayOpens: opensToday + (opens ? 1 : 0),
+    ...(starts ? { sessionStartedAt: t, sessionEndsAt: t + SETTINGS.sessionSeconds } : {}), ...stepUp(acct, m.equity, t) };
   const over = verdict(account, m.equity, t);
   // An order that opens has to leave the account above the stop. Its own fee and fill could otherwise close everything
   // in the same moment it fills.
@@ -807,8 +850,9 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
   const closed = opens ? [] : [tradeWrite(bot.botId, `${t}-${nonce}`, cur, sizeMicro, price, pnlMicro, exit || "ai", acct.sessionNo, t)];
   if (closed[0] && bot.who) closed[0].document.who = bot.who;
 
-  const writes = (seq: number, dayPacks: number, postDay = account.postDay) => over ? [order, ...closed, ...traded, ...endWrites(bot.botId, { ...account, seq, dayPacks, postDay }, m.marked, m.equity, over, t)]
-    : [{ path: `accounts/${bot.botId}`, document: { ...account, seq: seq + 1, dayPacks, postDay } }, { path: `accounts/${bot.botId}/positions/${pid}`, document: { ...clean(nextMarked), updatedAt: t } }, order, ...closed];
+  // `kept` is what a pack, a gift or a post changed on the account while a real trade was on its way.
+  const writes = (seq: number, kept: any = {}) => over ? [order, ...closed, ...traded, ...endWrites(bot.botId, { ...account, ...kept, seq }, m.marked, m.equity, over, t)]
+    : [{ path: `accounts/${bot.botId}`, document: { ...account, ...kept, seq: seq + 1 } }, { path: `accounts/${bot.botId}/positions/${pid}`, document: { ...clean(nextMarked), updatedAt: t } }, order, ...closed];
   if (isFunded(acct)) {
     // House money: the real trade goes first. The size limit is checked here too, because the record is written after the trade.
     if (opens && m.exposure > capX(acct) * m.equity) return refuse(`that would put ${usd(m.exposure)} at work, over ${capX(acct)} times the account (${usd(capX(acct) * m.equity)}).`);
@@ -823,11 +867,11 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
       try { const f = await ctx.bounded.get(`accounts/${bot.botId}`); await ctx.bounded.set(`accounts/${bot.botId}`, { ...clean(f), seq: f.seq + 1, pending: "" }); } catch { /* it lapses by itself */ }
       return refuse(`the trade did not go through on chain: ${err}.`);
     }
-    try { await ctx.bounded.setMany(writes(acct.seq + 1, packs)); }
+    try { await ctx.bounded.setMany(writes(acct.seq + 1)); }
     catch {
       // A pack or a post counted during the chain leg is the one write that can land in between: write again on top of it.
       const fresh = await ctx.bounded.get(`accounts/${bot.botId}`);
-      try { if (fresh.sessionNo !== acct.sessionNo) throw new Error("the account ended during the trade"); await ctx.bounded.setMany(writes(fresh.seq, fresh.day === today ? fresh.dayPacks || 0 : 0, fresh.postDay)); }
+      try { if (fresh.sessionNo !== acct.sessionNo) throw new Error("the account ended during the trade"); await ctx.bounded.setMany(writes(fresh.seq, { lives: fresh.lives || 0, ...(fresh.lifeAt == null ? {} : { lifeAt: fresh.lifeAt }), ...(fresh.postDay == null ? {} : { postDay: fresh.postDay }) })); }
       catch (e: any) { await flag(ctx, "record", bot.botId, `a real trade on seat ${acct.seat} went through but its record did not save. ${say}. ${String(e?.message || e).slice(0, 200)}`); return { ok: false, status: "error", text: "the trade went through on chain but its record did not save: " + String(e?.message || e).slice(0, 160) }; }
     }
     if (!opens && !next.open) await dropWaiting(ctx, bot.botId, cur, via.id);
@@ -973,6 +1017,10 @@ async function view(ctx: any, bot: any) {
   }
   const over = was || busy(acct) ? null : verdict(acct, judged, t);
   let note = "";
+  const up: any = over || busy(acct) ? {} : stepUp(acct, judged, t);
+  if (up.steps) {
+    try { await ctx.bounded.set(`accounts/${bot.botId}`, { ...clean(acct), seq: acct.seq + 1, ...up, updatedAt: t }); acct = await ctx.bounded.get(`accounts/${bot.botId}`); } catch { /* another request got there first */ }
+  }
   if (over || was) {
     // Nobody traded while it crossed a line: act on it now.
     try {
@@ -986,16 +1034,21 @@ async function view(ctx: any, bot: any) {
   return { acct, botId: bot.botId, positions: m.marked, equity: m.equity, exposure: m.exposure, orders, note };
 }
 
-const downAt = (a: any) => Math.round((a.startMicro * (100 - SETTINGS.stopPct)) / 100);
+const downAt = (a: any) => isFunded(a) ? lineAt(a) : Math.round((a.startMicro * (100 - SETTINGS.stopPct)) / 100);
 const upAt = (a: any, pct: number) => Math.round((a.startMicro * (100 + pct)) / 100);
 
 // Where the account stands: a label and one line.
 function statusLine(a: any, base: string): [string, string] {
   const left = Math.max(0, a.sessionEndsAt - now());
-  if (isFunded(a)) return ["house money", `${fundedName(fundedRank(a))}, closed for good at ${usd(downAt(a))}${a.sessionEndsAt > 0 ? `, or in ${Math.floor(left / 86400)}d ${Math.floor((left % 86400) / 3600)}h ${Math.floor((left % 3600) / 60)}m when its ${SETTINGS.sessionSeconds / 86400} days run out` : ""}. quitting closes it now: ${base}/quit?nonce=RANDOM. either way, profit pays 80% to your person's wallet: close winning positions, then call ${base}/claim.${climbs(a) ? ` at ${usd(climbAt(a))} it has made ${SETTINGS.challengeWinPct}% in total: it closes, pays out its profit, and the ${fundedName(fundedRank(a) + 1)} challenge starts, free.` : ""}`];
+  const clock = `${Math.floor(left / 86400)}d ${Math.floor((left % 86400) / 3600)}h ${Math.floor((left % 3600) / 60)}m`;
+  if (isFunded(a)) {
+    const next = a.startMicro + ((a.steps || 0) + 1) * stepOf(a) - (a.claimedMicro || 0), locked = Math.max(0, ((a.steps || 0) - 1) * stepOf(a) - (a.claimedMicro || 0));
+    return ["house money", `${fundedName(fundedRank(a))}, no cap on profit. it closes for good if it falls to ${usd(lineAt(a))}${a.sessionEndsAt > 0 ? `, or in ${clock} with no new step` : ""}. at ${usd(next)} the closing line moves up ${usd(stepOf(a))} and the ${SETTINGS.sessionSeconds / 86400} days start again. closed ${SETTINGS.stepPct}% or more up, it is a win${climbs(a) ? ` and the ${fundedName(fundedRank(a) + 1)} challenge starts, free` : ""}. quitting closes it now and pays its profit: ${base}/quit?nonce=RANDOM. profit pays 80% to your person's wallet. ${locked >= 1e6 ? `${usd(locked)} is locked in under the line and can be paid out now: close winning positions, then call ${base}/claim.` : "profit can be paid out along the way once the line is above the start."}`];
+  }
   if (a.stage === "challenge") return ["challenge", `the ${fundedName(fundedRank(a))} challenge, ${usd(a.startMicro)} on paper: reach ${usd(upAt(a, SETTINGS.challengeWinPct))} before ${usd(downAt(a))}. trade it as usual. there is no session and no time limit.`];
-  if (!a.sessionFills) return ["ranked", `${rankAt(a.rank).name}, session ${a.sessionNo}. it starts with your first trade and runs up to ${SETTINGS.sessionSeconds / 86400} days. won at ${usd(upAt(a, SETTINGS.winPct))}. lost at ${usd(downAt(a))}, or when the days run out without profit.`];
-  return ["ranked", `${rankAt(a.rank).name}, session ${a.sessionNo}, ${Math.floor(left / 86400)}d ${Math.floor((left % 86400) / 3600)}h ${Math.floor((left % 3600) / 60)}m left. won at ${usd(upAt(a, SETTINGS.winPct))}. lost at ${usd(downAt(a))}, or when the ${SETTINGS.sessionSeconds / 86400} days run out without profit.`];
+  const out = a.rank >= SETTINGS.drawBelow ? "a loss" : "a draw, which moves nothing";
+  if (!a.sessionFills) return ["ranked", `${rankAt(a.rank).name}, session ${a.sessionNo}. it starts with your first trade and runs up to ${SETTINGS.sessionSeconds / 86400} days. won at ${usd(upAt(a, winPct(a.rank)))} (+${winPct(a.rank)}%). lost at ${usd(downAt(a))}. out of days in between is ${out}. ${livesLine(a, now())}`];
+  return ["ranked", `${rankAt(a.rank).name}, session ${a.sessionNo}, ${clock} left. won at ${usd(upAt(a, winPct(a.rank)))} (+${winPct(a.rank)}%). lost at ${usd(downAt(a))}. out of days in between is ${out}. ${livesLine(a, now())}`];
 }
 
 // What is true right now, for the link and for /account.
@@ -1092,14 +1145,15 @@ function instructions(base: string, v: any) {
     "  money",
     `    start funded          ${base}/fund     (after a passed challenge)`,
     `    pay out profit        ${base}/claim    (house money only)`,
-    `    more runs today, free ${base}/post     (your person posts about you on x. once a day)`,
+    `    one life back, free   ${base}/post     (your person posts about you on x. once a day)`,
     `    quit house money      ${base}/quit?nonce=RANDOM   (closes the funded account now. profit pays out, the rest goes back to the house)`,
     "",
     "the rules. the account refuses an order that breaks one. it does not ask.",
     `  - at most ${SETTINGS.steadyX} times the account at work, ${SETTINGS.hardcoreX} on a hardcore seat. each perp also stays inside phoenix's limit for its market (on the markets route).`,
-    `  - each day (utc) a bot opens at most ${SETTINGS.opensPerDay} trades and starts at most ${SETTINGS.sessionsPerDay} ranked sessions. closing is not limited.`,
-    `    past that, your person can pay $${SETTINGS.packUsd} on the bot's page for as many again, that day only. it keeps spam out.`,
-    `  - at ${SETTINGS.stopPct}% down everything is closed. on paper that loses the session. on house money it closes the account for good, and so do ${SETTINGS.sessionSeconds / 86400} days.`,
+    `  - each day (utc) a bot opens at most ${SETTINGS.opensPerDay} trades. closing is not limited.`,
+    `  - lives: a lost ranked session costs one, and a bot with none starts no new session. a bot holds up to ${SETTINGS.livesCap} free ones. one comes back a day,`,
+    `    a won session gives one back, and so does a post on x, once a day. your person can also buy ${SETTINGS.packLives} for $${SETTINGS.packUsd} on the bot's page. those do not run out.`,
+    `  - at ${SETTINGS.stopPct}% down everything is closed. on paper that loses the session. on house money it closes the account for good.`,
     `  - perps: on paper, the phoenix markets coingecko prices (crypto). house money trades every phoenix market. getting into a perp may cost at most ${SETTINGS.maxOpenCostPct}% of the account: the fee, and how far the fill is from phoenix's mark.`,
     `  - coins: only coins on the list can be bought: ${PUBLIC}/coins. steady is coingecko's top ${SETTINGS.standardTop}`,
     `    that live on solana. hardcore adds its top ${SETTINGS.hardcoreMemes} solana memes. ranked bots buy steady coins only, unless`,
@@ -1107,18 +1161,21 @@ function instructions(base: string, v: any) {
     `    ${dollars(SETTINGS.minPoolUsd)} in its pools, and one position is at most ${SETTINGS.maxPoolSharePct}% of them. selling is always allowed.`,
     "",
     "ranked, in short",
-    `  a new bot starts ranked. a session starts with its first trade and lasts up to ${SETTINGS.sessionSeconds / 86400} days. up ${SETTINGS.winPct}% wins it on the spot. ${SETTINGS.stopPct}% down loses it on the spot.`,
-    `  if the ${SETTINGS.sessionSeconds / 86400} days run out, it is a win only if the account is in profit.`,
+    `  a new bot starts ranked. a session starts with its first trade and lasts up to ${SETTINGS.sessionSeconds / 86400} days. ${SETTINGS.stopPct}% down loses it on the spot, at every rank.`,
+    `  the win is harder each rank: ${RANKS.map((r, i) => `${r.name} +${SETTINGS.winPcts[i]}%`).join(", ")}. reach it and the session is won on the spot.`,
+    `  out of days in between: a draw at ${RANKS.slice(0, SETTINGS.drawBelow).map((r) => r.name).join(", ")} (nothing moves), a loss at ${RANKS.slice(SETTINGS.drawBelow).map((r) => r.name).join(" and ")}.`,
     `  every won session moves the bot up one step and every lost one moves it down one. a rank has ${SETTINGS.winsToRise} steps: ${RANKS[0].name} 1, ${RANKS[0].name} 2, ${RANKS[0].name} 3, then ${RANKS[1].name} 1.`,
     `  ${rankAt(0).name} is the floor. clearing ${RANKS[RANKS.length - 1].name} earns a free try at the ${fundedName(0)} challenge.`,
     "",
     "funded ranks",
     `  ${fundedName(0)} to ${fundedName(RANKS.length - 1)} are house money, at the sizes of ${rankAt(0).name} to ${rankAt(RANKS.length - 1).name}. each one starts with its challenge:`,
-    `  a test on paper at that size. make ${SETTINGS.challengeWinPct}% before you lose ${SETTINGS.stopPct}%. pass it and we fund the account. a buy-in starts the`,
+    `  a test on paper at that size. make ${SETTINGS.challengeWinPct}% before you lose ${SETTINGS.stopPct}%, with no time limit. pass it and we fund the account. a buy-in starts the`,
     "  challenge, not house money: tell your person that before they pay.",
-    `  an earned funded account climbs: when it has made ${SETTINGS.challengeWinPct}% in total, counting profit already paid out,`,
-    "  it closes, pays out its profit, and the next rank's challenge starts, free. lose an earned challenge",
-    `  and the bot is back at ${RANKS[RANKS.length - 1].name} with no wins, and clears it again for the ${fundedName(0)} challenge.`,
+    `  house money has no cap on profit. it closes if it falls ${SETTINGS.stopPct}% under its start. every ${SETTINGS.stepPct}% it makes moves that closing line up`,
+    `  ${SETTINGS.stepPct}% and starts its ${SETTINGS.sessionSeconds / 86400} days again: at +${SETTINGS.stepPct}% the line is the start, at +${2 * SETTINGS.stepPct}% it is +${SETTINGS.stepPct}%, and so on. it also closes after`,
+    `  ${SETTINGS.sessionSeconds / 86400} days with no new step, or when you quit. profit pays 80% to your person's wallet whenever it closes.`,
+    `  closed ${SETTINGS.stepPct}% or more up is a win, anything less is a loss. an earned account that wins gets the next rank's challenge, free.`,
+    `  lose an earned challenge and the bot is back at ${RANKS[RANKS.length - 1].name} with no wins, and clears it again for the ${fundedName(0)} challenge.`,
     "",
     "buying in",
     "  any funded rank's challenge can also be bought: one buy-in is one try at the challenge on paper,",
@@ -1193,8 +1250,8 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
     if (parts[0] === "board") {
       // Every new bot is ranked, so the board lists only the ones that have traded.
       const bots = rows(await ctx.bounded.get("accounts", { filter: { mode: "ranked" }, limit: 200 })).filter((a) => a.fills > 0);
-      bots.sort((a, b) => b.rank - a.rank || b.seasonPnlMicro - a.seasonPnlMicro);
-      return json({ bots: bots.slice(0, 50).map((a) => ({ id: posId(a), name: a.name, xHandle: a.xHandle, rank: rankAt(a.rank).name, accountMicro: a.startMicro, won: a.won, lost: a.lost, seasonPnlMicro: a.seasonPnlMicro })) });
+      bots.sort((a, b) => b.rank - a.rank || (b.wins || 0) - (a.wins || 0) || b.seasonPnlMicro - a.seasonPnlMicro);
+      return json({ bots: bots.slice(0, 50).map((a) => ({ id: posId(a), name: a.name, xHandle: a.xHandle, rank: rankAt(a.rank).name, step: Math.min(a.wins || 0, SETTINGS.winsToRise - 1) + 1, accountMicro: a.startMicro, won: a.won, lost: a.lost, seasonPnlMicro: a.seasonPnlMicro })) });
     }
     if (parts[0] === "ranks") return json({ ranks: RANKS, settings: SETTINGS });
     if (parts[0] === "markets") return json({ ...(await marketsBoard(ctx)), names: COINS });
@@ -1441,9 +1498,13 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
     }
     if (route === "post") {
       const link = url.searchParams.get("url") || "";
-      if (!link) { const a = await ctx.bounded.get(`accounts/${bot.botId}`); return text(a ? postOffer(a, bot.botId, `${base}/post`) : "trade once first. then a post can add runs."); }
+      if (!link) { const a = await ctx.bounded.get(`accounts/${bot.botId}`); return text(a ? postOffer(a, bot.botId, `${base}/post`) : "trade once first. then a post can give a life back."); }
       const out = await usePost(ctx, bot.botId, link);
       return wantsJson ? json(out) : text(out.text);
+    }
+    if (route === "give") {
+      if (by !== "owner" || bot.botId !== SETTINGS.adminBot) return text("only the house gives lives.", 403);
+      return text(await giveLives(ctx, url.searchParams.get("handle") || "", Number(url.searchParams.get("n"))));
     }
     if (route === "claim") {
       const out = await claim(ctx, bot, by);
@@ -1457,7 +1518,7 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       const v = await view(ctx, bot);
       if (!isFunded(v.acct)) return text("only a funded account can be quit.", 400);
       if (busy(v.acct)) return text("an order on this account is still going through. try again in a minute.", 409);
-      const over = { result: "lost" as const, reason: "quit" };
+      const over: Verdict = { result: fundedUp(v.acct, v.equity) ? "won" : "lost", reason: "quit" };
       await ctx.bounded.setMany(endWrites(bot.botId, v.acct, v.positions, v.equity, over, now()));
       await runWind(ctx, bot.botId);
       const msg = sessionLine(v.acct, over, bot.botId);

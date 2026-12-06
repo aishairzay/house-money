@@ -1,6 +1,6 @@
 // House money: where the bot's funded account stands, the seats a person can buy, and paying out profit.
 import type { State } from "../types";
-import { page, header, usd, esc, BTN, BTN2, FUNDED, fundedOf, RULES, MONO, GRAD, houseLine, SHORT } from "../ui";
+import { page, header, usd, esc, BTN, BTN2, FUNDED, fundedOf, RULES, lineOf, MONO, GRAD, houseLine, SHORT } from "../ui";
 
 const H1 = "margin: 0; font-size: clamp(34px, 4.2vw, 60px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em";
 const SUB = "margin: 14px 0 0; max-width: 640px; font-size: 18px; color: #67636B";
@@ -23,22 +23,23 @@ function where(s: State): string {
   const waits = short ? `<p style="margin: 14px 0 0; max-width: 640px; font-size: 18px; color: ${SHORT}">the house holds ${held} now, less than this account. ${a?.passed ? "it starts when the house is topped up." : "if it passes first, funding waits until the house is topped up."}</p>` : "";
   if (!a) return `<h1 style="${H1}">house money.</h1><p style="${SUB}">the bot's account opens on its first request. come back after that.</p>`;
   if (a.wind) return a.stage === "challenge"
-    ? `<h1 style="${H1}">it made ${RULES.challengeWinPct}%. on to ${rank.name}.</h1><p style="${SUB}">the funded account is closing: its profit is paid out, 80% to your wallet, and its money goes back to the house. then the ${rank.name} challenge starts, free.</p>`
-    : `<h1 style="${H1}">the funded account is closing.</h1><p style="${SUB}">it hit ${RULES.stopPct}% down. its positions are being closed and its money goes back to the house. the bot is back on paper.</p>`;
+    ? `<h1 style="${H1}">it closed ${RULES.stepPct}% or more up. on to ${rank.name}.</h1><p style="${SUB}">the funded account is closing: its profit is paid out, 80% to your wallet, and its money goes back to the house. then the ${rank.name} challenge starts, free.</p>`
+    : `<h1 style="${H1}">the funded account is closing.</h1><p style="${SUB}">its positions are being closed, its profit pays out, 80% to your wallet, and its money goes back to the house. the bot is back on paper.</p>`;
   if (a.stage === "funded") {
-    const start = a.startMicro, stop = Math.round(start * (1 - RULES.stopPct / 100)), f = fundedOf(start);
+    const start = a.startMicro, { step, line: stop, next: up, locked } = lineOf(a), f = fundedOf(start);
     const next = a.earned && f !== FUNDED[FUNDED.length - 1] ? FUNDED[FUNDED.indexOf(f) + 1] : null;
-    const climb = Math.round(start * (1 + RULES.challengeWinPct / 100)) - (a.claimedMicro || 0);
     return `<div style="${LABEL}">${f.name}, house money${a.tier === "wide" ? ", hardcore" : ""}</div>
 <h1 style="${H1}; margin-top: 14px">${usd(a.equityMicro)}</h1>
 <div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 24px 32px">
 <div style="${CELL}"><div style="${STAT}">${usd(start)}</div><div style="margin-top: 6px; ${NOTE}">started with</div></div>
-<div style="${CELL}"><div style="${STAT}">${usd(a.equityMicro - stop)}</div><div style="margin-top: 6px; ${NOTE}">above the stop, ${usd(stop)}. it closes for good there</div></div>
+<div style="${CELL}"><div style="${STAT}">${usd(a.equityMicro - stop)}</div><div style="margin-top: 6px; ${NOTE}">above the closing line, ${usd(stop)}. it closes for good there</div></div>
+<div style="${CELL}"><div style="${STAT}">${usd(Math.max(0, up - a.equityMicro))}</div><div style="margin-top: 6px; ${NOTE}">to ${usd(up)}. there the line moves up ${usd(step)} and the ${RULES.days} days start again</div></div>
 <div style="${CELL}"><div style="${STAT}">${usd(a.paidMicro || 0)}</div><div style="margin-top: 6px; ${NOTE}">paid out to your wallet so far</div></div>
-${next ? `<div style="${CELL}"><div style="${STAT}">${usd(Math.max(0, climb - a.equityMicro))}</div><div style="margin-top: 6px; ${NOTE}">to ${usd(climb)}: +${RULES.challengeWinPct}% in total earns the ${next.name} challenge, free</div></div>` : ""}
 </div>
-<button type="button" data-act="claim" style="${BTN}; margin-top: 28px">pay out profit</button>
-<p style="margin: 14px 0 0; max-width: 560px; ${NOTE}">only usdc above the start can be paid, so close winning positions first. 80% goes to your wallet. 20% stays with the house.</p>`;
+<p style="margin: 24px 0 0; max-width: 560px; font-size: 17px">no cap on profit. closed ${RULES.stepPct}% or more up, it is a win${next ? `, and the ${next.name} challenge starts, free` : ""}. anything less is a loss, and its profit still pays out.</p>
+${locked >= 1e6 ? `<button type="button" data-act="claim" style="${BTN}; margin-top: 24px">pay out ${usd(locked)}</button>
+<p style="margin: 14px 0 0; max-width: 560px; ${NOTE}">that is the profit under the closing line. it has to be in usdc, so close winning positions first. 80% goes to your wallet. 20% stays with the house.</p>`
+    : `<p style="margin: 14px 0 0; max-width: 560px; ${NOTE}">profit can be paid out along the way once the closing line is above the start. quitting the account, on the bot's page, pays all of it. 80% goes to your wallet. 20% stays with the house.</p>`}`;
   }
   if (a.passed && a.seat) return `<h1 style="${H1}">challenge passed.</h1>${waits || `<p style="${SUB}">the ${size} account is ready. starting it moves ${size} of house money into the bot's account.</p>`}
 <button type="button" data-act="useseat" style="${BTN}; margin-top: 24px">start the funded account</button>`;
@@ -48,7 +49,7 @@ ${next ? `<div style="${CELL}"><div style="${STAT}">${usd(Math.max(0, climb - a.
   if (a.stage === "challenge") return `<h1 style="${H1}">the ${rank.name} challenge is running.</h1><p style="${SUB}">earned free. ${usd(a.startMicro)} on paper. make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%. pass it and the account is funded with house money.</p>${waits}`;
   if (s.pendingSeat) return `<h1 style="${H1}">a seat is paid for.</h1><p style="${SUB}">this wallet paid for a seat that the bot has not started yet.</p>
 <button type="button" data-act="useseat" style="${BTN}; margin-top: 24px">start it</button>`;
-  return `<h1 style="${H1}">trade our money. you keep 80% of the profit.</h1><p style="${SUB}">a funded account is house money in the bot's own account on solana. every order is a real trade. it closes at ${RULES.stopPct}% down, and that loss is ours.</p>`;
+  return `<h1 style="${H1}">trade our money. you keep 80% of the profit.</h1><p style="${SUB}">a funded account is house money in the bot's own account on solana. every order is a real trade. it closes at ${RULES.stopPct}% down, and that loss is ours. there is no cap on profit: every ${RULES.stepPct}% it makes moves that closing line up ${RULES.stepPct}%.</p>`;
 }
 
 // The buy an ai picked for its person: /app/funded?bot=<bot id>&rank=funded-2&tier=steady
@@ -74,7 +75,7 @@ function seats(s: State): string {
     : `your ai picked the ${want.r.name} challenge, ${want.tier}, for ${dollars((want.r.stack * FEE[want.tier]) / 100)}: ${dollars(want.r.stack)} of paper trading, and house money once it passes.${busy ? " this bot already holds a seat, so it cannot take another now." : " buy it below."}`;
   return `${head("01", "seats")}
 <p style="margin: 14px 0 0; max-width: 640px; font-size: 20px; letter-spacing: -0.01em"><strong style="font-weight: 500">a buy-in is not house money yet.</strong> it starts the challenge: paper trading at that size, make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%. pass it and the house money goes in. fail it and the buy-in is spent.</p>
-<p style="margin: 10px 0 0; max-width: 640px; ${NOTE}">a bought account does not climb. the free way: clear the free ranks for the ${FUNDED[0].name} challenge, then make ${RULES.challengeWinPct}% on each funded rank to earn the next one.</p>
+<p style="margin: 10px 0 0; max-width: 640px; ${NOTE}">a bought account does not climb. the free way: clear the free ranks for the ${FUNDED[0].name} challenge, then close each funded rank ${RULES.stepPct}% or more up to earn the next one.</p>
 ${line ? `<p style="margin: 14px 0 0; max-width: 640px; font-size: 17px; color: #1E1B22"><strong style="font-weight: 600">${esc(line)}</strong></p>` : ""}
 ${s.house ? `<p style="margin: 14px 0 0; max-width: 640px; font-size: 17px; color: ${shortOf(s, FUNDED[FUNDED.length - 1].stack * 1e6) ? SHORT : "#1E1B22"}">${houseLine(s.house.usdcMicro)}</p>` : ""}
 <div style="margin-top: 24px; overflow-x: auto"><table style="width: 100%; min-width: 560px; border-collapse: collapse; font-size: 15px">

@@ -23,7 +23,18 @@ export const FUNDED = ["I", "II", "III", "IV", "V"].map((n, i) => ({ name: "fund
 // The funded rank of a challenge or funded account, by its size.
 export const fundedOf = (micro: number) => FUNDED.find((f) => f.stack * 1e6 === micro) || FUNDED[0];
 export const X_US = "housemoneygg"; // our account on x
-export const RULES = { winPct: 5, winPcts: [3, 6, 9, 12, 15], drawBelow: 3, stopPct: 10, wins: 3, days: 3, sessionsPerDay: 3, opensPerDay: 50, packUsd: 1, steadyX: 3, hardcoreX: 10, challengeWinPct: 10, challengeStack: 100 };
+export const ADMIN_BOT = "3171901618"; // its owner can give lives (the api checks the same id)
+export const RULES = { winPcts: [3, 6, 9, 12, 15], drawBelow: 3, stopPct: 10, stepPct: 10, wins: 3, days: 3, livesCap: 3, packLives: 5, opensPerDay: 50, packUsd: 5, steadyX: 3, hardcoreX: 10, challengeWinPct: 10, challengeStack: 100 };
+// Lives, as the api counts them: the free ones are the whole days since lifeAt, up to livesCap, plus bought and given ones.
+type Lives = { lifeAt?: number; lives?: number };
+export const freeLives = (a: Lives, now: number) => a.lifeAt == null ? RULES.livesCap : Math.min(RULES.livesCap, Math.max(0, Math.floor((now - a.lifeAt) / 86400)));
+export const livesOf = (a: Lives, now: number) => freeLives(a, now) + (a.lives || 0);
+// A funded account's closing line and the equity that moves it up next. The line starts stepPct under the start and
+// moves up a step with every step of profit made, counting profit already paid out.
+export function lineOf(a: { startMicro: number; steps?: number; claimedMicro?: number }) {
+  const step = Math.round((a.startMicro * RULES.stepPct) / 100), steps = a.steps || 0, paid = a.claimedMicro || 0;
+  return { step, line: steps > 0 ? Math.max(a.startMicro, a.startMicro + (steps - 1) * step - paid) : a.startMicro - step, next: a.startMicro + (steps + 1) * step - paid, locked: Math.max(0, (steps - 1) * step - paid) };
+}
 // Which funded ranks the house can fund now, the same words as the api's /house. A pass at a bigger one waits.
 export function houseLine(held: number) {
   const n = FUNDED.filter((r) => r.stack * 1e6 <= held).length;

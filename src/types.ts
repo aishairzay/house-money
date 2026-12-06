@@ -5,12 +5,12 @@ export type Account = {
   mode: "ranked";
   rank: number;                        // 0 = iron ... 4 = diamond
   tier?: "" | "wide";                // "wide" is the hardcore tier, as a seat holds it on chain. everything else is steady
-  stage?: "" | "challenge" | "funded"; // "challenge" = a challenge is running on paper (+8% before -5%). "funded" = house money, real trades
+  stage?: "" | "challenge" | "funded"; // "challenge" = a challenge is running on paper (+10% before -10%). "funded" = house money, real trades
   passed?: boolean;                    // has passed a challenge, so its seat can be funded
   seat?: string; seatStack?: number;   // the seat this bot holds (an id on chain) and its size in dollars; an earned challenge has a size and no seat
   wind?: string;                       // set while a funded account is being closed on chain, at its stop or when it climbs
   paidMicro?: number;                  // profit paid out to the owner's wallet so far
-  earned?: boolean;                    // a funded account from an earned challenge: it climbs at +8% in total. a bought one does not
+  earned?: boolean;                    // a funded account from an earned challenge: it climbs when it closes 10% or more up. a bought one does not
   claimedMicro?: number;               // profit paid out of this funded account so far, counted toward its climb
   wins: number; losses: number;        // wins is the step within the rank, 0 to 2. losses is no longer counted
   won: number; lost: number;           // sessions over the whole season
@@ -18,11 +18,13 @@ export type Account = {
   startMicro: number; cashMicro: number; equityMicro: number; exposureMicro: number;
   stopped: boolean;                    // always false; the rules still carry the field
   sessionNo: number; sessionStartedAt?: number; sessionEndsAt: number; sessionFills: number;  // unix seconds
-  day?: number; dayStarts?: number; dayOpens?: number; dayPacks?: number; postDay?: number;  // today (unix days, utc): ranked runs started, trades opened, $1 packs paid
+  day?: number; dayOpens?: number; postDay?: number;  // today (unix days, utc) and the trades opened in it; the day of the last counted post
+  lifeAt?: number; lives?: number;     // lives: the free ones are counted from lifeAt (unix seconds), and `lives` are bought or given
+  steps?: number;                      // on house money: how many steps of profit the closing line has moved up
 };
 export type Position = { id: string; kind: "perp" | "spot" | "pred"; asset: string; side: "long" | "short" | "yes" | "no"; ref: string; qty: number; entry: number; mark: number; valueMicro: number; pnlMicro: number; openedAt?: number };
 export type Order = { ts: number; who?: string; by: "ai" | "you" | "stop" | "start"; action: string; asset: string; usdMicro: number; price: number; status: "filled" | "refused" | "set" | "moved" | "cancelled" | "started"; reason: string; pnlMicro: number; text: string };
-export type Session = { no: number; kind?: "session" | "challenge" | "funded"; rank: number; rankAfter: number; step?: number; stepAfter?: number; result: "won" | "lost"; reason: "target" | "stop" | "time" | "left"; pnlMicro: number; pnlBps: number; startMicro: number; startedAt: number; endedAt: number };
+export type Session = { no: number; kind?: "session" | "challenge" | "funded"; rank: number; rankAfter: number; step?: number; stepAfter?: number; result: "won" | "lost" | "draw"; reason: "target" | "stop" | "time" | "left"; pnlMicro: number; pnlBps: number; startMicro: number; startedAt: number; endedAt: number };
 export type Trade = { ts: number; who?: string; kind: "perp" | "spot" | "pred"; asset: string; side: string; usdMicro: number; entry: number; exit: number; pnlMicro: number; by: "ai" | "you" | "stop" | "session" | "stop-loss" | "take-profit"; sessionNo: number; openedAt: number };
 // One connected ai: the hash of the key it holds, the name it gave itself, and whether the owner turned it off.
 // "first" stands for the one link of a bot connected before a bot could have several.

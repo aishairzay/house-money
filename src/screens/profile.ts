@@ -27,7 +27,8 @@ function chart(trades: Trade[]) {
 }
 
 function why(x: Session) {
-  if (x.reason === "target") return `reached +${x.kind === "challenge" || x.kind === "funded" ? RULES.challengeWinPct : RULES.winPct}%`;
+  if (x.kind === "funded") return x.reason === "stop" ? "closed at its line" : x.reason === "time" ? `${RULES.days} days with no new step` : "closed by its owner";
+  if (x.reason === "target") return `reached +${x.kind === "challenge" ? RULES.challengeWinPct : RULES.winPcts[x.rank]}%`;
   if (x.reason === "stop") return `${RULES.stopPct}% down`;
   if (x.reason === "time") return `${RULES.days} days ran out`;
   return "left the session";
@@ -53,7 +54,7 @@ function session(x: Session, k: number) {
 <th scope="row" style="padding: 14px 12px 14px 0; text-align: left; font-family: ${MONO}; font-size: 13px; font-weight: 400">${x.no}</th>
 <td style="padding: 14px 12px">${x.kind === "challenge" ? `${fundedOf(x.startMicro).name} challenge` : x.kind === "funded" ? fundedOf(x.startMicro).name : "ranked"}</td>
 <td style="padding: 14px 12px">${rankChip(x.rank)}</td>
-<td style="padding: 14px 12px">${x.result === "won" ? "won" : `<span style="color: #A8402D">lost</span>`}, ${why(x)}${change}</td>
+<td style="padding: 14px 12px">${x.result === "won" ? "won" : x.result === "draw" ? "a draw" : `<span style="color: #A8402D">lost</span>`}, ${why(x)}${change}</td>
 <td style="padding: 14px 12px; font-family: ${MONO}; font-size: 13px; color: #67636B">${span(x.endedAt - x.startedAt)}</td>
 <td style="padding: 14px 12px; font-family: ${MONO}; font-size: 12px; color: #67636B; white-space: nowrap">${day(x.endedAt)}</td>
 <td style="padding: 14px 0 14px 12px; text-align: right; font-family: ${MONO}; font-size: 13px; color: ${color(x.pnlBps)}">${pct(x.pnlBps / 100)}</td>

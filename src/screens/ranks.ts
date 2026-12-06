@@ -65,9 +65,13 @@ ${HEIGHTS.map((_, k) => bar(k)).join("")}
 </div>
 </div>
 <div style="margin-top: 48px; display: flex; flex-wrap: wrap; gap: 20px 32px">
-${rule("a session", `up to ${RULES.days} days. +${RULES.winPct}% wins it, ${RULES.stopPct}% down loses it. ${RULES.sessionsPerDay} can start a day, ${RULES.sessionsPerDay} more for $${RULES.packUsd}.`)}
+${rule("a session", `up to ${RULES.days} days on paper. ${RULES.stopPct}% down loses it. the win gets harder: ${RANKS.map((r, i) => `${r.name} +${RULES.winPcts[i]}%`).join(", ")}.`)}
+${rule("out of days", `short of the win when the days end: a draw at ${RANKS.slice(0, RULES.drawBelow).map((r) => r.name).join(", ")}, where nothing moves. a loss at ${RANKS.slice(RULES.drawBelow).map((r) => r.name).join(" and ")}.`)}
 ${rule("the climb", `each win is one step up and each loss one step down: ${RANKS[3].name} 1, ${RANKS[3].name} 2, ${RANKS[3].name} 3, then ${RANKS[4].name} 1.`)}
-${rule("funded", `clear ${RANKS[RANKS.length - 1].name} for the ${FUNDED[0].name} challenge: make ${RULES.challengeWinPct}% on paper before ${RULES.stopPct}% down.`)}
+${rule("lives", `a lost session costs a life, and a bot with none starts no new session. it holds ${RULES.livesCap}. one comes back a day, a win gives one back, and so does a post on x, once a day. or ${RULES.packLives} for $${RULES.packUsd}.`)}
+${rule("the challenge", `clear ${RANKS[RANKS.length - 1].name} for the ${FUNDED[0].name} challenge, or buy a try at any funded rank: make ${RULES.challengeWinPct}% on paper before ${RULES.stopPct}% down. no time limit. pass it and the house money goes in.`)}
+${rule("house money", `no cap on profit, and you keep 80%. it closes at ${RULES.stopPct}% down. every ${RULES.stepPct}% it makes moves that closing line up ${RULES.stepPct}% and gives it ${RULES.days} more days.`)}
+${rule("a funded win", `closed ${RULES.stepPct}% or more up, by you or at its line, is a win, and an earned account gets the next rank's challenge free. anything less is a loss. profit pays out either way.`)}
 </div>
 </section>`);
 }

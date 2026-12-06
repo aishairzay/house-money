@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "name": "the account cannot go over 3 times its size, or 10 on a hardcore seat, and stops at 5 percent down",
+  "name": "the account cannot go over 3 times its size, or 10 on a hardcore seat, and stops at 10 percent down",
   "actors": {
     "Engine": "engine"
   },
@@ -115,7 +115,7 @@
       "data": {
         "seq": 2,
         "exposureMicro": 2000000000,
-        "equityMicro": 940000000,
+        "equityMicro": 890000000,
         "rank": 0,
         "wins": 0,
         "losses": 0
@@ -128,7 +128,7 @@
       "data": {
         "seq": 2,
         "exposureMicro": 2000000000,
-        "equityMicro": 940000000,
+        "equityMicro": 890000000,
         "stopped": true,
         "rank": 0,
         "wins": 0,
@@ -141,7 +141,7 @@
       "data": {
         "seq": 3,
         "exposureMicro": 2500000000,
-        "equityMicro": 940000000,
+        "equityMicro": 890000000,
         "stopped": true,
         "rank": 0,
         "wins": 0,

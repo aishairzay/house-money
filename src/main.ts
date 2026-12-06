@@ -38,7 +38,7 @@ let missing = false;                   // the bot profile asked for does not exi
 let loaded = "";                       // which markets or profile the current screen has asked for
 let houseAsked = false;                // the house is read once per page load, and again each time the funded screen opens
 const draft: Record<string, string> = {}; // what is typed in the form inputs, kept across redraws
-const INPUTS = ["botname", "signer", "postlink"];
+const INPUTS = ["botname", "signer", "postlink", "givehandle", "givecount"];
 
 const path = () => location.pathname.replace(/\/+$/, "") || "/";
 // An ai that set itself up sends its person to /app/connect?key=<hash of its key>. It is kept for 30 minutes, so
@@ -262,7 +262,7 @@ const actions: Record<string, (el: HTMLElement) => any> = {
     let id = localStorage.getItem(kept);
     if (!id) {
       id = "r" + nonce();
-      // The wallet pays into the house account. The app's rules fix the price at $1 and where the money goes.
+      // The wallet pays into the house account. The app's rules fix the price and where the money goes.
       await sdk.set(`runs/${id}`, { botId: s.bot.id, owner: s.user.address, fee: RULES.packUsd * 1e6, at: Math.floor(Date.now() / 1000) }, { onchain: true });
       localStorage.setItem(kept, id);
     }
@@ -281,6 +281,7 @@ const actions: Record<string, (el: HTMLElement) => any> = {
   }),
   fund: () => act(async () => { await call("fund", {}); loaded = ""; }),
   claim: () => act(async () => { await call("claim", {}); loaded = ""; }),
+  give: () => act(async () => { await call("give", { handle: draft.givehandle || "", n: draft.givecount || "5" }); }),
   signin: () => {
     if (s.user || (!s.known && localStorage.getItem("hm:in"))) return go("/app");
     wantApp = true;
@@ -441,7 +442,10 @@ function mountLanding() {
   ladderRule(-1);
   let t = 0;
   heroFrame(0);
-  heroTimer = setInterval(() => { t = (t + 1) % (N + 3); heroFrame(t); }, 1400);
+  // The line over the paste box names the ais it works with, one after another.
+  const AIS = ["your ai", "claude", "grokbot", "hermes", "dot", "muse"];
+  let tick = 0;
+  heroTimer = setInterval(() => { t = (t + 1) % (N + 3); heroFrame(t); if (++tick % 2 === 0) $("l-ai").textContent = AIS[(tick / 2) % AIS.length]; }, 1400);
   ask("pay");
 }
 

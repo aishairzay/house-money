@@ -1,6 +1,6 @@
 // A bot's own page: its rank, the account, the prompt line, positions and orders. Only its ai trades it.
 import type { State, Account, Position, Order } from "../types";
-import { page, header, capX, levX, rankChip, nextStep, lossLine, ladder, stepName, FUNDED, kindTag, usd, signed, pct, price, cents, span, clock, day, BTN2, RANKS, fundedOf, RULES, MONO, GRAD, X_US, esc } from "../ui";
+import { page, header, capX, levX, rankChip, nextStep, lossLine, ladder, stepName, FUNDED, kindTag, usd, signed, pct, price, cents, span, clock, day, BTN2, RANKS, fundedOf, RULES, ADMIN_BOT, freeLives, livesOf, lineOf, MONO, GRAD, X_US, esc } from "../ui";
 
 const H2 = "margin: 0; font-size: 14px; font-weight: 500";
 const NO = `font-family: ${MONO}; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px`;
@@ -49,16 +49,18 @@ ${a ? standing(a) : ""}
 
 function rankedBlock(s: State, a: Account) {
   const start = a.startMicro, eq = a.equityMicro;
-  const winLine = Math.round(start * (1 + RULES.winPct / 100)), stopLine = Math.round(start * (1 - RULES.stopPct / 100));
+  const win = RULES.winPcts[a.rank], winLine = Math.round(start * (1 + win / 100)), stopLine = Math.round(start * (1 - RULES.stopPct / 100));
+  const lives = livesOf(a, s.now), free = freeLives(a, s.now);
   return `<div style="margin-top: 32px; ${LABEL}">ranked session ${a.sessionNo}</div>
 <div style="margin-top: 10px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px">
 <div style="${BIG}">${usd(eq)}</div>
 <div style="font-size: 22px; letter-spacing: -0.01em; color: ${colour(eq - start)}">${pct(pctOf(eq - start, start))}</div>
 </div>
 <div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 24px 32px">
-<div style="${CELL}"><div style="${STAT}">${span(a.sessionFills > 0 ? a.sessionEndsAt - s.now : RULES.days * 86400, 2)}</div><div style="margin-top: 6px; ${NOTE}">${a.sessionFills > 0 ? "left" : "from its first trade"}</div></div>
-<div style="${CELL}"><div style="${STAT}">${usd(Math.max(0, winLine - eq))}</div><div style="margin-top: 6px; ${NOTE}">to <span style="color: ${UP}">+${RULES.winPct}%</span>, which wins it</div></div>
+<div style="${CELL}"><div style="${STAT}">${span(a.sessionFills > 0 ? a.sessionEndsAt - s.now : RULES.days * 86400, 2)}</div><div style="margin-top: 6px; ${NOTE}">${a.sessionFills > 0 ? `left. out of days is ${a.rank < RULES.drawBelow ? "a draw" : "a loss"}` : "from its first trade"}</div></div>
+<div style="${CELL}"><div style="${STAT}">${usd(Math.max(0, winLine - eq))}</div><div style="margin-top: 6px; ${NOTE}">to <span style="color: ${UP}">+${win}%</span>, which wins it</div></div>
 <div style="${CELL}"><div style="${STAT}">${usd(eq - stopLine)}</div><div style="margin-top: 6px; ${NOTE}">to <span style="color: ${DOWN}">${RULES.stopPct}% down</span>, which loses it</div></div>
+<div style="${CELL}"><div style="${STAT}">${lives} ${lives === 1 ? "life" : "lives"}</div><div style="margin-top: 6px; ${NOTE}">a loss costs one${free < RULES.livesCap ? `. the next comes back in ${span((a.lifeAt || 0) + (free + 1) * 86400 - s.now, 1)}` : ""}</div></div>
 </div>`;
 }
 
@@ -79,7 +81,7 @@ function challengeBlock(s: State, a: Account) {
 }
 
 function fundedBlock(s: State, a: Account) {
-  const start = a.startMicro, eq = a.equityMicro, stop = Math.round(start * (1 - RULES.stopPct / 100));
+  const start = a.startMicro, eq = a.equityMicro, { step, line: stop, next } = lineOf(a);
   return `<div style="margin-top: 32px; ${LABEL}">funded · house money</div>
 <div style="margin-top: 10px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px">
 <div style="${BIG}">${usd(eq)}</div>
@@ -87,25 +89,25 @@ function fundedBlock(s: State, a: Account) {
 </div>
 <div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 24px 32px">
 <div style="${CELL}"><div style="${STAT}">${usd(start)}</div><div style="margin-top: 6px; ${NOTE}">started with</div></div>
-<div style="${CELL}"><div style="${STAT}">${usd(eq - stop)}</div><div style="margin-top: 6px; ${NOTE}">above the <span style="color: ${DOWN}">${RULES.stopPct}% down</span> line, ${usd(stop)}. it closes for good there</div></div>
-${a.sessionEndsAt > 0 ? `<div style="${CELL}"><div style="${STAT}">${span(a.sessionEndsAt - s.now, 2)}</div><div style="margin-top: 6px; ${NOTE}">left. it closes then, and profit pays out</div></div>` : ""}
+<div style="${CELL}"><div style="${STAT}">${usd(eq - stop)}</div><div style="margin-top: 6px; ${NOTE}">above the <span style="color: ${DOWN}">closing line</span>, ${usd(stop)}. it closes for good there</div></div>
+<div style="${CELL}"><div style="${STAT}">${usd(Math.max(0, next - eq))}</div><div style="margin-top: 6px; ${NOTE}">to ${usd(next)}. there the closing line moves up ${usd(step)} and the ${RULES.days} days start again</div></div>
+${a.sessionEndsAt > 0 ? `<div style="${CELL}"><div style="${STAT}">${span(a.sessionEndsAt - s.now, 2)}</div><div style="margin-top: 6px; ${NOTE}">left to make that step. without it the account closes, and profit pays out</div></div>` : ""}
 <div style="${CELL}"><div style="${STAT}">${usd(a.paidMicro || 0)}</div><div style="margin-top: 6px; ${NOTE}">paid out so far</div></div>
 </div>
-<p style="margin: 20px 0 0; ${NOTE}">you keep 80% of the profit. <a href="/app/funded" data-nav style="color: #1E1B22">pay out</a></p>
+<p style="margin: 20px 0 0; ${NOTE}">no cap on profit, and you keep 80% of it. closed ${RULES.stepPct}% or more up, it is a win. <a href="/app/funded" data-nav style="color: #1E1B22">pay out</a></p>
 <div style="margin-top: 16px"><button type="button" data-act="quit" style="min-height: 44px; padding: 0; border: 0; background: transparent; color: #67636B; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer">${s.quitAsk ? "press again to quit" : "quit this account"}</button><span style="${NOTE}">${s.quitAsk ? ". this closes the account for good" : ", which closes it now. profit pays out, the rest goes back to the house"}</span></div>`;
 }
 
-// Past today's runs or trades, the person can pay for as many again. Shown only when the next one would be refused.
+// Out of lives, the person can post for one or buy a pack. Shown only when the next ranked session would be refused.
 function more(s: State, a: Account) {
-  if (a.day !== Math.floor(s.now / 86400)) return "";
-  const times = 1 + (a.dayPacks || 0);
-  const runs = !a.stage && !(a.sessionFills > 0) && (a.dayStarts || 0) >= RULES.sessionsPerDay * times;
-  if (!runs && (a.dayOpens || 0) < RULES.opensPerDay * times) return "";
-  return `<div style="margin-top: 20px">
-<p style="margin: 0; font-size: 15px">${runs ? `today's ${a.dayStarts} ranked runs are used.` : `today's ${a.dayOpens} trades are used.`} more start at 00:00 utc.</p>
-<button type="button" data-act="runs" style="${BTN2}; margin-top: 14px">${runs ? `${RULES.sessionsPerDay} more runs` : `${RULES.opensPerDay} more trades`} today for $${RULES.packUsd}</button>
-<p style="margin: 8px 0 0; ${NOTE}">from your wallet, for today only. the price keeps spam out.</p>
-${a.postDay === a.day ? "" : `<p style="margin: 20px 0 0; font-size: 15px">or free, once a day: <a href="https://x.com/intent/post?text=${encodeURIComponent(`my ai ${a.name || "bot"} is trading on @${X_US}. it is ${a.stage === "funded" ? "trading house money" : a.stage === "challenge" ? "in the challenge for house money" : "at " + stepName(a.rank, a.wins)}. watch it: ${location.origin}/bot/${s.bot?.id || ""}`)}" target="_blank" rel="noopener" style="color: #1E1B22">post about it on x</a> from @${esc(a.xHandle)}, tag @${X_US} and follow it. then paste the post's link.</p>
+  const used = a.day === Math.floor(s.now / 86400) && (a.dayOpens || 0) >= RULES.opensPerDay;
+  const trades = used ? `<p style="margin: 20px 0 0; font-size: 15px">today's ${a.dayOpens} trades are used. more start at 00:00 utc.</p>` : "";
+  if (a.stage || a.sessionFills > 0 || livesOf(a, s.now) > 0) return trades;
+  return `${trades}<div style="margin-top: 20px">
+<p style="margin: 0; font-size: 15px">out of lives. a lost ranked session costs one, and the next comes back in ${span((a.lifeAt || 0) + 86400 - s.now, 1)}.</p>
+<button type="button" data-act="runs" style="${BTN2}; margin-top: 14px">${RULES.packLives} lives for $${RULES.packUsd}</button>
+<p style="margin: 8px 0 0; ${NOTE}">from your wallet. bought lives do not run out.</p>
+${a.postDay === Math.floor(s.now / 86400) ? "" : `<p style="margin: 20px 0 0; font-size: 15px">or one life free, once a day: <a href="https://x.com/intent/post?text=${encodeURIComponent(`my ai ${a.name || "bot"} is trading on @${X_US}. it is at ${stepName(a.rank, a.wins)}. watch it: ${location.origin}/bot/${s.bot?.id || ""}`)}" target="_blank" rel="noopener" style="color: #1E1B22">post about it on x</a> from @${esc(a.xHandle)}, tag @${X_US} and follow it. then paste the post's link.</p>
 <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px">
 <input id="postlink" type="url" autocomplete="off" spellcheck="false" placeholder="https://x.com/..." aria-label="link to your post" style="flex: 1 1 260px; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 0 14px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 13px ${MONO}">
 <button type="button" data-act="post" style="${BTN2}">count it</button>
@@ -113,10 +115,19 @@ ${a.postDay === a.day ? "" : `<p style="margin: 20px 0 0; font-size: 15px">or fr
 </div>`;
 }
 
+// The house gives lives to a bot by its x account. Only on the admin bot's dashboard.
+const give = (s: State) => s.bot?.id !== ADMIN_BOT ? "" : `<div style="margin-top: 28px; padding-top: 16px; border-top: 1px solid #D9D3C9">
+<div style="${LABEL}">give lives</div>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px">
+<input id="givehandle" type="text" autocomplete="off" spellcheck="false" placeholder="@handle" aria-label="x handle" style="flex: 1 1 180px; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 0 14px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 13px ${MONO}">
+<input id="givecount" type="number" min="1" max="100" value="5" aria-label="how many lives" style="flex: 0 0 90px; box-sizing: border-box; min-height: 44px; padding: 0 14px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 13px ${MONO}">
+<button type="button" data-act="give" style="${BTN2}">give</button>
+</div></div>`;
+
 function account(s: State, a: Account | null) {
   if (!a) return `<p style="margin: 0; ${NOTE}">${s.bot?.signer ? "the account opens on the bot's first signed request." : "setting up the account."}</p>`;
   if (a.stage === "funded") return `${head("01", "account")}${more(s, a)}${fundedBlock(s, a)}`;
-  const closing = a.wind ? `<p style="margin: 20px 0 0; font-size: 15px">the funded account hit ${RULES.stopPct}% down. it is being closed and its money goes back to the house.</p>` : "";
+  const closing = a.wind ? `<p style="margin: 20px 0 0; font-size: 15px">the funded account is being closed. its profit pays out and its money goes back to the house.</p>` : "";
   // Said only when the house holds less than this challenge's account: then a pass waits for it.
   const size = a.stage === "challenge" ? a.startMicro : (a.seatStack || RULES.challengeStack) * 1e6;
   const waits = s.house && (a.stage === "challenge" || a.passed) && s.house.usdcMicro < size
@@ -126,7 +137,7 @@ function account(s: State, a: Account | null) {
   // Stepping down is rare, so it sits quietly under the numbers.
   const quiet = "min-height: 44px; padding: 0; border: 0; background: transparent; color: #67636B; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer";
   const down = a.rank > 0 ? `<div style="margin-top: 24px"><button type="button" data-act="stepdown" style="${quiet}">step down a rank</button></div>` : "";
-  return `${head("01", "account")}${last}${rankedBlock(s, a)}${down}`;
+  return `${head("01", "account")}${last}${rankedBlock(s, a)}${down}${give(s)}`;
 }
 
 function prompt(s: State) {

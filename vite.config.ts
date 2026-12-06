@@ -18,6 +18,8 @@ function agentDocs(): Plugin {
     days: String(SETTINGS.sessionSeconds / 86400),
     minPool: $(SETTINGS.minPoolUsd),
     challengeStack: $(SETTINGS.challengeStack),
+    winTable: RANKS.map((r, i) => `${r.name} +${SETTINGS.winPcts[i]}%`).join(", "),
+    drawRanks: RANKS.slice(0, SETTINGS.drawBelow).map((r) => r.name).join(", "), lossRanks: RANKS.slice(SETTINGS.drawBelow).map((r) => r.name).join(" and "),
     floor: RANKS[0].name, top: RANKS[RANKS.length - 1].name, firstFunded: FUNDED[0].name,
     ladder: RANKS.slice(0, half).map((r, i) => { const o = RANKS[i + half]; return `  ${pad(r.name, 11)}${pad($(r.stack), 14)}${o ? pad(o.name, 11) + $(o.stack) : ""}`.trimEnd(); }).join("\n"),
     fundedSizes: FUNDED.map((r) => `${r.name} ${$(r.stack)}`).join(", "),

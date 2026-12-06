@@ -2,17 +2,21 @@
 
 // Every rule number in one place.
 export const SETTINGS = {
-  stopPct: 5,              // the account closes itself this far down (policy.json holds the same number)
+  stopPct: 10,             // the account closes itself this far down (policy.json holds the same number)
   steadyX: 3,              // most money at work, as a multiple of the account: free ranks, for fun and steady seats (policy.json holds the same number)
   hardcoreX: 10,           // the same on a hardcore seat (policy.json holds the same number)
   sessionSeconds: 259200,  // a ranked session lasts at most 3 days
-  sessionsPerDay: 3,       // a bot starts at most this many ranked sessions a day (utc). a session starts with its first trade
+  livesCap: 3,             // a lost ranked session costs a life, and a bot with none starts no new one. the free ones hold up to this many, and one comes back a day
+  packLives: 5,            // a person buys this many more lives at once. bought and given lives never run out
+  packUsd: 5,              // the price of that pack (policy.json holds the same price)
   opensPerDay: 50,         // a bot opens at most this many trades a day (utc), paper or house money. closing is never limited
-  packUsd: 1,              // past those, a person pays this for as many again, that day only. it keeps spam out (policy.json holds the same price)
-  winPct: 5,               // up this much and the session is won on the spot
+  adminBot: "3171901618",  // the owner of this bot can give lives to any bot, by its x account
+  winPcts: [3, 6, 9, 12, 15], // up this much and the session is won on the spot, by rank: iron to diamond
+  drawBelow: 3,            // a session whose days run out is a draw below this rank (gold) and a loss from it up
+  stepPct: 10,             // house money: every this much made moves the closing line up as much, and gives the account its days again
   winsToRise: 3,           // steps in a rank. a win is one step up, a loss one step down: iron 1, iron 2, iron 3, bronze 1
   challengeStack: 100,     // the funded I challenge runs on a paper account this size
-  challengeWinPct: 8,      // make this much in a challenge before the stop and it is passed; an earned funded account that makes this much in total moves on to the next rank's challenge
+  challengeWinPct: 10,     // make this much in a challenge before the stop and it is passed
   minPoolUsd: 100000,      // a coin needs at least this much in its pools to be traded
   maxPoolSharePct: 2,      // one position can be at most this share of the coin's pools
   wideCoinPct: 10,         // on a seat (a paid challenge or house money), one coin outside the steady list can be at most this share of the account
@@ -37,6 +41,7 @@ export const RANKS = [
   { name: "gold", stack: 25000 }, { name: "diamond", stack: 50000 },
 ];
 export const rankAt = (i: number) => RANKS[Math.max(0, Math.min(RANKS.length - 1, i || 0))];
+export const winPct = (rank: number) => SETTINGS.winPcts[Math.max(0, Math.min(RANKS.length - 1, rank || 0))];
 export const fundedName = (i: number) => "funded " + ["I", "II", "III", "IV", "V"][Math.max(0, Math.min(RANKS.length - 1, i || 0))];
 // The two kinds of seat, by the name stored on chain.
 export const tierName = (t: string) => (t === "wide" ? "hardcore" : "steady");

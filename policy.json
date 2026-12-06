@@ -130,7 +130,10 @@
       "dayOpens": "UInt?",
       "dayStarts": "UInt?",
       "dayPacks": "UInt?",
-      "postDay": "UInt?"
+      "postDay": "UInt?",
+      "steps": "UInt?",
+      "lifeAt": "UInt?",
+      "lives": "UInt?"
     },
     "indexes": [
       "xId",
@@ -140,7 +143,7 @@
     "rules": {
       "read": "true",
       "create": "@def.engine && @newData.seq == 0 && @newData.exposureMicro == 0 && @newData.stopped == false && @newData.equityMicro == @newData.startMicro && @newData.cashMicro == @newData.startMicro && @newData.rank == 0 && @newData.wins == 0 && @newData.losses == 0",
-      "update": "@def.engine && @newData.seq == @data.seq + 1 && (@newData.exposureMicro <= 3 * @newData.equityMicro || (@newData.tier == \"wide\" && @newData.exposureMicro <= 10 * @newData.equityMicro) || @newData.exposureMicro <= @data.exposureMicro || @newData.sessionNo != @data.sessionNo) && (@data.stopped == false || @newData.exposureMicro <= @data.exposureMicro || @newData.sessionNo != @data.sessionNo) && (@newData.stopped == true || 100 * @newData.equityMicro > 95 * @newData.startMicro) && (@newData.rank == @data.rank || @newData.rank == @data.rank + 1 || @newData.rank + 1 == @data.rank)",
+      "update": "@def.engine && @newData.seq == @data.seq + 1 && (@newData.exposureMicro <= 3 * @newData.equityMicro || (@newData.tier == \"wide\" && @newData.exposureMicro <= 10 * @newData.equityMicro) || @newData.exposureMicro <= @data.exposureMicro || @newData.sessionNo != @data.sessionNo) && (@data.stopped == false || @newData.exposureMicro <= @data.exposureMicro || @newData.sessionNo != @data.sessionNo) && (@newData.stopped == true || 100 * @newData.equityMicro > 90 * @newData.startMicro) && (@newData.rank == @data.rank || @newData.rank == @data.rank + 1 || @newData.rank + 1 == @data.rank)",
       "delete": "false"
     }
   },
@@ -410,7 +413,7 @@
     },
     "rules": {
       "read": "true",
-      "create": "$seatId != \"house\" && (@newData.owner == @user.address || (@user.address == @const.ENGINE && @newData.fee == 0)) && (@newData.stack == 100000000 || @newData.stack == 1000000000 || @newData.stack == 5000000000 || @newData.stack == 25000000000 || @newData.stack == 50000000000) && ((@newData.tier == \"standard\" && @newData.fee * 100 == @newData.stack * 7) || (@newData.tier == \"wide\" && @newData.fee * 100 == @newData.stack * 12) || (@newData.tier == \"standard\" && @newData.fee == 0 && (@newData.stack == 100000000 || @user.address == @const.ENGINE))) && @newData.at >= @time.now - 120 && @newData.at <= @time.now + 120",
+      "create": "$seatId != \"house\" && (@newData.owner == @user.address || (@user.address == @const.ENGINE && @newData.fee == 0)) && (@newData.stack == 100000000 || @newData.stack == 1000000000 || @newData.stack == 5000000000 || @newData.stack == 25000000000 || @newData.stack == 50000000000) && ((@newData.tier == \"standard\" && @newData.fee * 100 == @newData.stack * 4) || (@newData.tier == \"wide\" && @newData.fee * 100 == @newData.stack * 6) || (@newData.tier == \"standard\" && @newData.fee == 0 && (@newData.stack == 100000000 || @user.address == @const.ENGINE))) && @newData.at >= @time.now - 120 && @newData.at <= @time.now + 120",
       "update": "false",
       "delete": "false"
     },
@@ -431,7 +434,7 @@
     },
     "rules": {
       "read": "true",
-      "create": "@newData.owner == @user.address && @newData.fee == 1000000 && @newData.at >= @time.now - 120 && @newData.at <= @time.now + 120",
+      "create": "@newData.owner == @user.address && @newData.fee == 5000000 && @newData.at >= @time.now - 120 && @newData.at <= @time.now + 120",
       "update": "false",
       "delete": "false"
     },
