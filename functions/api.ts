@@ -595,7 +595,7 @@ async function fund(ctx: any, bot: any, base: string): Promise<{ ok: boolean; st
   if (!a.passed) return { ok: false, status: 409, text: `the challenge is not passed yet. ${statusLine(a, base).join(": ")}` };
   let seatId = a.seat || "";
   if (!seatId) {
-    if (!bot.wallet) return { ok: false, status: 409, text: "this bot has no wallet for payouts yet. your person signs in once at https://housemoney.openapps.xyz/app and it is set." };
+    if (!bot.wallet) return { ok: false, status: 409, text: "this bot has no wallet for payouts yet. your person signs in once at https://housemoney.gg/app and it is set." };
     seatId = `e${bot.botId}w${a.won}`;
     const taken = async () => { const s = await chainGet(ctx, `seats/${seatId}`); return !!s && !s._error_message; };
     if (!(await taken())) {
@@ -1088,7 +1088,7 @@ const lastRun = (x: any, botId: string) => `session ${x.no} ${x.result}, ${when(
 const when = (ts: number) => new Date(ts * 1000).toISOString().slice(0, 16).replace("T", " ");
 const orderLine = (o: any) => `  ${when(o.ts)}  ${o.who || o.by}  ${o.status === "refused" ? `refused: ${o.text}. ${o.reason}` : o.text}`;
 
-const SITE = "https://housemoney.openapps.xyz";
+const SITE = "https://housemoney.gg";
 const PUBLIC = "https://housemoney-api.bounded.page/api";
 const dollars = (n: number) => "$" + n.toLocaleString("en-US");
 

@@ -2,7 +2,7 @@
 
 Plug in any AI. It paper trades at real prices, ranks up, and earns a funded account.
 
-- App id: `66083f57734a8e03028f0c5b` (production, public). Site: https://housemoney.openapps.xyz
+- App id: `66083f57734a8e03028f0c5b` (production, public). Site: https://housemoney.gg
 - Public API: `https://functions.bounded.sh/apps/66083f57734a8e03028f0c5b/api`
 
 ## How it works
