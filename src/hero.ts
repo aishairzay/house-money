@@ -104,6 +104,21 @@ export function startHero(root: HTMLElement): () => void {
     c.font = `11px ${MONO}`; c.textBaseline = "alphabetic"; c.textAlign = "left";
     c.fillStyle = real ? INK : "#A8A29A"; c.fillText("funded by the house", pad, mid - 8);
     c.fillStyle = QUIET; c.fillText("paper trading", pad, mid + 18);
+
+    // Moments worth marking. Each new rank gives the value a small pulse. Crossing into house money is the big one:
+    // the house's colours wash over the screen, the dotted line lights up from the value outward, and rings and
+    // sparks burst from it. `up` and `boom` run from 0 to 1 while one plays.
+    const ms = (T: number) => (tt - T) * LOOP * RUN, out3 = (p: number) => 1 - (1 - p) ** 3;
+    const playing = (p: number) => !still && p >= 0 && p < 1;
+    const boom = ms(CROSS) / 1700, big = playing(boom);
+    const up = Math.min(...[1, 2, 3, 4].flatMap((j) => [P1[2] + (j * (CROSS - P1[2])) / 5, CROSS + (j * (1 - CROSS)) / 5]).map((T) => (playing(ms(T) / 520) ? ms(T) / 520 : 1)));
+    const house = (x0: number, x1: number) => { const g = c.createLinearGradient(x0, 0, x1, 0); g.addColorStop(0, "#F7B79A"); g.addColorStop(1, "#A8CBEC"); return g; };
+    if (big) {
+      c.globalAlpha = 0.7 * (1 - boom) ** 2; c.fillStyle = house(0, w); c.fillRect(0, 0, w, mid);
+      const reach = w * out3(boom);
+      c.globalAlpha = 1 - boom; c.strokeStyle = INK; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(headX - reach, mid); c.lineTo(headX + reach, mid); c.stroke();
+    }
     c.globalAlpha = fade;
 
     // house money: a soft fill from the line down to the dotted line
@@ -140,12 +155,34 @@ export function startHero(root: HTMLElement): () => void {
     const pct = (run.raw[head - (head % 4)] - run.raw[real ? cross : e1]) * (real ? 60 : 110);
     const num = real ? `$${Math.round(SIZES[k] * (1 + Math.max(0, pct) / 100)).toLocaleString()}` : climbing ? `${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%` : "$100";
     const rank = real ? FUNDED[k].name : PAPER[k], tag = real ? "real money" : "paper";
-    c.globalAlpha = 1; c.beginPath(); c.arc(headX, hy, 5, 0, 7); c.fillStyle = INK; c.fill(); c.globalAlpha = fade;
+    if (big) {
+      const glow = c.createRadialGradient(headX, hy, 0, headX, hy, 220);
+      glow.addColorStop(0, "#F7B79A"); glow.addColorStop(1, "rgba(247, 183, 154, 0)");
+      c.globalAlpha = (1 - boom) ** 2; c.fillStyle = glow; c.fillRect(headX - 220, hy - 220, 440, 440);
+      c.strokeStyle = INK;
+      for (const late of [0, 0.16, 0.32]) {
+        const q = (boom - late) / (1 - late);
+        if (q > 0) { c.globalAlpha = 1 - q; c.lineWidth = 0.5 + 3 * (1 - q); c.beginPath(); c.arc(headX, hy, 5 + Math.min(w, h) * 0.5 * out3(q), 0, 7); c.stroke(); }
+      }
+      c.fillStyle = INK; c.globalAlpha = 1 - boom;
+      for (let i = 0; i < 22; i++) {
+        const a = (i / 22) * 6.283 + ((i * 53) % 7) * 0.05, far = (70 + ((i * 37) % 9) * 22) * out3(boom);
+        c.beginPath(); c.arc(headX + Math.cos(a) * far, hy + Math.sin(a) * far, 1 + ((i * 11) % 3) * 0.7, 0, 7); c.fill();
+      }
+    } else if (up < 1) {
+      c.globalAlpha = fade * (1 - up); c.strokeStyle = INK; c.lineWidth = 1.5;
+      c.beginPath(); c.arc(headX, hy, 5 + 22 * out3(up), 0, 7); c.stroke();
+    }
+    const swell = (big ? 6 * (1 - boom) ** 2 : 0) + (up < 1 ? 3 * Math.sin(up * Math.PI) : 0);
+    c.globalAlpha = 1; c.beginPath(); c.arc(headX, hy, 5 + swell, 0, 7); c.fillStyle = INK; c.fill(); c.globalAlpha = fade;
+    // The number jumps as it turns into dollars, and the tag jumps as the rank on it changes.
+    const pop = (by: number, x: number, y: number, draw: () => void) => { c.save(); c.translate(x, y); c.scale(1 + by, 1 + by); draw(); c.restore(); };
+    const jump = big ? Math.max(0, 1 - boom * 3) ** 2 : 0, hop = Math.max(jump, up < 1 ? (1 - up) ** 2 : 0);
     c.textAlign = "left"; c.font = `300 ${w < 760 ? 26 : 34}px ${SANS}`; c.fillStyle = INK;
-    c.fillText(num, headX + 14, hy - 10);
+    pop(0.4 * jump, headX + 14, hy - 10, () => c.fillText(num, 0, 0));
     c.font = `11px ${MONO}`;
     const rw = c.measureText(rank).width + 14;
-    c.fillRect(headX + 14, hy, rw, 19); c.fillStyle = "#F3F0EA"; c.fillText(rank, headX + 21, hy + 13);
+    pop(0.3 * hop, headX + 14, hy + 9.5, () => { c.fillRect(0, -9.5, rw, 19); c.fillStyle = "#F3F0EA"; c.fillText(rank, 7, 3.5); });
     c.fillStyle = QUIET; if (w >= 760) c.fillText(tag, headX + 14 + rw + 8, hy + 13);
     if (last && real) { c.fillStyle = INK; c.fillText(`$${paid.reduce((n, p) => n + p.usd, 0).toLocaleString()} paid to you`, headX + 14, hy + 36); }
     c.globalAlpha = 1;
