@@ -216,7 +216,7 @@ function orderRow(o: Order, last: boolean) {
 
 export function dashboard(s: State): string {
   const a = s.acct;
-  const limits = a ? `<p style="margin: 20px 0 0; font-family: ${MONO}; font-size: 12px; color: #67636B">open trades ${usd(a.exposureMicro)} of ${usd(a.equityMicro * capX(a))} max (${capX(a)}x the account)</p>` : "";
+  const limits = a ? `<p style="margin: 20px 0 0; font-family: ${MONO}; font-size: 12px; color: #67636B">open trades ${usd(a.exposureMicro)}${capX(a) ? ` of ${usd(a.equityMicro * capX(a))} max (${capX(a)}x the account)` : ", up to phoenix's limit for each market"}</p>` : "";
   const positions = s.positions.length
     ? s.positions.map((p, i) => positionRow(p, i === s.positions.length - 1, a!.equityMicro)).join("")
     : `<p style="margin: 0; padding: 16px 0; ${NOTE}">no open positions.</p>`;

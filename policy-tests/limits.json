@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "name": "the account cannot go over 3 times its size, or 10 on a hardcore seat, and stops at 10 percent down",
+  "name": "paper has no size limit in the rules, house money cannot go over 3 times its size, or 10 on hardcore, and an account stops at 10 percent down",
   "actors": {
     "Engine": "engine"
   },
@@ -76,26 +76,13 @@
       "path": "accounts/a1",
       "data": {
         "seq": 1,
-        "exposureMicro": 2900000000,
+        "exposureMicro": 25000000000,
         "equityMicro": 999000000,
         "cashMicro": 999000000,
         "rank": 0,
         "wins": 0,
         "losses": 0
       }
-    },
-    {
-      "op": "set",
-      "path": "accounts/a1",
-      "data": {
-        "seq": 2,
-        "exposureMicro": 3600000000,
-        "equityMicro": 999000000,
-        "rank": 0,
-        "wins": 0,
-        "losses": 0
-      },
-      "shouldFail": true
     },
     {
       "op": "set",
