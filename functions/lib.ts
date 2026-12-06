@@ -69,7 +69,7 @@ export const CLIPS: [string, string][] = [
 export const tierName = (t: string) => (t === "wide" ? "hardcore" : "steady");
 // Most money at work, as a multiple of the account, by its tier.
 // The account's own limit on money at work. Only house money has one. Paper has none (0): there each perp goes as
-// far as Phoenix allows its market, which the engine reads from Phoenix every ten minutes (perpMarkets).
+// far as Phoenix allows its market, which the engine reads from Phoenix every hour (perpMarkets).
 export const capX = (a: any) => (a?.stage !== "funded" ? 0 : a.tier === "wide" ? SETTINGS.hardcoreX : SETTINGS.steadyX);
 
 // How leveraged a position is: its size over the account. A position smaller than the account is 1x, the same as a swap.
