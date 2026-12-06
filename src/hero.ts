@@ -1,139 +1,144 @@
-// The landing page's first screen: one example run, drawn as a balance line that loops. A prompt trades on paper and
-// loses, the prompt is rewritten, the line climbs the ranks, crosses the dotted line into house money and pays out.
-// It is an illustration, and says so. Every loop picks another prompt and another path.
-
+// The landing page's first screen: one example run, drawn as a balance line that loops. The current value stays in
+// the middle right and leaves a smooth trail, and the view pulls back until the whole run shows. A prompt is typed to
+// an ai and the line climbs slowly on paper. A second prompt is typed and it shoots up, crosses the dotted line into
+// house money and pays out. Then the trail clears, the value glides back to where it began, and another path starts.
 import { RANKS, FUNDED } from "./ui";
 
-const RUNS = [
-  { bad: "buy whatever is pumping right now.", good: "buy sol only while it holds above its 4 hour average. cut any loser at 2%." },
-  { bad: "go 10x long on every dip.", good: "long btc dips at 2x. stop at 3%. one trade open at a time." },
-  { bad: "ape into every new meme.", good: "trade the 3 memes with the most volume. take profit at 8%, stop at 4%." },
-];
+const FIRST = "buy $nvidia when it dips. sell when it is back.";
+const SECOND = "trade with 3x leverage instead.";
 const PAPER = RANKS.map((r) => r.name), SIZES = FUNDED.map((r) => r.stack);
-const INK = "#1E1B22", QUIET = "#67636B", MONO = "'DM Mono', ui-monospace, monospace";
-const LOOP = 24000;                       // one run, in ms
-const EDIT = [0.2, 0.32], CROSS = 0.56;    // when the prompt is rewritten, and when the line crosses into house money
-const N = 480;
+const INK = "#1E1B22", QUIET = "#67636B", MONO = "'DM Mono', ui-monospace, monospace", SANS = "'Funnel Display', system-ui, sans-serif";
+const LOOP = 26000;                          // one run, in ms
+const RUN = 0.9, CLEAR = 0.95;               // the run ends, it holds, then from CLEAR the trail clears and the value glides back
+const P1 = [0.02, 0.1, 0.15], P2 = [0.4, 0.48, 0.53]; // each prompt: typing starts, typing ends, it has faded and applies
+const CROSS = 0.7;                           // when the line crosses into house money
+const N = 480, NEAR = 70;                    // points in a run, and how many the view holds before it starts pulling back
 
-type Run = { ys: number[]; pays: Array<{ i: number; usd: number }>; bad: string; good: string };
+type Run = { raw: number[]; calm: number[]; pays: Array<{ i: number; usd: number }> };
 
 // A path as heights from 0 (bottom) to 1 (top). The dotted line sits at 0.5.
 function path(seed: number): Run {
   let r = seed * 9301 + 49297;
   const rnd = () => ((r = (r * 9301 + 49297) % 233280), r / 233280);
-  const ys: number[] = [];
+  const raw: number[] = [];
   let wob = 0;
   for (let i = 0; i < N; i++) {
     const t = i / (N - 1);
-    wob = wob * 0.9 + (rnd() - 0.5) * 0.03;
-    const base = t < EDIT[0] ? 0.2 - 0.1 * (t / EDIT[0])                                   // the first prompt bleeds
-      : t < EDIT[1] ? 0.1                                                                  // flat while it is rewritten
-      : t < CROSS ? 0.1 + 0.4 * Math.pow((t - EDIT[1]) / (CROSS - EDIT[1]), 0.85)           // the climb on paper
-      : 0.5 + 0.4 * Math.pow((t - CROSS) / (1 - CROSS), 0.8);                              // house money
-    const calm = t >= EDIT[0] && t < EDIT[1] ? 0.15 : t < EDIT[0] ? 1.4 : 1;
-    ys.push(Math.min(0.94, Math.max(0.05, base + wob * calm)));
+    wob = wob * 0.88 + (rnd() - 0.5) * 0.022;
+    const base = t < P1[2] ? 0.14                                                           // nothing to trade on yet
+      : t < P2[2] ? 0.14 + 0.13 * ((t - P1[2]) / (P2[2] - P1[2]))                           // the first prompt: slowly up
+      : t < CROSS ? 0.27 + 0.23 * Math.pow((t - P2[2]) / (CROSS - P2[2]), 0.9)              // the second: it shoots up
+      : 0.5 + 0.42 * Math.pow((t - CROSS) / (1 - CROSS), 0.8);                              // house money
+    raw.push(Math.min(0.95, Math.max(0.05, base + wob * (t < P1[2] ? 0.2 : 1))));
   }
+  // The trail is the same path with the bumps taken out.
+  const calm = raw.map((_, i) => { let s = 0, n = 0; for (let k = Math.max(0, i - 14); k <= Math.min(N - 1, i + 14); k++) { s += raw[k]; n++; } return s / n; });
   // Profit is cashed four or five times on house money, each bigger than the last.
   const pays = [], count = 4 + Math.floor(rnd() * 2);
   for (let k = 0; k < count; k++) {
     const t = CROSS + ((k + 0.8 + rnd() * 0.3) / (count + 0.6)) * (1 - CROSS);
     pays.push({ i: Math.round(t * (N - 1)), usd: Math.round((SIZES[Math.min(4, k)] * (0.08 + rnd() * 0.1)) / 10) * 10 });
   }
-  const p = RUNS[seed % RUNS.length];
-  return { ys, pays, ...p };
+  return { raw, calm, pays };
 }
 
 export function startHero(root: HTMLElement): () => void {
   const canvas = root.querySelector("canvas") as HTMLCanvasElement, c = canvas.getContext("2d")!;
-  const el = (id: string) => root.querySelector(`[data-h="${id}"]`) as HTMLElement;
+  const chat = root.querySelector(".h-chat") as HTMLElement, words = root.querySelector('[data-h="prompt"]') as HTMLElement;
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let w = 0, h = 0, raf = 0, seed = Math.floor(Math.random() * 1000), run = path(seed), t0 = performance.now(), shown = "";
+  let w = 0, h = 0, raf = 0, seed = Math.floor(Math.random() * 1000), run = path(seed), next = path(seed + 1), t0 = performance.now(), shown = "";
 
   // The line runs between the words above it and the paste bar below it, wherever those are on this screen.
   let hi = 0, lo = 0;
   const size = () => {
     const d = Math.min(2, devicePixelRatio || 1), b = canvas.getBoundingClientRect();
     w = b.width; h = b.height; canvas.width = w * d; canvas.height = h * d; c.setTransform(d, 0, 0, d, 0, 0);
-    const panel = (root.querySelector(".h-panel") as HTMLElement).getBoundingClientRect().bottom - b.top;
-    hi = Math.max(h * (w < 760 ? 0 : 0.36), panel + 36);
+    hi = Math.max(h * (w < 760 ? 0 : 0.3), chat.getBoundingClientRect().bottom - b.top + 64);
     lo = h - (document.getElementById("l-bar")?.offsetHeight || 0) - (w < 760 ? 26 : 46);
-    if (still && run) frame(0);
+    if (still) frame(0);
   };
+  const Y = (y: number) => lo - y * (lo - hi);
 
-  // The line lives in the lower part of the screen, under the words.
-  const top = () => hi, bottom = () => lo, padX = () => (w < 760 ? 20 : 48);
-  const X = (i: number) => padX() + (i / (N - 1)) * (w - 2 * padX() - (w < 760 ? 28 : 80));
-  const Y = (y: number) => bottom() - y * (bottom() - top());
-
-  const prompt = (t: number) => {
-    // The first prompt, struck, then the second typed in.
-    const a = EDIT[0], b = EDIT[1], strike = a + (b - a) * 0.25;
-    if (t < a) return `<span>${run.bad}</span>`;
-    if (t < strike) return `<span style="text-decoration: line-through; color: ${QUIET}">${run.bad}</span>`;
-    const n = Math.round(Math.min(1, (t - strike) / (b - strike)) * run.good.length);
-    return `<span>${run.good.slice(0, n)}</span>${n < run.good.length ? `<span style="opacity: 0.5">|</span>` : ""}`;
+  // One prompt: typed, held a moment, then gone as it is applied.
+  const say = (t: number, p: number[], text: string) => {
+    const typed = Math.min(1, (t - p[0]) / (p[1] - p[0])), out = Math.max(0, (t - p[1]) / (p[2] - p[1]));
+    return { text: text.slice(0, Math.round(typed * text.length)), caret: typed < 1, alpha: out < 0.5 ? 1 : 2 - out * 2 };
   };
 
   function frame(now: number) {
     let t = ((now - t0) % LOOP) / LOOP;
-    if (now - t0 >= LOOP) { t0 = now; run = path(++seed); t = 0; }
-    const hold = 0.93, tt = still ? 1 : Math.min(1, t / hold), head = Math.round(tt * (N - 1)), cross = Math.round(CROSS * (N - 1));
-    const fade = still ? 1 : t > 0.97 ? 1 - (t - 0.97) / 0.03 : t < 0.015 ? t / 0.015 : 1;
+    if (now - t0 >= LOOP) { t0 = now; run = next; next = path(++seed + 1); t = 0; }
+    const tt = still ? 1 : Math.min(1, t / RUN), head = Math.round(tt * (N - 1)), cross = Math.round(CROSS * (N - 1));
+    // The ending: first the trail clears from its far end up to the value, then the value glides down to the next start.
+    const end = still ? 0 : Math.max(0, (t - CLEAR) / (1 - CLEAR)), wipe = Math.min(1, end * 2), glide = Math.max(0, end * 2 - 1), ease = glide * glide * (3 - 2 * glide);
+    const fade = (1 - wipe) * (still ? 1 : Math.min(1, t / 0.02));
+    // The value sits at headX. Behind it the trail takes the room to the left edge: at first a short stretch of it,
+    // then all of it, squeezed closer as the run gets longer.
+    const pad = w < 760 ? 20 : 48, headX = w * (w < 760 ? 0.56 : 0.66), dx = (headX - pad) / Math.max(head, NEAR);
+    const X = (i: number) => headX - (head - i) * dx;
+    // Near the value the line is as it moved. Further back it settles into the smooth trail.
+    const at = (i: number) => { const far = Math.min(1, (head - i) / 24); return Y(run.raw[i] + (run.calm[i] - run.raw[i]) * far); };
+    const from = Math.max(Math.max(0, head - Math.ceil((headX + 10) / dx)), Math.round(head * wipe * wipe * (3 - 2 * wipe)));
     c.clearRect(0, 0, w, h);
-    c.globalAlpha = fade;
 
     // the dotted line, and what is on each side of it
-    const mid = Y(0.5);
-    c.setLineDash([2, 6]); c.lineWidth = 1; c.strokeStyle = head >= cross ? INK : "#B4ADA2";
+    const mid = Y(0.5), real = head >= cross && wipe < 1, c0 = Math.max(cross, from);
+    c.setLineDash([2, 6]); c.lineWidth = 1; c.strokeStyle = real ? INK : "#B4ADA2";
     c.beginPath(); c.moveTo(0, mid); c.lineTo(w, mid); c.stroke(); c.setLineDash([]);
-    c.font = `11px ${MONO}`; c.textBaseline = "alphabetic";
-    c.fillStyle = head >= cross ? INK : "#A8A29A"; c.textAlign = "left"; c.fillText("funded by the house", padX(), mid - 8);
-    c.fillStyle = QUIET; c.fillText("paper trading", padX(), mid + 18);
+    c.font = `11px ${MONO}`; c.textBaseline = "alphabetic"; c.textAlign = "left";
+    c.fillStyle = real ? INK : "#A8A29A"; c.fillText("funded by the house", pad, mid - 8);
+    c.fillStyle = QUIET; c.fillText("paper trading", pad, mid + 18);
+    c.globalAlpha = fade;
 
     // house money: a soft fill from the line down to the dotted line
-    if (head > cross) {
-      const g = c.createLinearGradient(X(cross), 0, X(N - 1), 0); g.addColorStop(0, "#F7B79A"); g.addColorStop(1, "#A8CBEC");
-      c.beginPath(); c.moveTo(X(cross), mid);
-      for (let i = cross; i <= head; i++) c.lineTo(X(i), Math.min(mid, Y(run.ys[i])));
-      c.lineTo(X(head), mid); c.closePath(); c.globalAlpha = fade * 0.55; c.fillStyle = g; c.fill(); c.globalAlpha = fade;
+    if (real) {
+      const g = c.createLinearGradient(X(cross), 0, headX, 0); g.addColorStop(0, "#F7B79A"); g.addColorStop(1, "#A8CBEC");
+      c.beginPath(); c.moveTo(X(c0), mid);
+      for (let i = c0; i <= head; i++) c.lineTo(X(i), Math.min(mid, at(i)));
+      c.lineTo(headX, mid); c.closePath(); c.globalAlpha = fade * 0.55; c.fillStyle = g; c.fill(); c.globalAlpha = fade;
     }
     // the line itself: thin on paper, heavier on house money
-    c.lineJoin = "round"; c.lineCap = "round";
-    c.beginPath(); for (let i = 0; i <= Math.min(head, cross); i++) (i ? c.lineTo(X(i), Y(run.ys[i])) : c.moveTo(X(i), Y(run.ys[i])));
-    c.lineWidth = 2; c.strokeStyle = INK; c.stroke();
-    if (head > cross) { c.beginPath(); for (let i = cross; i <= head; i++) (i > cross ? c.lineTo(X(i), Y(run.ys[i])) : c.moveTo(X(i), Y(run.ys[i]))); c.lineWidth = 3; c.stroke(); }
+    c.lineJoin = "round"; c.lineCap = "round"; c.strokeStyle = INK;
+    c.beginPath(); for (let i = from; i <= (head >= cross ? cross : head); i++) (i > from ? c.lineTo(X(i), at(i)) : c.moveTo(X(i), at(i)));
+    c.lineWidth = 2; c.stroke();
+    if (real) { c.beginPath(); for (let i = c0; i <= head; i++) (i > c0 ? c.lineTo(X(i), at(i)) : c.moveTo(X(i), at(i))); c.lineWidth = 3; c.stroke(); }
 
-    // where the prompt was rewritten
-    const e = Math.round(EDIT[1] * (N - 1));
-    if (head >= e) { c.fillStyle = QUIET; c.textAlign = "left"; c.fillText("new prompt", X(e) - 4, Y(run.ys[e]) + 22); c.beginPath(); c.arc(X(e), Y(run.ys[e]), 3, 0, 7); c.fillStyle = INK; c.fill(); }
-    // profit paid out, each one rising a little as it fades in
-    // A phone has room for one amount at a time: the latest.
-    const last = run.pays.filter((p) => head >= p.i).pop();
-    for (const p of run.pays) if (head >= p.i) {
-      const age = Math.min(1, (head - p.i) / 14);
-      c.globalAlpha = fade * age; c.fillStyle = INK; c.textAlign = "center";
-      if (w >= 760 || (p === last && head - p.i < 40)) c.fillText(`+$${p.usd.toLocaleString()} paid`, Math.min(w - padX() - 40, X(p.i)), Y(run.ys[p.i]) - (w < 760 ? 40 : 14) - age * 6);
-      c.beginPath(); c.arc(X(p.i), Y(run.ys[p.i]), 3, 0, 7); c.fill(); c.globalAlpha = fade;
+    // where each prompt took hold
+    for (const p of [P1, P2]) {
+      const i = Math.round(p[2] * (N - 1));
+      if (head >= i && i >= from) { c.beginPath(); c.arc(X(i), at(i), 3, 0, 7); c.fillStyle = INK; c.fill(); }
     }
-    // the head of the line
-    const hx = X(head), hy = Y(run.ys[head]);
-    c.beginPath(); c.arc(hx, hy, 4.5, 0, 7); c.fillStyle = INK; c.fill();
-    c.font = `10px ${MONO}`; const tw = c.measureText("your ai").width + 14;
-    c.fillStyle = INK; c.fillRect(hx - tw / 2, hy - 30, tw, 18); c.fillStyle = "#F3F0EA"; c.textAlign = "center"; c.fillText("your ai", hx, hy - 17.5);
+    // profit paid out: a mark on the trail each time. The total rides with the value.
+    const paid = run.pays.filter((p) => head >= p.i), last = paid[paid.length - 1];
+    for (const p of paid) if (p.i >= from) {
+      const age = Math.min(1, (head - p.i) / 14);
+      c.globalAlpha = fade * age; c.fillStyle = INK;
+      c.beginPath(); c.arc(X(p.i), at(p.i), 3, 0, 7); c.fill(); c.globalAlpha = fade;
+    }
+
+    // the value itself: a dot, its number, and its rank on its own tag
+    const hy = Y(run.raw[head] + (next.raw[0] - run.raw[head]) * ease), climbing = tt >= P1[2], e1 = Math.round(P1[2] * (N - 1));
+    const k = real ? Math.max(0, Math.min(4, Math.floor(((tt - CROSS) / (1 - CROSS)) * 5))) : climbing ? Math.min(4, Math.floor(((tt - P1[2]) / (CROSS - P1[2])) * 5)) : 0;
+    const pct = (run.raw[head] - run.raw[real ? cross : e1]) * (real ? 60 : 110);
+    const num = real ? `$${Math.round(SIZES[k] * (1 + Math.max(0, pct) / 100)).toLocaleString()}` : climbing ? `${pct >= 0 ? "+" : ""}${pct.toFixed(1)}%` : "$100";
+    const rank = real ? FUNDED[k].name : PAPER[k], tag = real ? "real money" : "paper";
+    c.globalAlpha = 1; c.beginPath(); c.arc(headX, hy, 5, 0, 7); c.fillStyle = INK; c.fill(); c.globalAlpha = fade;
+    c.textAlign = "left"; c.font = `300 ${w < 760 ? 26 : 34}px ${SANS}`; c.fillStyle = INK;
+    c.fillText(num, headX + 14, hy - 10);
+    c.font = `11px ${MONO}`;
+    const rw = c.measureText(rank).width + 14;
+    c.fillRect(headX + 14, hy, rw, 19); c.fillStyle = "#F3F0EA"; c.fillText(rank, headX + 21, hy + 13);
+    c.fillStyle = QUIET; if (w >= 760) c.fillText(tag, headX + 14 + rw + 8, hy + 13);
+    if (last && real) { c.fillStyle = INK; c.fillText(`$${paid.reduce((n, p) => n + p.usd, 0).toLocaleString()} paid to you`, headX + 14, hy + 36); }
     c.globalAlpha = 1;
 
-    // the words beside it: the prompt, where the run stands, and its number
-    const real = head >= cross, climbing = tt >= EDIT[1];
-    const k = real ? Math.max(0, Math.min(4, Math.floor(((tt - CROSS) / (1 - CROSS)) * 5))) : climbing ? Math.min(4, Math.floor(((tt - EDIT[1]) / (CROSS - EDIT[1])) * 5)) : 0;
-    const paid = run.pays.filter((p) => head >= p.i).reduce((n, p) => n + p.usd, 0);
-    const pct = ((run.ys[head] - run.ys[real ? cross : climbing ? e : 0]) * (real ? 60 : climbing ? 45 : 60)).toFixed(1);
-    const state = [prompt(tt), real ? `real money · ${FUNDED[k].name}` : `paper · ${PAPER[k]}`,
-      real ? `$${Math.round(SIZES[k] * (1 + Math.max(0, Number(pct)) / 100)).toLocaleString()}` : `${Number(pct) >= 0 ? "+" : ""}${pct}%`,
-      real ? `$${paid.toLocaleString()} paid to you` : tt < EDIT[0] ? "losing" : climbing ? "winning" : "rewriting the prompt"].join("\n");
+    // the prompt, typed to the ai, then gone once it is applied
+    const s = still ? { text: SECOND, caret: false, alpha: 1 } : tt < P1[2] ? say(tt, P1, FIRST) : tt >= P2[0] && tt < P2[2] ? say(tt, P2, SECOND) : { text: "", caret: false, alpha: 0 };
+    const state = `${s.text}|${s.caret}|${s.alpha.toFixed(2)}`;
     if (state !== shown) {
       shown = state;
-      const [p, kind, num, note] = state.split("\n");
-      el("prompt").innerHTML = p; el("kind").textContent = kind; el("num").textContent = num; el("note").textContent = note;
+      if (s.alpha > 0) words.innerHTML = `${s.text}${s.caret ? `<span style="opacity: 0.45">|</span>` : ""}`;
+      chat.style.opacity = String(s.alpha);
     }
     if (!still) raf = requestAnimationFrame(frame);
   }

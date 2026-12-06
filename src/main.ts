@@ -399,7 +399,7 @@ function ladderRule(i: number) {
     ? row("challenge", `+${S.challengeWinPct}% before -${S.stopPct}%`) + row("free", i === F ? `clear ${RANKS[F - 1].name}` : `win ${LADDER[i - 1].name}`)
       + row("or buy a try", money((r.stack * FEE.steady) / 100)) + row("hardcore try", money((r.stack * FEE.hardcore) / 100))
       + row("stop", `${S.stopPct}% down, rises with profit`) + row("profit", "no cap") + row("your share", "80%")
-    : row("session", `up to ${S.days} days`) + row("won at", `+${S.winPcts[i]}%`) + row("lost at", `-${S.stopPct}%`) + row("out of days", i < S.drawBelow ? "a draw" : "a loss")
+    : row("session", `up to ${S.days} days`) + row("won at", `+${S.winPcts[i]}%`) + row("lost at", `-${S.stopPct}%`)
       + (i === F - 1 ? row("next", `the ${LADDER[F].name} challenge`) : "");
   pop.innerHTML = `<div style="display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 8px; border-bottom: 1px solid #1E1B22"><span style="font-size: 15px; font-weight: 500">${r.name}</span><span style="font-family: ${MONO}; font-size: 11px; color: #67636B">${funded ? "house money" : "paper"}</span></div>
 <div style="margin-top: 10px; font-size: 24px; line-height: 1.1; letter-spacing: -0.02em">${money(r.stack)}</div>${body}`;
@@ -433,7 +433,7 @@ function mountLanding() {
   const rows = (n: number) => Array.from({ length: n }, (_, i) => `<span style="--i: ${i}">${STACK}</span>`).join("");
   document.querySelectorAll(".l-stack").forEach((el) => (el.innerHTML = rows(7)));
   // The stacked line covers the first screen for a moment, once per page load.
-  if (stacked) $("h-stack").remove(); else { stacked = true; $("h-stack").innerHTML = rows(24); }
+  if (stacked) $("h-stack").remove(); else { stacked = true; $("h-stack").innerHTML = `<div>${Array.from({ length: 60 }, () => `<span>${(STACK + " \u00b7 ").repeat(24)}</span>`).join("")}</div>`; }
   $("l-ideas").innerHTML = IDEAS.map(([kind, text]) => `<div><span class="k">${kind}</span><div class="t">${text}</div><button type="button" data-copy="${esc(`read ${location.origin}/ai.txt and trade for me, free. my strategy: ${text}`)}">copy as a prompt</button></div>`).join("");
   ladderRule(-1);
   // The line over the paste box names the ais it works with, one after another.
