@@ -22,7 +22,7 @@ function chart(p: NonNullable<State["profile"]>) {
   const done = p.trades.filter((t) => t.sessionNo === no).sort((x, y) => x.ts - y.ts);
   let sum = start;
   const ys = [start, ...done.map((t) => (sum += t.pnlMicro))], n = ys.length - 1;
-  const marks = win == null ? [] : [{ v: (start * (100 + win)) / 100, c: "#2F6B4F" }, { v: (start * (100 - RULES.stopPct)) / 100, c: "#A8402D" }];
+  const marks = win == null ? [] : [{ v: (start * (100 + win)) / 100, c: "#2F6B4F", name: `promotion threshold (+${win}%)`, move: "6px" }, { v: (start * (100 - RULES.stopPct)) / 100, c: "#A8402D", name: `demotion threshold (-${RULES.stopPct}%)`, move: "calc(-100% - 6px)" }];
   const W = 800, H = 220, lo = Math.min(...ys, ...marks.map((m) => m.v)), hi = Math.max(...ys, ...marks.map((m) => m.v)), range = hi - lo || 1;
   const x = (i: number) => ((i / n) * W).toFixed(1), y = (v: number) => (8 + (1 - (v - lo) / range) * (H - 16)).toFixed(1);
   const top = (v: number) => ((Number(y(v)) / H) * 100).toFixed(2);
@@ -41,7 +41,7 @@ ${d ? `<br><span style="color: ${color(d.pnlMicro)}">${signed(d.pnlMicro)}</span
   return `<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px">
 <div style="display: flex; gap: 8px">${arrow(nos[at - 1], "the session before", "←")}${arrow(nos[at + 1], "the session after", "→")}</div>
 <div style="font-size: 18px">session ${no} <span style="font-size: 13px; color: #67636B">${what} · ${how}</span></div></div>
-<p style="margin: 12px 0 0; font-size: 13px; color: #67636B">the account through this session, one point per closed trade.${marks.length ? ` the dotted lines are where it is <span style="color: #2F6B4F">won</span> and <span style="color: #A8402D">lost</span>.` : ""}</p>
+<p style="margin: 12px 0 0; font-size: 13px; color: #67636B">the account through this session, one point per closed trade.</p>
 <div style="display: flex; margin-top: 16px">
 <div aria-hidden="true" style="position: relative; flex: 0 0 84px; font-family: ${MONO}; font-size: 11px">${tick(start, "#67636B")}${marks.map((m) => tick(m.v, m.c)).join("")}</div>
 <div style="position: relative; flex: 1 1 0; min-width: 0">
@@ -51,7 +51,7 @@ ${d ? `<br><span style="color: ${color(d.pnlMicro)}">${signed(d.pnlMicro)}</span
 <line x1="0" x2="${W}" y1="${y(start)}" y2="${y(start)}" stroke="#B4ADA2" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
 ${marks.map((m) => `<line x1="0" x2="${W}" y1="${y(m.v)}" y2="${y(m.v)}" stroke="${m.c}" stroke-width="1.5" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>`).join("")}
 <path d="${line}" fill="none" stroke="#1E1B22" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
-</svg>${ys.map(point).join("")}
+</svg>${marks.map((m) => `<span style="position: absolute; left: 8px; top: ${top(m.v)}%; transform: translateY(${m.move}); font-family: ${MONO}; font-size: 11px; color: ${m.c}; pointer-events: none">${m.name}</span>`).join("")}${ys.map(point).join("")}
 </div></div>
 <div style="display: flex; justify-content: space-between; margin-left: 84px; padding-top: 10px; border-top: 1px solid #D9D3C9; font-family: ${MONO}; font-size: 12px; color: #67636B"><span>${day(done[0].ts)}</span><span>${day(done[done.length - 1].ts)}</span></div>`;
 }
