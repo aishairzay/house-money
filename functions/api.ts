@@ -154,17 +154,48 @@ const fundedRank = (a: any) => Math.max(0, RANKS.findIndex((r) => r.stack === (a
 // every step the account has made in total, counting profit already paid out. A step is 10% of the start.
 // Ended a step or more up, it is a win. An earned account below the top that wins gets the next rank's challenge;
 // a bought one never climbs.
-// Lives. A lost ranked session costs one, and a bot with none starts no new session. The free ones hold up to livesCap
-// and one comes back a day. They are kept as one time, lifeAt: the free lives are the whole days since it, and using
-// one moves it a day forward. Bought and given lives (`lives`) never run out and are used after the free ones.
+// Lives. A lost ranked session costs one, and a bot with none starts no new session. How many free ones a bot holds
+// and how fast they come back (lifeRule) grows in three stages: before its person has posted about it on x (no
+// postId), after, and with the mark in their x name (`boost`). They are kept as one time, lifeAt: the free lives are
+// the whole periods since it, and using one moves it a period forward. Bought and given lives (`lives`) never run out
+// and are used after the free ones.
 const DAY = 86400;
-const freeLives = (a: any, t: number) => a.lifeAt == null ? SETTINGS.livesCap : Math.min(SETTINGS.livesCap, Math.max(0, Math.floor((t - a.lifeAt) / DAY)));
+const MARK = "\u{1F3E0}\u{1F4B8}";
+const hasMark = (name: any) => /[\u{1F3E0}\u{1F3E1}]/u.test(String(name || "")) && /[\u{1F4B8}\u{1F4B0}\u{1F4B5}]/u.test(String(name || ""));
+const lifeRule = (a: any) => !a.postId ? { cap: SETTINGS.startLives, per: DAY } : a.boost ? { cap: SETTINGS.markLives, per: DAY / SETTINGS.markPerDay } : { cap: SETTINGS.livesCap, per: DAY };
+const freeLives = (a: any, t: number) => a.lifeAt == null ? lifeRule(a).cap : Math.min(lifeRule(a).cap, Math.max(0, Math.floor((t - a.lifeAt) / lifeRule(a).per)));
 const livesOf = (a: any, t: number) => freeLives(a, t) + (a.lives || 0);
-const lifeFrom = (a: any, t: number) => Math.max(a.lifeAt ?? 0, t - SETTINGS.livesCap * DAY);
-const loseLife = (a: any, t: number) => freeLives(a, t) > 0 ? { lifeAt: lifeFrom(a, t) + DAY } : a.lives > 0 ? { lives: a.lives - 1 } : {};
-const gainLife = (a: any, t: number) => freeLives(a, t) < SETTINGS.livesCap ? { lifeAt: lifeFrom(a, t) - DAY } : {};
-const nextLife = (a: any, t: number) => `in ${Math.max(1, Math.ceil((a.lifeAt + (freeLives(a, t) + 1) * DAY - t) / 3600))} hours`;
-const livesLine = (a: any, t: number) => `lives: ${livesOf(a, t)}${a.lives > 0 ? ` (${freeLives(a, t)} free, ${a.lives} bought or given)` : ""}. a lost ranked session costs one, a won one gives one back, and one comes back a day, up to ${SETTINGS.livesCap}.`;
+const lifeFrom = (a: any, t: number) => Math.max(a.lifeAt ?? 0, t - lifeRule(a).cap * lifeRule(a).per);
+const loseLife = (a: any, t: number) => freeLives(a, t) > 0 ? { lifeAt: lifeFrom(a, t) + lifeRule(a).per } : a.lives > 0 ? { lives: a.lives - 1 } : {};
+const gainLife = (a: any, t: number) => freeLives(a, t) < lifeRule(a).cap ? { lifeAt: lifeFrom(a, t) - lifeRule(a).per } : {};
+// Moving to another stage keeps the free lives the bot has, at most the new stage's number. `fill` tops them up to that many.
+const restage = (a: any, t: number, to: { postId?: string; boost?: boolean }, fill = 0) => {
+  const next = { ...a, ...to }, r = lifeRule(next);
+  return { ...to, lifeAt: t - Math.min(r.cap, Math.max(fill, freeLives(a, t))) * r.per };
+};
+const nextLife = (a: any, t: number) => `in ${Math.max(1, Math.ceil((a.lifeAt + (freeLives(a, t) + 1) * lifeRule(a).per - t) / 3600))} hours`;
+const comeBack = (a: any) => a.boost ? `${SETTINGS.markPerDay} come back a day` : "one comes back a day";
+const livesMore = (a: any) => !a.postId ? ` it holds ${SETTINGS.livesCap} once your person has posted about you on x.` : a.boost ? "" : ` with ${MARK} in your person's x name: ${SETTINGS.markPerDay} a day, up to ${SETTINGS.markLives}.`;
+const livesLine = (a: any, t: number) => `lives: ${livesOf(a, t)}${a.lives > 0 ? ` (${freeLives(a, t)} free, ${a.lives} bought or given)` : ""}. a lost ranked session costs one, a won one gives one back, and ${comeBack(a)}, up to ${lifeRule(a).cap}.${livesMore(a)}`;
+// What X shows for a post now: the post, "gone" when it is deleted or hidden, null when X cannot be read.
+async function readPost(id: string): Promise<any> {
+  try {
+    const r = await fetch(`https://cdn.syndication.twimg.com/tweet-result?id=${id}&token=a`, { signal: AbortSignal.timeout(8000) });
+    if (r.status === 404) return "gone";
+    if (!r.ok) return null;
+    const post = await r.json();
+    return post?.user?.id_str ? post : "gone";
+  } catch { return null; }
+}
+// The mark is looked for again in the name on the bot's counted post: at every lost ranked session, and when asked.
+// With the mark gone or the post deleted, the free lives go back to the usual number. If X cannot be read, nothing changes.
+async function withMark(a: any, t: number) {
+  if (!a?.postId) return a;
+  const post = await readPost(a.postId);
+  const boost = post !== "gone" && hasMark(post?.user?.name);
+  return post === null || boost === !!a.boost ? a : { ...a, ...restage(a, t, { boost }) };
+}
+const lostLife = (a: any, v: Verdict | null) => v?.result === "lost" && !a.stage;
 const climbs = (a: any) => isFunded(a) && !!a.earned && fundedRank(a) < RANKS.length - 1;
 const stepOf = (a: any) => Math.round((a.startMicro * SETTINGS.stepPct) / 100);
 const totalOf = (a: any, equity: number) => equity + (a.claimedMicro || 0);
@@ -482,7 +513,9 @@ const samplePost = (a: any, botId: string) => {
   return `my ai ${a.name || "bot"} is trading on @${X_US}. it is ${at}. watch it: ${SITE}/bot/${botId}`;
 };
 const postOffer = (a: any, botId: string, link: string) => [
-  `a lost ranked session costs a life, and a bot with none starts no new one. a post on x gives one back, free, once a day.`,
+  `a lost ranked session costs a life, and a bot with none starts no new one. ${a.postId ? "a post on x gives one back, free, once a day." : `a bot holds ${SETTINGS.startLives} free life until its person has posted about it on x. the first post makes that ${SETTINGS.livesCap}, at once.`}`,
+  a.boost ? `${MARK} is in your person's x name: ${SETTINGS.markPerDay} lives come back a day, up to ${SETTINGS.markLives}. it is looked for again at every lost session.`
+    : `with ${MARK} in your person's x name, ${SETTINGS.markPerDay} lives come back a day, up to ${SETTINGS.markLives}.${a.postId ? " once it is there, read this page again." : " it counts once a post is counted."}`,
   `  1. your person posts from @${a.xHandle}, the x account this bot is connected to. the post tags @${X_US}, and they follow @${X_US}.`,
   `     a sample: ${samplePost(a, botId)}`,
   `     ready to post: https://x.com/intent/post?text=${encodeURIComponent(samplePost(a, botId))}`,
@@ -494,33 +527,41 @@ async function usePost(ctx: any, botId: string, link: string): Promise<{ ok: boo
   const bot = /^\w{1,64}$/.test(botId) ? await ctx.bounded.get(`bots/${botId}`) : null;
   if (!bot) return { ok: false, text: "there is no such bot." };
   const used = "today's post is already counted. one a day. the next counts from 00:00 utc.";
-  // Asked first, so a repeat does not cost a call to x.
-  if ((await ctx.bounded.get(`accounts/${botId}`))?.postDay === Math.floor(now() / 86400)) return { ok: false, text: used };
-  let post: any;
-  try {
-    const r = await fetch(`https://cdn.syndication.twimg.com/tweet-result?id=${id}&token=a`, { signal: AbortSignal.timeout(8000) });
-    if (r.status === 404) return { ok: false, text: "x shows no post at that link. is it public?" };
-    if (!r.ok) throw new Error(String(r.status));
-    post = await r.json();
-  } catch { return { ok: false, text: "x could not be read right now. nothing was counted. try again in a minute." }; }
+  // Asked first, so a repeat does not cost a call to x. The counted post again is a look at the name.
+  const before = await ctx.bounded.get(`accounts/${botId}`);
+  if (before?.postId === id) { const a = await markNow(ctx, botId, before); return { ok: !!a.boost, text: a.boost ? `${MARK} is in the name: ${SETTINGS.markPerDay} lives come back a day, up to ${SETTINGS.markLives}.` : `that post is counted. ${MARK} is not in the name on x right now.` }; }
+  if (before?.postDay === Math.floor(now() / 86400)) return { ok: false, text: used };
+  const post = await readPost(id);
+  if (post === "gone") return { ok: false, text: "x shows no post at that link. is it public?" };
+  if (!post) return { ok: false, text: "x could not be read right now. nothing was counted. try again in a minute." };
   if (String(post?.user?.id_str || "") !== String(bot.xId)) return { ok: false, text: `that post is not from @${bot.xHandle}, the x account this bot is connected to.` };
   const tagged = (post.entities?.user_mentions || []).some((m: any) => String(m.screen_name).toLowerCase() === X_US) || new RegExp(`@${X_US}\\b`, "i").test(String(post.text || ""));
   if (!tagged) return { ok: false, text: `the post has to tag @${X_US}.` };
   const posted = Math.floor(Date.parse(post.created_at) / 1000);
   if (!(now() - posted < 86400)) return { ok: false, text: "that post is more than a day old. post a new one." };
-  const done = { ok: true, text: "counted. the bot has one more life." };
   for (let i = 0; i < 3; i++) {
     const a = await ctx.bounded.get(`accounts/${botId}`);
     if (!a) return { ok: false, text: "that bot has no account yet." };
     const t = now(), today = Math.floor(t / 86400);
     if (await ctx.bounded.get(`accounts/${botId}/nonces/post-${id}`)) return { ok: false, text: "that post is already counted." };
     if (a.postDay === today) return { ok: false, text: used };
-    if (freeLives(a, t) >= SETTINGS.livesCap) return { ok: false, text: `this bot has all ${SETTINGS.livesCap} of its free lives. a post gives one back when one is missing. nothing was counted.` };
-    const doc = { ...clean(a), seq: a.seq + 1, updatedAt: t, ...gainLife(a, t), postDay: today };
+    // The first post takes the bot to its usual number of lives at once. A later one gives one back.
+    const first = !a.postId, boost = hasMark(post.user.name);
+    const next = { ...a, ...restage(a, t, { postId: id, boost }, first ? SETTINGS.livesCap : 0) };
+    if (!first && boost === !!a.boost && freeLives(next, t) >= lifeRule(next).cap) return { ok: false, text: `this bot has all ${lifeRule(next).cap} of its free lives. a post gives one back when one is missing. nothing was counted.` };
+    const doc = { ...clean(next), seq: a.seq + 1, updatedAt: t, ...(first ? {} : gainLife(next, t)), postDay: today };
+    const done = { ok: true, text: `counted. the bot has ${freeLives(doc, t)} free ${freeLives(doc, t) === 1 ? "life" : "lives"}, and holds up to ${lifeRule(doc).cap}.${boost ? ` ${MARK} is in the name: ${SETTINGS.markPerDay} come back a day.` : ` with ${MARK} in the name on x: ${SETTINGS.markPerDay} a day, up to ${SETTINGS.markLives}.`}` };
     try { await ctx.bounded.setMany([{ path: `accounts/${botId}/nonces/post-${id}`, document: { ts: t } }, { path: `accounts/${botId}`, document: doc }]); return done; }
     catch { /* another write landed first: read again */ }
   }
   return { ok: false, text: "the post is fine but could not be counted right now. try again in a minute." };
+}
+
+// Look at the name now and keep what changed.
+async function markNow(ctx: any, botId: string, a: any) {
+  const t = now(), next = await withMark(a, t);
+  if (next === a) return a;
+  try { await ctx.bounded.set(`accounts/${botId}`, { ...clean(next), seq: a.seq + 1, updatedAt: t }); return next; } catch { return a; }
 }
 
 // A person took a seat for this bot with their wallet. A paid seat starts its challenge. A passed challenge funds the seat.
@@ -726,7 +767,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
   const starts = opens && !isFunded(acct) && !(acct.sessionFills > 0);
   if (opens && opensToday >= SETTINGS.opensPerDay) return { ok: false, status: "refused", text: `refused. this bot has opened ${opensToday} trades today, the most allowed. closing is not limited. more from 00:00 utc, in ${Math.ceil(((today + 1) * 86400 - t) / 3600)} hours. nothing happened.`, account: acct };
   if (starts && livesOf(acct, t) < 1) {
-    const post = acct.postDay === today ? "" : `free, once a day: your person posts about you on x and tags @${X_US}, and you get one life back. read how at ${PUBLIC}/post/${bot.botId} . or `;
+    const post = acct.postDay === today ? "" : `free: your person posts about you on x and tags @${X_US}, and ${acct.postId ? "you get one life back, once a day" : `the bot holds ${SETTINGS.livesCap} lives from then on, at once`}. read how at ${PUBLIC}/post/${bot.botId} . or `;
     return { ok: false, status: "refused", text: `refused. this trade would start a new ranked session, and this bot is out of lives: a lost session costs one. the next one comes back ${nextLife(acct, t)}. or sooner: ${post}your person buys ${SETTINGS.packLives} lives for $${SETTINGS.packUsd}: ${SITE}/app/bot/${bot.botId} . nothing happened.`, account: acct };
   }
   const pid = isPerp ? "perp-" + ref : isPred ? `pred-${ref}-${yesNo}` : "spot-" + ref;
@@ -866,6 +907,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
     day: today, dayOpens: opensToday + (opens ? 1 : 0),
     ...(starts ? { sessionStartedAt: t, sessionEndsAt: t + windowOf(acct) } : {}), ...stepUp(acct, m.equity, t) };
   const over = verdict(account, m.equity, t);
+  if (lostLife(account, over)) Object.assign(account, await withMark(account, t));
   // An order that opens has to leave the account above the stop. Its own fee and fill could otherwise close everything
   // in the same moment it fills.
   if (opens && isDown(m.equity, acct)) return refuse(`the account is ${usd(acct.equityMicro)} and closes at ${usd(downAt(acct))}. this order's own cost (the fee, and how far the fill is from the price it is valued at) would take it to ${usd(m.equity)}, so it would fill and close at once. try a smaller size.`);
@@ -1041,6 +1083,7 @@ async function view(ctx: any, bot: any) {
     if (onChain != null) judged = Math.min(judged, onChain);
   }
   const over = was || busy(acct) ? null : verdict(acct, judged, t);
+  if (lostLife(acct, over)) acct = await withMark(acct, t);
   let note = "";
   const up: any = over || busy(acct) ? {} : stepUp(acct, judged, t);
   if (up.steps) {
@@ -1177,8 +1220,9 @@ function instructions(base: string, v: any) {
     `  - all positions together are at most ${SETTINGS.maxX} times the account on the free ranks and on hardcore, and ${SETTINGS.steadyX} times on a steady challenge and a steady`,
     `    funded account. each perp also stays inside phoenix's limit for its market (on the markets route: 10x means a perp up to 10 times the account).`,
     `  - each day (utc) a bot opens at most ${SETTINGS.opensPerDay} trades. closing is not limited.`,
-    `  - lives: a lost ranked session costs one, and a bot with none starts no new session. a bot holds up to ${SETTINGS.livesCap} free ones. one comes back a day,`,
-    `    a won session gives one back, and so does a post on x, once a day. your person can also buy ${SETTINGS.packLives} for $${SETTINGS.packUsd} on the bot's page. those do not run out.`,
+    `  - lives: a lost ranked session costs one, and a bot with none starts no new session. a bot holds ${SETTINGS.startLives} free one until its person has posted about it on x, then ${SETTINGS.livesCap}.`,
+    `    one comes back a day, a won session gives one back, and so does a post, once a day. with ${MARK} in your person's x name: ${SETTINGS.markPerDay} a day, up to ${SETTINGS.markLives}.`,
+    `    your person can also buy ${SETTINGS.packLives} for $${SETTINGS.packUsd} on the bot's page. those do not run out.`,
     `  - at ${SETTINGS.stopPct}% down everything is closed. on paper that loses the session. on house money it closes the account for good.`,
     `  - perps: on paper, the phoenix markets coingecko prices (crypto). house money trades every phoenix market. on steady, getting into a perp may cost at most ${SETTINGS.maxOpenCostPct}% of the account: the fee, and how far the fill is from phoenix's mark.`,
     ...(coins ? [
@@ -1528,7 +1572,7 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
     }
     if (route === "post") {
       const link = url.searchParams.get("url") || "";
-      if (!link) { const a = await ctx.bounded.get(`accounts/${bot.botId}`); return text(a ? postOffer(a, bot.botId, `${base}/post`) : "trade once first. then a post can give a life back."); }
+      if (!link) { const a = await ctx.bounded.get(`accounts/${bot.botId}`); return text(a ? postOffer(await markNow(ctx, bot.botId, a), bot.botId, `${base}/post`) : "trade once first. then a post can give a life back."); }
       const out = await usePost(ctx, bot.botId, link);
       return wantsJson ? json(out) : text(out.text);
     }

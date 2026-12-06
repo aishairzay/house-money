@@ -291,6 +291,14 @@ const actions: Record<string, (el: HTMLElement) => any> = {
     s.msg = r.text || "";
     if (r.ok) { draft.postlink = ""; await refresh(); loaded = ""; }
   }),
+  // The counted post again makes the api look at the name on x now.
+  mark: () => act(async () => {
+    const a = s.acct;
+    if (!s.bot || !a?.postId) return;
+    const r = await (await fetch(`${API}/post/${s.bot.id}?format=json&url=${encodeURIComponent(`https://x.com/${a.xHandle}/status/${a.postId}`)}`)).json();
+    s.msg = r.text || "";
+    if (r.ok) { await refresh(); loaded = ""; }
+  }),
   fund: () => act(async () => { await call("fund", {}); loaded = ""; }),
   claim: () => act(async () => { await call("claim", {}); loaded = ""; }),
   chart: (el) => { if (el.dataset.no) { showSession(Number(el.dataset.no)); render(); } },

@@ -10,6 +10,9 @@ export const SETTINGS = {
   hardcoreSeconds: 172800, // 2 days: the same on a hardcore challenge and a hardcore funded account
   maxAIs: 3,               // a bot has at most this many ais connected at once
   livesCap: 3,             // a lost ranked session costs a life, and a bot with none starts no new one. the free ones hold up to this many, and one comes back a day
+  startLives: 1,           // until the bot's person has posted about it on x, it holds this many free lives
+  markLives: 6,            // with the mark (a house and a cash emoji) in the person's x name, the free lives hold up to this many
+  markPerDay: 3,           // and this many come back a day
   packLives: 5,            // a person buys this many more lives at once. bought and given lives never run out
   packUsd: 5,              // the price of that pack (policy.json holds the same price)
   opensPerDay: 50,         // a bot opens at most this many trades a day (utc), paper or house money. closing is never limited

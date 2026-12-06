@@ -134,6 +134,8 @@
       "steps": "UInt?",
       "lifeAt": "UInt?",
       "lives": "UInt?",
+      "postId": "String?",
+      "boost": "Bool?",
       "coins": "Bool?"
     },
     "indexes": [

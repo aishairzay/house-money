@@ -14,7 +14,7 @@ function agentDocs(): Plugin {
   const half = Math.ceil(RANKS.length / 2);
   const vals: Record<string, string> = {
     ...Object.fromEntries(Object.entries(SETTINGS).map(([k, v]) => [k, String(v)])),
-    site, api,
+    site, api, mark: "\u{1F3E0}\u{1F4B8}",
     coinsOn: OPEN.paper.coins && OPEN.house.coins ? "on paper and on house money" : OPEN.paper.coins ? "on paper only" : "on house money only",
     days: String(SETTINGS.sessionSeconds / 86400), hardcoreDays: String(SETTINGS.hardcoreSeconds / 86400),
     minPool: $(SETTINGS.minPoolUsd),

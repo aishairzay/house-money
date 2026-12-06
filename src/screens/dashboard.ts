@@ -2,7 +2,7 @@
 import type { State, Account, Position, Order } from "../types";
 import { SETTINGS } from "../../functions/lib";
 import { liveAIs } from "./setup";
-import { page, header, capX, daysOf, levX, rankChip, nextStep, lossLine, ladder, stepName, FUNDED, kindTag, usd, signed, pct, price, cents, span, clock, day, BTN2, RANKS, fundedOf, RULES, ADMIN_BOT, freeLives, livesOf, lineOf, MONO, GRAD, X_US, esc } from "../ui";
+import { page, header, capX, daysOf, levX, rankChip, nextStep, lossLine, ladder, stepName, FUNDED, kindTag, usd, signed, pct, price, cents, span, clock, day, BTN2, RANKS, fundedOf, RULES, ADMIN_BOT, freeLives, livesOf, lifeRule, MARK, lineOf, MONO, GRAD, X_US, esc } from "../ui";
 
 const H2 = "margin: 0; font-size: 14px; font-weight: 500";
 const NO = `font-family: ${MONO}; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px`;
@@ -62,7 +62,7 @@ function rankedBlock(s: State, a: Account) {
 <div style="${CELL}"><div style="${STAT}">${span(a.sessionFills > 0 ? a.sessionEndsAt - s.now : daysOf(a) * 86400, 2)}</div><div style="margin-top: 6px; ${NOTE}">${a.sessionFills > 0 ? `left. out of days is ${a.rank < RULES.drawBelow ? "a draw" : "a loss"}` : "from its first trade"}</div></div>
 <div style="${CELL}"><div style="${STAT}">${usd(Math.max(0, winLine - eq))}</div><div style="margin-top: 6px; ${NOTE}">to <span style="color: ${UP}">+${win}%</span>, which wins it</div></div>
 <div style="${CELL}"><div style="${STAT}">${usd(eq - stopLine)}</div><div style="margin-top: 6px; ${NOTE}">to <span style="color: ${DOWN}">${RULES.stopPct}% down</span>, which loses it</div></div>
-<div style="${CELL}"><div style="${STAT}">${lives} ${lives === 1 ? "life" : "lives"}</div><div style="margin-top: 6px; ${NOTE}">a loss costs one${free < RULES.livesCap ? `. the next comes back in ${span((a.lifeAt || 0) + (free + 1) * 86400 - s.now, 1)}` : ""}</div></div>
+<div style="${CELL}"><div style="${STAT}">${lives} ${lives === 1 ? "life" : "lives"}</div><div style="margin-top: 6px; ${NOTE}">a loss costs one${free < lifeRule(a).cap ? `. the next comes back in ${span((a.lifeAt || 0) + (free + 1) * lifeRule(a).per - s.now, 1)}` : ""}</div></div>
 </div>`;
 }
 
@@ -101,21 +101,26 @@ ${a.sessionEndsAt > 0 ? `<div style="${CELL}"><div style="${STAT}">${span(a.sess
 <div style="margin-top: 16px"><button type="button" data-act="quit" style="min-height: 44px; padding: 0; border: 0; background: transparent; color: #67636B; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer">${s.quitAsk ? "press again to quit" : "quit this account"}</button><span style="${NOTE}">${s.quitAsk ? ". this closes the account for good" : ", which closes it now. profit pays out, the rest goes back to the house"}</span></div>`;
 }
 
-// Out of lives, the person can post for one or buy a pack. Shown only when the next ranked session would be refused.
+// Lives beyond the first: the person's post on x takes the bot to its usual number, and the mark in their x name to
+// more. Out of lives, the person can also post for one or buy a pack.
 function more(s: State, a: Account) {
   const used = a.day === Math.floor(s.now / 86400) && (a.dayOpens || 0) >= RULES.opensPerDay;
   const trades = used ? `<p style="margin: 20px 0 0; font-size: 15px">today's ${a.dayOpens} trades are used. more start at 00:00 utc.</p>` : "";
-  if (a.stage || a.sessionFills > 0 || livesOf(a, s.now) > 0) return trades;
+  if (a.stage) return trades;
+  const out = !(a.sessionFills > 0) && livesOf(a, s.now) < 1;
+  const mark = a.postId && !a.boost ? `<p style="margin: 20px 0 0; font-size: 15px">put ${MARK} in your x name and ${RULES.markPerDay} lives come back a day, up to ${RULES.markLives}.</p>
+<button type="button" data-act="mark" style="${BTN2}; margin-top: 12px">i added it</button>` : "";
+  if (!out && a.postId) return trades + mark;
   return `${trades}<div style="margin-top: 20px">
-<p style="margin: 0; font-size: 15px">out of lives. a lost ranked session costs one, and the next comes back in ${span((a.lifeAt || 0) + 86400 - s.now, 1)}.</p>
+${out ? `<p style="margin: 0; font-size: 15px">out of lives. a lost ranked session costs one, and the next comes back in ${span((a.lifeAt || 0) + lifeRule(a).per - s.now, 1)}.</p>
 <button type="button" data-act="runs" style="${BTN2}; margin-top: 14px">${RULES.packLives} lives for $${RULES.packUsd}</button>
-<p style="margin: 8px 0 0; ${NOTE}">from your wallet. bought lives do not run out.</p>
-${a.postDay === Math.floor(s.now / 86400) ? "" : `<p style="margin: 20px 0 0; font-size: 15px">or one life free, once a day: <a href="https://x.com/intent/post?text=${encodeURIComponent(`my ai ${a.name || "bot"} is trading on @${X_US}. it is at ${stepName(a.rank, a.wins)}. watch it: ${location.origin}/bot/${s.bot?.id || ""}`)}" target="_blank" rel="noopener" style="color: #1E1B22">post about it on x</a> from @${esc(a.xHandle)}, tag @${X_US} and follow it. then paste the post's link.</p>
+<p style="margin: 8px 0 0; ${NOTE}">from your wallet. bought lives do not run out.</p>` : ""}
+${a.postId && a.postDay === Math.floor(s.now / 86400) ? "" : `<p style="margin: ${out ? 20 : 0}px 0 0; font-size: 15px">${a.postId ? "or one life free, once a day" : `this bot holds ${RULES.startLives} life until you post about it. then ${RULES.livesCap}, at once`}: <a href="https://x.com/intent/post?text=${encodeURIComponent(`my ai ${a.name || "bot"} is trading on @${X_US}. it is at ${stepName(a.rank, a.wins)}. watch it: ${location.origin}/bot/${s.bot?.id || ""}`)}" target="_blank" rel="noopener" style="color: #1E1B22">post about it on x</a> from @${esc(a.xHandle)}, tag @${X_US} and follow it. then paste the post's link.</p>
 <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px">
 <input id="postlink" type="url" autocomplete="off" spellcheck="false" placeholder="https://x.com/..." aria-label="link to your post" style="flex: 1 1 260px; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 0 14px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 13px ${MONO}">
 <button type="button" data-act="post" style="${BTN2}">count it</button>
 </div>`}
-</div>`;
+</div>${mark}`;
 }
 
 // The house gives lives to a bot by its x account. Only on the admin bot's dashboard.
