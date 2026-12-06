@@ -76,9 +76,9 @@ function randomKey() {
 }
 // What a person pastes into an ai that has never heard of us. It says in their own words that this is paper money
 // and how connecting works, so the ai does not have to take that from a web page.
-// The bar at the bottom shows only the start of the line, so it fits in one row. Copy always takes the whole line.
-const ASK_START = `read ${location.origin}/ai.txt and trade a paper account for me`;
-const ASK = `${ASK_START}. it is a trading game: pretend money at real prices, free. make your key there and send me the approve link. i sign in myself, you never need my password or wallet.`;
+// The bar at the bottom shows this short form, so it fits in one row. Copy always takes the whole line, ASK.
+const ASK_SHOWN = `read ${location.origin}/ai.txt and trade for me, free`;
+const ASK = `read ${location.origin}/ai.txt and trade a paper account for me. it is a trading game: pretend money at real prices, free. make your key there and send me the approve link. i sign in myself, you never need my password or wallet.`;
 // A bot has room for one more ai while fewer than the most are on.
 const full = () => !!s.bot && liveAIs(s) >= SETTINGS.maxAIs;
 // A name no other connected ai of this bot has.
@@ -482,7 +482,7 @@ function landingAuth() {
   // the page it points to tells the ai to send the person here to sign in and bring back their own line.
   const line = s.pasteLine || ASK;
   const paste = (shown: string) => `<span style="flex: 1 1 220px; min-width: 0; font-family: ${MONO}; font-size: 13px; overflow-wrap: anywhere">${esc(shown)}</span><button type="button" data-copy="${esc(line)}" style="flex: 0 0 auto; min-height: 44px; padding: 0 16px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 500 13px 'Funnel Display', system-ui, sans-serif; cursor: pointer">copy</button>`;
-  document.querySelectorAll("[data-paste]").forEach((el: any) => (el.innerHTML = paste(el.classList.contains("b-line") && !s.pasteLine ? ASK_START : line)));
+  document.querySelectorAll("[data-paste]").forEach((el: any) => (el.innerHTML = paste(el.classList.contains("b-line") && !s.pasteLine ? ASK_SHOWN : line)));
 }
 
 const record = (a: any) => `${a.won || 0} won, ${a.lost || 0} lost`;
