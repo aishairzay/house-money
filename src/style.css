@@ -73,7 +73,7 @@ footer { margin: 96px 0 40px; padding-top: 18px; border-top: 1px solid var(--lin
 #hero h1 { margin: 0; font-size: clamp(40px, 5.6vw, 80px); font-weight: 300; line-height: 1; letter-spacing: -0.04em; }
 #hero .h-words p { margin: 20px 0 0; max-width: 440px; font-size: 17px; line-height: 1.5; color: #67636B; }
 #hero .h-go { margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
-#hero .h-chat { flex: 0 0 340px; box-sizing: border-box; margin-top: 8px; padding: 12px 14px; display: flex; align-items: flex-start; gap: 10px; background: #1E1B22; color: #F3F0EA; border-radius: 14px 14px 2px 14px; opacity: 0; }
+#hero .h-chat { flex: 0 0 340px; box-sizing: border-box; margin-top: 8px; padding: 12px 14px; display: flex; align-items: flex-start; gap: 10px; background: #1E1B22; color: #F3F0EA; border-radius: 14px 14px 14px 2px; opacity: 0; will-change: transform; }
 #hero .h-ai { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border: 1px solid rgba(243, 240, 234, 0.4); border-radius: 50%; }
 #hero .h-who { font-size: 12px; font-weight: 500; opacity: 0.6; }
 #hero .h-prompt { margin-top: 2px; min-height: 4.5em; font-family: 'DM Mono', ui-monospace, monospace; font-size: 13px; line-height: 1.5; }

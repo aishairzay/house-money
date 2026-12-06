@@ -64,11 +64,16 @@ export function startHero(root: HTMLElement): () => void {
   let w = 0, h = 0, raf = 0, seed = Math.floor(Math.random() * 1000), run = path(seed), next = path(seed + 1), t0 = performance.now(), shown = "";
 
   // The line runs between the words above it and the paste bar below it, wherever those are on this screen.
-  let hi = 0, lo = 0;
+  let hi = 0, lo = 0, ox = 0, oy = 0, chatH = 0, chatY = -1;
   const size = () => {
     const d = Math.min(2, devicePixelRatio || 1), b = canvas.getBoundingClientRect();
     w = b.width; h = b.height; canvas.width = w * d; canvas.height = h * d; c.setTransform(d, 0, 0, d, 0, 0);
-    hi = Math.max(h * (w < 760 ? 0 : 0.3), chat.getBoundingClientRect().bottom - b.top + 64);
+    // On a wide screen the prompt rides just above the value, so there is one place to look. On a phone it sits
+    // under the headline, right over the line.
+    chat.style.transform = "";
+    const cb = chat.getBoundingClientRect();
+    ox = cb.left - b.left; oy = cb.top - b.top; chatH = cb.height; chatY = -1;
+    hi = w < 760 ? cb.bottom - b.top + 64 : Math.max(h * 0.3, chatH + 84);
     lo = h - (document.getElementById("l-bar")?.offsetHeight || 0) - (w < 760 ? 34 : 62);
     if (still) frame(0);
   };
@@ -157,6 +162,11 @@ export function startHero(root: HTMLElement): () => void {
       words.innerHTML = (shut < 1 ? `<div style="overflow: hidden; opacity: ${1 - dim}; max-height: ${(1 - shut) * 3}em">${mark}${one}${tt < P2[0] ? caret : ""}</div>` : "")
         + (tt >= P2[0] || still ? `<div>${mark}${two}${wipe < 1 ? caret : ""}</div>` : "");
       chat.style.opacity = String(show);
+    }
+    if (w >= 760) {
+      const want = Math.max(8, hy - 62 - chatH);
+      chatY = chatY < 0 ? want : chatY + (want - chatY) * 0.08;
+      chat.style.transform = `translate(${headX + 10 - ox}px, ${chatY - oy}px)`;
     }
     if (!still) raf = requestAnimationFrame(frame);
   }
