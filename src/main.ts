@@ -451,7 +451,7 @@ function ask(q: string) {
 // Signed-in people still get the landing page. Its buttons take them to their dashboard instead.
 function landingAuth() {
   const inside = !!s.user || (!s.known && !!localStorage.getItem("hm:in"));
-  $("l-enter").style.display = inside ? "flex" : "none";
+  $("l-enter").textContent = inside ? "dashboard" : "sign in";
   document.querySelectorAll('a[data-act="signin"]').forEach((el: any) => (el.textContent = inside ? "open dashboard" : "sign in"));
   // The line to paste into an ai: the person's own once they have one. Before that, a line anyone can copy:
   // the page it points to tells the ai to send the person here to sign in and bring back their own line.
