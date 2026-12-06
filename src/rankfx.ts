@@ -1,6 +1,7 @@
 // The rank change: a full-screen moment when a bot moves, from any step of the ladder to any other.
 // Each rank has its own stone (iron 3 sides up to diamond 8) and funded is a coin of house money. Three marks around it
-// are the step within the rank. A climb charges each stone into light and reforms it as the next; a fall cracks it,
+// are the step within the rank. It plays over the page, which stays behind it blurred and dimmed. A climb charges each
+// stone into light and reforms it as the next; a fall cracks it,
 // shatters it and drops the one below into its place. The row under it is the ranks themselves.
 import type { Account } from "./types";
 import { RANKS, FUNDED, GRAD, MONO, esc } from "./ui";
@@ -77,7 +78,8 @@ const easeIO = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2
 const back = (t: number) => 1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math.pow(t - 1, 2);
 
 // A stone: a bevelled rim and a table, each facet lit from the top left, with three marks around it for the step.
-function drawEmblem(g: CanvasRenderingContext2D, x: number, y: number, r: number, E: Emblem, ring = true, cracks: Pt[][] = []) {
+type Crack = { pts: Pt[]; at: number };
+function drawEmblem(g: CanvasRenderingContext2D, x: number, y: number, r: number, E: Emblem, ring = true, cracks: Crack[] = []) {
   if (E.alpha <= 0) return;
   g.save();
   g.globalAlpha = Math.min(1, E.alpha);
@@ -109,12 +111,14 @@ function drawEmblem(g: CanvasRenderingContext2D, x: number, y: number, r: number
   }
   if (E.crack > 0) {
     g.save(); trace(P); g.clip(); g.lineCap = "round";
-    for (const line of cracks) {
-      const upto = E.crack * (line.length - 1);
+    for (const { pts: line, at } of cracks) {
+      const upto = Math.max(0, (E.crack - at) / (1 - at)) * (line.length - 1);
+      if (upto <= 0) continue;
       g.beginPath(); g.moveTo(line[0][0] * r, line[0][1] * r);
       for (let i = 1; i <= Math.ceil(upto); i++) { const f = Math.min(1, upto - i + 1), a = line[i - 1], b = line[i]; g.lineTo((a[0] + (b[0] - a[0]) * f) * r, (a[1] + (b[1] - a[1]) * f) * r); }
-      g.strokeStyle = hexA(INK, 0.9); g.lineWidth = r * 0.03; g.stroke();
-      g.strokeStyle = "rgba(255,190,170,0.35)"; g.lineWidth = r * 0.01; g.stroke();
+      g.save(); g.shadowColor = "#FF6A3C"; g.shadowBlur = r * 0.16 * E.crack; g.strokeStyle = hexA("#E0623C", 0.5 + 0.5 * E.crack); g.lineWidth = r * 0.045; g.stroke(); g.restore();
+      g.strokeStyle = hexA("#120806", 0.95); g.lineWidth = r * 0.022; g.stroke();
+      g.strokeStyle = hexA("#FFD9B8", 0.5 * E.crack); g.lineWidth = r * 0.006; g.stroke();
     }
     g.restore();
   }
@@ -145,13 +149,13 @@ export function playMove(from: Spot, to: Spot, o: { name?: string; href?: string
   const steps = [from, ...path, to];
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const funded = to.order >= 14.5 && up, paid = up && to.order >= 15 && to.order % 1 === 0 ? FUNDED[to.order - 15].stack : 0;
-  const word = funded ? (to.label.endsWith("challenge") ? "earned" : "funded") : up ? "rank up" : "rank down";
+  const word = funded ? (to.label.endsWith("challenge") ? "earned" : "funded") : up ? "promoted" : "demoted";
 
   const el = document.createElement("div");
   el.setAttribute("role", "dialog");
   el.setAttribute("aria-label", `${word}: ${from.label} to ${to.label}`);
   el.innerHTML = `<style>
-.rfx { position: fixed; inset: 0; z-index: 1000; overflow: hidden; background: radial-gradient(120% 90% at 50% 38%, #2A2630 0%, ${INK} 55%, #121015 100%); color: ${PAPER}; font-family: 'Funnel Display', system-ui, sans-serif; opacity: 0; transition: opacity 0.35s; }
+.rfx { position: fixed; inset: 0; z-index: 1000; overflow: hidden; background: radial-gradient(120% 90% at 50% 38%, rgba(42,38,48,0.82) 0%, rgba(30,27,34,0.88) 55%, rgba(18,16,21,0.94) 100%); -webkit-backdrop-filter: blur(10px) saturate(0.7); backdrop-filter: blur(10px) saturate(0.7); color: ${PAPER}; font-family: 'Funnel Display', system-ui, sans-serif; opacity: 0; transition: opacity 0.35s; }
 .rfx.on { opacity: 1; }
 .rfx-shake, .rfx-shake > * { position: absolute; inset: 0; }
 .rfx-shake > :not(.rfx-stage) { pointer-events: none; }
@@ -172,9 +176,8 @@ export function playMove(from: Spot, to: Spot, o: { name?: string; href?: string
 .rfx-name.land { font-weight: 500; background: var(--fill); background-size: 260% 100%, 100% 100%; background-position: 140% 0, 0 0; -webkit-background-clip: text; background-clip: text; color: transparent; animation: rfx-slam 0.75s cubic-bezier(0.2, 0.9, 0.25, 1) both, rfx-shine 1.6s cubic-bezier(0.4, 0, 0.2, 1) 0.55s both; filter: drop-shadow(0 0 24px var(--halo)); }
 .rfx-name.land::before { color: ${PEACH}; mix-blend-mode: screen; animation: rfx-ghost-l 0.7s ease-out both; }
 .rfx-name.land::after { color: ${BLUE}; mix-blend-mode: screen; animation: rfx-ghost-r 0.7s ease-out both; }
-.rfx-name.drop { color: transparent; animation: rfx-thud 0.5s cubic-bezier(0.7, 0, 0.5, 1) both, rfx-heal 1s steps(1, end) both; }
-.rfx-name.drop::before { color: ${PAPER}; opacity: 1; clip-path: inset(0 0 50% 0); animation: rfx-crack-t 1s cubic-bezier(0.3, 0, 0.2, 1) both; }
-.rfx-name.drop::after { color: ${PAPER}; opacity: 1; clip-path: inset(50% 0 0 0); animation: rfx-crack-b 1s cubic-bezier(0.3, 0, 0.2, 1) both; }
+.rfx-name.drop { font-weight: 500; color: ${PAPER}; animation: rfx-fall 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.rfx-name.out { animation: rfx-out 0.45s cubic-bezier(0.5, 0, 0.9, 0.4) both; }
 .rfx-sub { font: 15px ${MONO}; letter-spacing: 0.04em; opacity: 0; transform: translateY(6px); transition: opacity 0.5s, transform 0.5s; }
 .rfx-sub.on { opacity: 0.9; transform: none; }
 .rfx-track { position: relative; display: flex; gap: clamp(8px, 2.6vw, 22px); padding-top: 6px; }
@@ -196,10 +199,8 @@ export function playMove(from: Spot, to: Spot, o: { name?: string; href?: string
 @keyframes rfx-shine { from { background-position: 140% 0, 0 0; } to { background-position: -40% 0, 0 0; } }
 @keyframes rfx-ghost-l { 0% { opacity: 0.9; transform: translateX(-0.09em) scale(1.06); } 100% { opacity: 0; transform: none; } }
 @keyframes rfx-ghost-r { 0% { opacity: 0.9; transform: translateX(0.09em) scale(1.06); } 100% { opacity: 0; transform: none; } }
-@keyframes rfx-thud { 0% { transform: translateY(-110%) scale(1.08); opacity: 0; filter: blur(5px); } 70% { transform: translateY(3%); opacity: 1; filter: none; } 100% { transform: none; } }
-@keyframes rfx-heal { to { color: ${PAPER}; } }
-@keyframes rfx-crack-t { 0%, 40% { transform: none; opacity: 1; } 55% { transform: translate(-0.07em, -0.03em) rotate(-1.2deg); } 88% { transform: translate(-0.015em, 0); opacity: 1; } 100% { transform: none; opacity: 0; } }
-@keyframes rfx-crack-b { 0%, 40% { transform: none; opacity: 1; } 55% { transform: translate(0.06em, 0.04em) rotate(0.8deg); } 88% { transform: translate(0.01em, 0); opacity: 1; } 100% { transform: none; opacity: 0; } }
+@keyframes rfx-fall { 0% { transform: translateY(-46%) scale(1.04); opacity: 0; filter: blur(10px); text-shadow: 0 0 38px rgba(224,90,60,0.9); } 60% { transform: translateY(3%); opacity: 1; filter: blur(0); } 100% { transform: none; text-shadow: 0 0 22px rgba(224,90,60,0); } }
+@keyframes rfx-out { to { transform: translateY(34%) scale(0.96); opacity: 0; filter: blur(9px); letter-spacing: 0.02em; } }
 @keyframes rfx-kick { 0%, 100% { transform: none; } 20% { transform: translate(5px, -4px); } 45% { transform: translate(-4px, 3px); } 70% { transform: translate(2px, -1px); } }
 @keyframes rfx-quake { 0%, 100% { transform: none; } 10% { transform: translate(-14px, 6px); } 26% { transform: translate(12px, -5px); } 44% { transform: translate(-8px, 4px); } 62% { transform: translate(5px, -2px); } 80% { transform: translate(-2px, 1px); } }
 @keyframes rfx-thump { 0%, 100% { transform: none; } 30% { transform: translateY(7px); } 60% { transform: translateY(-2px); } }
@@ -271,12 +272,16 @@ ${paid ? `<div class="rfx-sub">$0 of house money</div>` : ""}
 
   // The stone on screen, what is breaking off it, and the light around it, drawn every frame while it is open.
   const E: Emblem = { ...lookOf(from), scale: 0.85, dy: 0, white: 0, crack: 0, alpha: 0, jitter: 0, shine: 0 };
-  const cracks: Pt[][] = Array.from({ length: 7 }, (_, k) => {
+  const cracks: Crack[] = [];
+  for (let k = 0; k < 7; k++) {
     let a = (k / 7) * Math.PI * 2 + Math.random() * 0.6, x = 0.08, y = -0.06;
-    const line: Pt[] = [[x, y]];
-    for (let i = 0; i < 6; i++) { a += (Math.random() - 0.5) * 0.9; x += Math.cos(a) * 0.2; y += Math.sin(a) * 0.2; line.push([x, y]); }
-    return line;
-  });
+    const line: Pt[] = [[x, y]], at = (k * 3 % 7) * 0.07;
+    for (let i = 0; i < 6; i++) {
+      a += (Math.random() - 0.5) * 0.9; x += Math.cos(a) * 0.2; y += Math.sin(a) * 0.2; line.push([x, y]);
+      if (i > 0 && i < 4 && Math.random() < 0.45) { const b = a + (Math.random() < 0.5 ? 1 : -1) * (0.6 + Math.random() * 0.5); cracks.push({ pts: [[x, y], [x + Math.cos(b) * 0.16, y + Math.sin(b) * 0.16], [x + Math.cos(b + 0.4) * 0.3, y + Math.sin(b + 0.4) * 0.3]], at: Math.min(0.85, at + 0.12 * (i + 1)) }); }
+    }
+    cracks.push({ pts: line, at });
+  }
   type Bit = { x: number; y: number; vx: number; vy: number; s: number; c: string; life: number; age: number; fall: number; drag: number; pts?: Pt[]; rot?: number; vr?: number };
   const bits: Bit[] = [];
   const pick = (cs: string[]) => cs[Math.floor(Math.random() * cs.length)];
@@ -335,8 +340,8 @@ ${paid ? `<div class="rfx-sub">$0 of house money</div>` : ""}
       const c = tone(E, th);
       for (const [p0, p1] of [[0, 0.6], [0.6, 1]]) {
         const pts: Pt[] = p0 ? [[a[0] * p0, a[1] * p0], [a[0], a[1]], [b[0], b[1]], [b[0] * p0, b[1] * p0]] : [[0, 0], [a[0] * p1, a[1] * p1], [b[0] * p1, b[1] * p1]];
-        const mx = pts.reduce((t, p) => t + p[0], 0) / pts.length, my = pts.reduce((t, p) => t + p[1], 0) / pts.length, d = Math.hypot(mx, my) || 1, v = 3 + Math.random() * 7;
-        bits.push({ x: cx + mx * r, y: cy + my * r, vx: (mx / d) * v, vy: (my / d) * v - 3, s: 0, c: mix(mix(c, INK, 0.5), mix(c, "#FFFFFF", 0.35), p0 ? s : 1 - s), life: 80 + Math.random() * 50, age: 0, fall: 0.45, drag: 0.985, pts: pts.map(([x, y]) => [(x - mx) * r, (y - my) * r] as Pt), rot: 0, vr: (Math.random() - 0.5) * 0.25 });
+        const mx = pts.reduce((t, p) => t + p[0], 0) / pts.length, my = pts.reduce((t, p) => t + p[1], 0) / pts.length, d = Math.hypot(mx, my) || 1, v = 13 + Math.random() * 15;
+        bits.push({ x: cx + mx * r, y: cy + my * r, vx: (mx / d) * v, vy: (my / d) * v - 2, s: 0, c: mix(mix(c, INK, 0.5), mix(c, "#FFFFFF", 0.35), p0 ? s : 1 - s), life: 95 + Math.random() * 50, age: 0, fall: 0.16, drag: 0.9, pts: pts.map(([x, y]) => [(x - mx) * r, (y - my) * r] as Pt), rot: 0, vr: (Math.random() - 0.5) * 0.25 });
       }
     }
   };
@@ -395,11 +400,17 @@ ${paid ? `<div class="rfx-sub">$0 of house money</div>` : ""}
         land(); return;
       } else {
         // The marks go dark, the stone cracks and greys, then shatters, and the one below drops into its place.
-        await tween(260 * pace + 60, (t) => (E.steps = A.steps * (1 - t)));
-        await tween((last ? 820 : 420) * pace + 80, (t) => { E.crack = t; E.grey = Math.max(A.grey, 0.75 * t); E.jitter = r * 0.06 * t; lightUp(RED, 0.08 + 0.2 * t); });
-        shatter(); E.alpha = 0; E.jitter = 0; E.crack = 0;
-        pop(last ? 0.5 : 0.25, "#3A0E0A"); jolt(`rfx-quake ${last ? 0.6 : 0.4}s ease-out`); dust(last ? 1 : 0.5); track(b);
-        await wait((last ? 420 : 220) * pace);
+        // A first crack and a held breath, a second, then they race across it while it swells and lets its light out.
+        tween(260 * pace + 60, (t) => (E.steps = A.steps * (1 - t))).catch(() => {});
+        const beat = (ms: number, c0: number, c1: number) => tween(ms * pace + 30, (t) => { E.crack = c0 + (c1 - c0) * ease(t); E.grey = Math.max(A.grey, 0.7 * E.crack); lightUp(RED, 0.08 + 0.26 * E.crack); });
+        pop(0.1); jolt("rfx-kick 0.2s ease-out"); await beat(110, 0, 0.3); if (last) await wait(240);
+        pop(0.12); jolt("rfx-kick 0.2s ease-out"); await beat(110, 0.3, 0.6); if (last) await wait(170);
+        await tween((last ? 420 : 240) * pace + 40, (t) => { E.crack = 0.6 + 0.4 * t * t; E.grey = Math.max(A.grey, 0.7 * E.crack); E.scale = 1 + 0.09 * t * t; E.jitter = r * 0.07 * t; E.white = 0.25 * t * t * t; lightUp("#E0623C", 0.3 + 0.2 * t); });
+        shatter(); burst(["#E0623C", "#F7B79A", "#8B857D"], last ? 0.5 : 0.25); E.alpha = 0; E.jitter = 0; E.crack = 0; E.white = 0; E.scale = 1;
+        if (!still) { const ring = document.createElement("div"); ring.className = "rfx-ring"; ring.style.setProperty("--c", "#E0623C"); shake.insertBefore(ring, stage); }
+        pop(last ? 0.55 : 0.25, "#4A120C"); jolt(`rfx-quake ${last ? 0.6 : 0.4}s ease-out`); dust(last ? 1 : 0.5); track(b); lightUp(RED, 0.2);
+        if (last) { name.className = "rfx-name"; void name.offsetWidth; name.className = "rfx-name out"; }
+        await wait((last ? 520 : 220) * pace);
         become({ ...L, grey: 0.4 });
         E.dy = -1.6; E.scale = 1.04;
         if (!last) roll(b, 280 * pace);
