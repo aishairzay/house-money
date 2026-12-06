@@ -2,7 +2,7 @@
 import type { State, Account, Position, Order } from "../types";
 import { SETTINGS } from "../../functions/lib";
 import { liveAIs } from "./setup";
-import { page, header, capX, levX, rankChip, nextStep, lossLine, ladder, stepName, FUNDED, kindTag, usd, signed, pct, price, cents, span, clock, day, BTN2, RANKS, fundedOf, RULES, ADMIN_BOT, freeLives, livesOf, lineOf, MONO, GRAD, X_US, esc } from "../ui";
+import { page, header, capX, daysOf, levX, rankChip, nextStep, lossLine, ladder, stepName, FUNDED, kindTag, usd, signed, pct, price, cents, span, clock, day, BTN2, RANKS, fundedOf, RULES, ADMIN_BOT, freeLives, livesOf, lineOf, MONO, GRAD, X_US, esc } from "../ui";
 
 const H2 = "margin: 0; font-size: 14px; font-weight: 500";
 const NO = `font-family: ${MONO}; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px`;
@@ -59,7 +59,7 @@ function rankedBlock(s: State, a: Account) {
 <div style="font-size: 22px; letter-spacing: -0.01em; color: ${colour(eq - start)}">${pct(pctOf(eq - start, start))}</div>
 </div>
 <div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 24px 32px">
-<div style="${CELL}"><div style="${STAT}">${span(a.sessionFills > 0 ? a.sessionEndsAt - s.now : RULES.days * 86400, 2)}</div><div style="margin-top: 6px; ${NOTE}">${a.sessionFills > 0 ? `left. out of days is ${a.rank < RULES.drawBelow ? "a draw" : "a loss"}` : "from its first trade"}</div></div>
+<div style="${CELL}"><div style="${STAT}">${span(a.sessionFills > 0 ? a.sessionEndsAt - s.now : daysOf(a) * 86400, 2)}</div><div style="margin-top: 6px; ${NOTE}">${a.sessionFills > 0 ? `left. out of days is ${a.rank < RULES.drawBelow ? "a draw" : "a loss"}` : "from its first trade"}</div></div>
 <div style="${CELL}"><div style="${STAT}">${usd(Math.max(0, winLine - eq))}</div><div style="margin-top: 6px; ${NOTE}">to <span style="color: ${UP}">+${win}%</span>, which wins it</div></div>
 <div style="${CELL}"><div style="${STAT}">${usd(eq - stopLine)}</div><div style="margin-top: 6px; ${NOTE}">to <span style="color: ${DOWN}">${RULES.stopPct}% down</span>, which loses it</div></div>
 <div style="${CELL}"><div style="${STAT}">${lives} ${lives === 1 ? "life" : "lives"}</div><div style="margin-top: 6px; ${NOTE}">a loss costs one${free < RULES.livesCap ? `. the next comes back in ${span((a.lifeAt || 0) + (free + 1) * 86400 - s.now, 1)}` : ""}</div></div>
@@ -71,12 +71,13 @@ function challengeBlock(s: State, a: Account) {
   const target = Math.round(start * (1 + RULES.challengeWinPct / 100)), stop = Math.round(start * (1 - RULES.stopPct / 100));
   const toTarget = Math.max(0, target - eq);
   return `<h3 style="margin: 32px 0 0; font-size: clamp(30px, 3.2vw, 44px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%.</h3>
-<div style="margin-top: 12px; ${LABEL}">paper trading · started at ${usd(start)} · no time limit</div>
+<div style="margin-top: 12px; ${LABEL}">paper trading · started at ${usd(start)}</div>
 <div style="margin-top: 28px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px">
 <div style="${BIG}">${usd(eq)}</div>
 <div style="font-family: ${MONO}; font-size: 13px; color: ${colour(eq - start)}">${pct(pctOf(eq - start, start))} · ${signed(eq - start)}</div>
 </div>
 <div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 24px 32px">
+<div style="${CELL}; border-top-color: #1E1B22"><div style="${STAT}">${span(a.sessionFills > 0 ? a.sessionEndsAt - s.now : daysOf(a) * 86400, 2)}</div><div style="margin-top: 6px; ${NOTE}">${a.sessionFills > 0 ? "left. out of days fails it" : "from its first trade"}</div></div>
 <div style="${CELL}; border-top-color: #1E1B22"><div style="${STAT}">${usd(toTarget)}</div><div style="margin-top: 6px; ${NOTE}">to <span style="color: ${UP}">+${RULES.challengeWinPct}%</span>, which passes it</div></div>
 <div style="${CELL}; border-top-color: #1E1B22"><div style="${STAT}">${usd(eq - stop)}</div><div style="margin-top: 6px; ${NOTE}">to <span style="color: ${DOWN}">${RULES.stopPct}% down</span>, which fails it</div></div>
 </div>`;
@@ -92,7 +93,7 @@ function fundedBlock(s: State, a: Account) {
 <div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 24px 32px">
 <div style="${CELL}"><div style="${STAT}">${usd(start)}</div><div style="margin-top: 6px; ${NOTE}">started with</div></div>
 <div style="${CELL}"><div style="${STAT}">${usd(eq - stop)}</div><div style="margin-top: 6px; ${NOTE}">above the <span style="color: ${DOWN}">closing line</span>, ${usd(stop)}. it closes for good there</div></div>
-<div style="${CELL}"><div style="${STAT}">${usd(Math.max(0, next - eq))}</div><div style="margin-top: 6px; ${NOTE}">to ${usd(next)}. there the closing line moves up ${usd(step)} and the ${RULES.days} days start again</div></div>
+<div style="${CELL}"><div style="${STAT}">${usd(Math.max(0, next - eq))}</div><div style="margin-top: 6px; ${NOTE}">to ${usd(next)}. there the closing line moves up ${usd(step)} and the ${daysOf(a)} days start again</div></div>
 ${a.sessionEndsAt > 0 ? `<div style="${CELL}"><div style="${STAT}">${span(a.sessionEndsAt - s.now, 2)}</div><div style="margin-top: 6px; ${NOTE}">left to make that step. without it the account closes, and profit pays out</div></div>` : ""}
 <div style="${CELL}"><div style="${STAT}">${usd(a.paidMicro || 0)}</div><div style="margin-top: 6px; ${NOTE}">paid out so far</div></div>
 </div>

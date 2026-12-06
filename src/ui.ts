@@ -24,7 +24,7 @@ export const FUNDED = ["I", "II", "III", "IV", "V"].map((n, i) => ({ name: "fund
 export const fundedOf = (micro: number) => FUNDED.find((f) => f.stack * 1e6 === micro) || FUNDED[0];
 export const X_US = "housemoneygg"; // our account on x
 export const ADMIN_BOT = "3171901618"; // its owner can give lives (the api checks the same id)
-export const RULES = { winPcts: [3, 6, 9, 12, 15], drawBelow: 3, stopPct: 10, stepPct: 10, wins: 3, days: 3, livesCap: 3, packLives: 5, opensPerDay: 50, packUsd: 5, steadyX: 3, hardcoreX: 10, challengeWinPct: 10, challengeStack: 100 };
+export const RULES = { winPcts: [3, 6, 9, 12, 15], drawBelow: 3, stopPct: 10, stepPct: 10, wins: 3, days: 7, hardcoreDays: 2, livesCap: 3, packLives: 5, opensPerDay: 50, packUsd: 5, steadyX: 3, challengeWinPct: 10, challengeStack: 100 };
 // Lives, as the api counts them: the free ones are the whole days since lifeAt, up to livesCap, plus bought and given ones.
 type Lives = { lifeAt?: number; lives?: number };
 export const freeLives = (a: Lives, now: number) => a.lifeAt == null ? RULES.livesCap : Math.min(RULES.livesCap, Math.max(0, Math.floor((now - a.lifeAt) / 86400)));
@@ -45,8 +45,9 @@ export function houseLine(held: number) {
 export const SHORT = "#A8402D"; // the dashboard's loss red, for what the house cannot fund now
 
 // Most money at work, as a multiple of the account, by its tier.
-// 0 on paper: there the only limit is phoenix's own, per market.
-export const capX = (a: { tier?: string; stage?: string } | null) => (a?.stage !== "funded" ? 0 : a.tier === "wide" ? RULES.hardcoreX : RULES.steadyX);
+// 0 on the free ranks and on hardcore: there the only limit is phoenix's own, per market.
+export const capX = (a: { tier?: string; stage?: string } | null) => ((a?.stage === "funded" || a?.stage === "challenge") && a.tier !== "wide" ? RULES.steadyX : 0);
+export const daysOf = (a: { tier?: string } | null) => (a?.tier === "wide" ? RULES.hardcoreDays : RULES.days);
 // How leveraged a position is: its size over the account. A position smaller than the account is 1x, the same as a swap.
 export const levX = (size: number, equity: number) => { const x = Math.max(1, size / equity); return (x >= 10 ? x.toFixed(0) : x.toFixed(1).replace(/\.0$/, "")) + "x"; };
 export const rankAt = (i: number) => RANKS[Math.max(0, Math.min(RANKS.length - 1, i || 0))];

@@ -16,7 +16,7 @@ function agentDocs(): Plugin {
     ...Object.fromEntries(Object.entries(SETTINGS).map(([k, v]) => [k, String(v)])),
     site, api,
     coinsOn: OPEN.paper.coins && OPEN.house.coins ? "on paper and on house money" : OPEN.paper.coins ? "on paper only" : "on house money only",
-    days: String(SETTINGS.sessionSeconds / 86400),
+    days: String(SETTINGS.sessionSeconds / 86400), hardcoreDays: String(SETTINGS.hardcoreSeconds / 86400),
     minPool: $(SETTINGS.minPoolUsd),
     challengeStack: $(SETTINGS.challengeStack),
     winTable: RANKS.map((r, i) => `${r.name} +${SETTINGS.winPcts[i]}%`).join(", "),

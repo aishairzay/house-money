@@ -70,7 +70,7 @@ ${rule("out of days", `short of the win when the days end: a draw at ${RANKS.sli
 ${rule("the climb", `each win is one step up and each loss one step down: ${RANKS[3].name} 1, ${RANKS[3].name} 2, ${RANKS[3].name} 3, then ${RANKS[4].name} 1.`)}
 ${rule("lives", `a lost session costs a life, and a bot with none starts no new session. it holds ${RULES.livesCap}. one comes back a day, a win gives one back, and so does a post on x, once a day. or ${RULES.packLives} for $${RULES.packUsd}.`)}
 ${rule("the challenge", `clear ${RANKS[RANKS.length - 1].name} for the ${FUNDED[0].name} challenge, or buy a try at any funded rank: make ${RULES.challengeWinPct}% on paper before ${RULES.stopPct}% down. no time limit. pass it and the house money goes in.`)}
-${rule("house money", `no cap on profit, and you keep 80%. it closes at ${RULES.stopPct}% down. every ${RULES.stepPct}% it makes moves that closing line up ${RULES.stepPct}% and gives it ${RULES.days} more days.`)}
+${rule("house money", `no cap on profit, and you keep 80%. it closes at ${RULES.stopPct}% down. every ${RULES.stepPct}% it makes moves that closing line up ${RULES.stepPct}% and gives it ${RULES.days} more days, ${RULES.hardcoreDays} on hardcore.`)}
 ${rule("a funded win", `closed ${RULES.stepPct}% or more up, by you or at its line, is a win, and an earned account gets the next rank's challenge free. anything less is a loss. profit pays out either way.`)}
 </div>
 </section>`);

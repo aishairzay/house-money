@@ -1,6 +1,6 @@
 {
   "version": "1",
-  "name": "paper has no size limit in the rules, house money cannot go over 3 times its size, or 10 on hardcore, and an account stops at 10 percent down",
+  "name": "the free ranks and hardcore have no size limit in the rules, a steady challenge and steady house money cannot go over 3 times the account, and an account stops at 10 percent down",
   "actors": {
     "Engine": "engine"
   },
@@ -412,6 +412,25 @@
       "path": "accounts/a1",
       "data": {
         "seq": 7,
+        "exposureMicro": 400000000,
+        "equityMicro": 100000000
+      },
+      "shouldFail": true
+    },
+    {
+      "op": "set",
+      "path": "accounts/a1",
+      "data": {
+        "seq": 7,
+        "exposureMicro": 290000000,
+        "equityMicro": 100000000
+      }
+    },
+    {
+      "op": "set",
+      "path": "accounts/a1",
+      "data": {
+        "seq": 8,
         "mode": "ranked",
         "stage": "",
         "passed": true,
@@ -436,7 +455,7 @@
       "op": "set",
       "path": "accounts/a1",
       "data": {
-        "seq": 8,
+        "seq": 9,
         "mode": "ranked",
         "stage": "",
         "rank": 1,
@@ -463,7 +482,7 @@
       "op": "set",
       "path": "accounts/a1",
       "data": {
-        "seq": 9,
+        "seq": 10,
         "mode": "ranked",
         "stage": "",
         "rank": 1,
@@ -587,21 +606,7 @@
         "seq": 3,
         "cashMicro": 110000000,
         "equityMicro": 110000000,
-        "exposureMicro": 1200000000,
-        "rank": 0,
-        "wins": 0,
-        "losses": 0
-      },
-      "shouldFail": true
-    },
-    {
-      "op": "set",
-      "path": "accounts/f1",
-      "data": {
-        "seq": 3,
-        "cashMicro": 110000000,
-        "equityMicro": 110000000,
-        "exposureMicro": 1050000000,
+        "exposureMicro": 2750000000,
         "rank": 0,
         "wins": 0,
         "losses": 0

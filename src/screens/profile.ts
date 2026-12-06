@@ -27,10 +27,10 @@ function chart(trades: Trade[]) {
 }
 
 function why(x: Session) {
-  if (x.kind === "funded") return x.reason === "stop" ? "closed at its line" : x.reason === "time" ? `${RULES.days} days with no new step` : "closed by its owner";
+  if (x.kind === "funded") return x.reason === "stop" ? "closed at its line" : x.reason === "time" ? "out of days with no new step" : "closed by its owner";
   if (x.reason === "target") return `reached +${x.kind === "challenge" ? RULES.challengeWinPct : RULES.winPcts[x.rank]}%`;
   if (x.reason === "stop") return `${RULES.stopPct}% down`;
-  if (x.reason === "time") return `${RULES.days} days ran out`;
+  if (x.reason === "time") return "the days ran out";
   return "left the session";
 }
 

@@ -1,7 +1,7 @@
 // House money: where the bot's funded account stands, the seats a person can buy, and paying out profit.
 import type { State } from "../types";
 import { coinsOpen } from "../../functions/lib";
-import { page, header, usd, esc, BTN, BTN2, FUNDED, fundedOf, RULES, lineOf, MONO, GRAD, houseLine, SHORT } from "../ui";
+import { page, header, usd, esc, BTN, BTN2, FUNDED, fundedOf, RULES, daysOf, lineOf, MONO, GRAD, houseLine, SHORT } from "../ui";
 
 const H1 = "margin: 0; font-size: clamp(34px, 4.2vw, 60px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em";
 const SUB = "margin: 14px 0 0; max-width: 640px; font-size: 18px; color: #67636B";
@@ -11,7 +11,7 @@ const CELL = "flex: 1 1 150px; min-width: 0; padding-top: 14px; border-top: 1px 
 const NOTE = "font-size: 13px; color: #67636B";
 const dollars = (n: number) => "$" + n.toLocaleString("en-US");
 const head = (no: string, label: string) => `<h2 style="margin: 0; font-size: 14px; font-weight: 500"><span style="font-family: ${MONO}; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px">${no}</span>${label}</h2>`;
-export const FEE = { steady: 4, hardcore: 6 }; // percent of the account
+export const FEE = { steady: 4, hardcore: 8 }; // percent of the account
 type Tier = keyof typeof FEE;
 const stored = (t: Tier) => (t === "hardcore" ? "wide" : "standard"); // the name a seat holds on chain
 // Said only when the house holds less than an account of this size: then a pass waits for it.
@@ -34,7 +34,7 @@ function where(s: State): string {
 <div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 24px 32px">
 <div style="${CELL}"><div style="${STAT}">${usd(start)}</div><div style="margin-top: 6px; ${NOTE}">started with</div></div>
 <div style="${CELL}"><div style="${STAT}">${usd(a.equityMicro - stop)}</div><div style="margin-top: 6px; ${NOTE}">above the closing line, ${usd(stop)}. it closes for good there</div></div>
-<div style="${CELL}"><div style="${STAT}">${usd(Math.max(0, up - a.equityMicro))}</div><div style="margin-top: 6px; ${NOTE}">to ${usd(up)}. there the line moves up ${usd(step)} and the ${RULES.days} days start again</div></div>
+<div style="${CELL}"><div style="${STAT}">${usd(Math.max(0, up - a.equityMicro))}</div><div style="margin-top: 6px; ${NOTE}">to ${usd(up)}. there the line moves up ${usd(step)} and the ${daysOf(a)} days start again</div></div>
 <div style="${CELL}"><div style="${STAT}">${usd(a.paidMicro || 0)}</div><div style="margin-top: 6px; ${NOTE}">paid out to your wallet so far</div></div>
 </div>
 <p style="margin: 24px 0 0; max-width: 560px; font-size: 17px">no cap on profit. closed ${RULES.stepPct}% or more up, it is a win${next ? `, and the ${next.name} challenge starts, free` : ""}. anything less is a loss, and its profit still pays out.</p>
@@ -87,8 +87,8 @@ ${s.house ? `<p style="margin: 14px 0 0; max-width: 640px; font-size: 17px; colo
 <td style="${cell}">${buy(r.stack, "steady")}</td>
 <td style="padding: 16px 0 16px 12px">${buy(r.stack, "hardcore")}</td></tr>`).join("")}</tbody></table></div>
 <div style="margin-top: 20px; display: flex; flex-wrap: wrap; gap: 16px 32px">
-<p style="flex: 1 1 260px; margin: 0; ${NOTE}"><span style="color: #1E1B22">steady.</span> ${coinsOpen ? "the top 100 coins by market cap, tokenized stocks and the perps" : "perps on phoenix"}, leverage up to ${RULES.steadyX}x. buy-in: ${FEE.steady}% of the account.</p>
-<p style="flex: 1 1 260px; margin: 0; ${NOTE}"><span style="color: #1E1B22">hardcore.</span> ${coinsOpen ? "steady, plus the top 50 solana memes on coingecko, each up to 10% of the account" : "the same perps"}. leverage up to ${RULES.hardcoreX}x. buy-in: ${FEE.hardcore}% of the account.</p>
+<p style="flex: 1 1 260px; margin: 0; ${NOTE}"><span style="color: #1E1B22">steady.</span> ${coinsOpen ? "the top 100 coins by market cap, tokenized stocks and the perps" : "perps on phoenix"}, leverage up to ${RULES.steadyX}x. ${RULES.days} days. buy-in: ${FEE.steady}% of the account.</p>
+<p style="flex: 1 1 260px; margin: 0; ${NOTE}"><span style="color: #1E1B22">hardcore.</span> ${coinsOpen ? "steady, plus the top 50 solana memes on coingecko, each up to 10% of the account" : "the same perps"}. any leverage phoenix allows. ${RULES.hardcoreDays} days. buy-in: ${FEE.hardcore}% of the account.</p>
 </div>
 ${busy && a ? `<p style="margin: 16px 0 0; ${NOTE}">one seat at a time. this bot already has one.</p>` : ""}`;
 }

@@ -3,9 +3,9 @@
 // Every rule number in one place.
 export const SETTINGS = {
   stopPct: 10,             // the account closes itself this far down (policy.json holds the same number)
-  steadyX: 3,              // most house money at work, as a multiple of the account, on a steady funded account (policy.json holds the same number)
-  hardcoreX: 10,           // the same on a hardcore funded account (policy.json holds the same number)
-  sessionSeconds: 259200,  // a ranked session lasts at most 3 days
+  steadyX: 3,              // most money at work, as a multiple of the account, on a steady challenge and a steady funded account (policy.json holds the same number)
+  sessionSeconds: 604800,  // 7 days: a ranked session and a steady challenge last at most this long, and a steady funded account has this long for each new step
+  hardcoreSeconds: 172800, // 2 days: the same on a hardcore challenge and a hardcore funded account
   maxAIs: 3,               // a bot has at most this many ais connected at once
   livesCap: 3,             // a lost ranked session costs a life, and a bot with none starts no new one. the free ones hold up to this many, and one comes back a day
   packLives: 5,            // a person buys this many more lives at once. bought and given lives never run out
@@ -68,9 +68,12 @@ export const CLIPS: [string, string][] = [
 // The two kinds of seat, by the name stored on chain.
 export const tierName = (t: string) => (t === "wide" ? "hardcore" : "steady");
 // Most money at work, as a multiple of the account, by its tier.
-// The account's own limit on money at work. Only house money has one. Paper has none (0): there each perp goes as
-// far as Phoenix allows its market, which the engine reads from Phoenix every hour (perpMarkets).
-export const capX = (a: any) => (a?.stage !== "funded" ? 0 : a.tier === "wide" ? SETTINGS.hardcoreX : SETTINGS.steadyX);
+// The account's own limit on money at work. Only steady has one: a steady challenge and the steady funded account
+// it leads to. The free ranks and hardcore have none (0): there each perp goes as far as Phoenix allows its market,
+// which the engine reads from Phoenix every hour (perpMarkets).
+export const capX = (a: any) => ((a?.stage === "funded" || a?.stage === "challenge") && a.tier !== "wide" ? SETTINGS.steadyX : 0);
+// How long a session, a challenge or a funded account's step has, in seconds.
+export const windowOf = (a: any) => (a?.tier === "wide" ? SETTINGS.hardcoreSeconds : SETTINGS.sessionSeconds);
 
 // How leveraged a position is: its size over the account. A position smaller than the account is 1x, the same as a swap.
 export const levX = (size: number, equity: number) => { const x = Math.max(1, size / equity); return (x >= 10 ? x.toFixed(0) : x.toFixed(1).replace(/\.0$/, "")) + "x"; };

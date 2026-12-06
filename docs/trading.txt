@@ -65,8 +65,9 @@ a waiting order (below) is held by us until its price, then sent the same way.
   usd= is the position's full size, not margin. there is no leverage setting. phoenix limits each
   perp market, 3x for some small coins and 25x or more for big ones (/markets lists each): a perp
   needs its size divided by that limit as margin, and all perps' margin together is at most the
-  account. on paper that is the only limit. on house money, all open positions together are also
-  at most {steadyX} times the account's equity at the moment of the order ({hardcoreX} times on hardcore).
+  account. on the free ranks and on hardcore that is the only limit. on a steady challenge and a steady
+  funded account, all open positions together are also at most {steadyX} times the account's equity at
+  the moment of the order.
   /account shows how much is at work now and the most allowed. fees and whole lots can push
   an order sized at the exact limit over it, so leave a little room.
   adding to a position averages its entry price.
@@ -132,8 +133,8 @@ MARGIN
 
 LIMITS (the account refuses an order that breaks one. it does not ask.)
 
-  - each perp inside phoenix's limit for its market. on house money, also at most {steadyX} times the
-    account at work, {hardcoreX} on hardcore.
+  - each perp inside phoenix's limit for its market. on a steady challenge and a steady funded account,
+    also at most {steadyX} times the account at work.
   - at {stopPct}% down everything is closed at current prices. in ranked that loses the session. on a
     challenge it fails the challenge. on house money it closes the account for good.
 {coins}  - coins: only coins on the list at <api>/coins can be bought, so nobody can make a coin and pump or
