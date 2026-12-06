@@ -967,6 +967,9 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
       try { const f = await ctx.bounded.get(`accounts/${bot.botId}`); await ctx.bounded.set(`accounts/${bot.botId}`, { ...clean(f), seq: f.seq + 1, pending: "" }); } catch { /* it lapses by itself */ }
       return refuse(`the trade did not go through on chain: ${err}.`);
     }
+    // Less size at work gives the stops that are left more room. It happens while the account is still held for this
+    // order. Nothing depends on it: a stop left where it was is nearer, not further.
+    if (market && !opens && !over) await moveStops(ctx, bot.botId, account, m.marked, m.equity, t, true);
     try { await ctx.bounded.setMany(writes(acct.seq + 1)); }
     catch {
       // A pack or a post counted during the chain leg is the one write that can land in between: write again on top of it.
@@ -975,8 +978,6 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
       catch (e: any) { await flag(ctx, "record", bot.botId, `a real trade on seat ${acct.seat} went through but its record did not save. ${say}. ${String(e?.message || e).slice(0, 200)}`); return { ok: false, status: "error", text: "the trade went through on chain but its record did not save: " + String(e?.message || e).slice(0, 160) }; }
     }
     if (!opens && !next.open) await dropWaiting(ctx, bot.botId, cur, via.id);
-    // Less size at work gives the stops that are left more room. Nothing depends on it: a stop left where it was is nearer, not further.
-    if (market && !opens && !over) await moveStops(ctx, bot.botId, account, m.marked, m.equity, t, true);
     if (over) await runWind(ctx, bot.botId);
     return { ok: true, status: "filled", text: `filled on chain. ${say}. account ${usd(m.equity)}.${over ? " " + sessionLine(acct, over, bot.botId) : ""}${acct.fills ? "" : firstFill(bot.botId)}`, account };
   }
@@ -1106,7 +1107,8 @@ async function moveStops(ctx: any, botId: string, acct: any, marked: any[], equi
     if (covers(p, s) && !(loosen && Math.abs(p.stopTick - s.trigger) > Math.abs(at - s.trigger) / 4)) continue;
     const e = await send(ctx, chainPath("stops", acct.seat), { kind: "stop", market: p.ref, long: p.side === "long", trigger: s.trigger, exec: s.exec });
     if (e) return `${p.asset}: ${e}`;
-    await ctx.bounded.set(`accounts/${botId}/positions/${posId(p)}`, { ...clean(p), stopTick: s.trigger, stopExec: s.exec, updatedAt: t });
+    Object.assign(p, { stopTick: s.trigger, stopExec: s.exec });
+    await ctx.bounded.set(`accounts/${botId}/positions/${posId(p)}`, { ...clean(p), updatedAt: t });
   }
   return "";
 }
@@ -1117,7 +1119,12 @@ async function moveStops(ctx: any, botId: string, acct: any, marked: any[], equi
 async function stopped(ctx: any, botId: string, acct: any, marked: any[], t: number) {
   const d = await desk(ctx, acct.seat), held = d.ok && d.address ? await phoenixPositions(d.address) : null;
   // An order that just filled may not show on Phoenix's side yet.
-  const gone = held ? marked.filter((p) => p.kind === "perp" && !held[p.asset] && t - (p.updatedAt || 0) > 60) : [];
+  let gone = held ? marked.filter((p) => p.kind === "perp" && !held[p.asset] && t - (p.updatedAt || 0) > 60) : [];
+  if (!gone.length) return false;
+  // One read is not taken for it: a position still open that the record called closed would be traded by nobody.
+  await new Promise((r) => setTimeout(r, 1500));
+  const again = await phoenixPositions(d.address);
+  gone = again ? gone.filter((p) => !again[p.asset]) : [];
   if (!gone.length) return false;
   const rest = marked.filter((p) => !gone.includes(p)), list = await perpMarkets(ctx);
   const cash = d.usdcMicro + d.perpsMicro - rest.reduce((n, p) => n + (p.kind === "perp" ? p.pnlMicro : 0), 0);
