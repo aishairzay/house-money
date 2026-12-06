@@ -1,5 +1,6 @@
 // A bot's own page: its rank, the account, the prompt line, positions and orders. Only its ai trades it.
 import type { State, Account, Position, Order } from "../types";
+import { SETTINGS } from "../../functions/lib";
 import { page, header, capX, levX, rankChip, nextStep, lossLine, ladder, stepName, FUNDED, kindTag, usd, signed, pct, price, cents, span, clock, day, BTN2, RANKS, fundedOf, RULES, ADMIN_BOT, freeLives, livesOf, lineOf, MONO, GRAD, X_US, esc } from "../ui";
 
 const H2 = "margin: 0; font-size: 14px; font-weight: 500";
@@ -166,12 +167,12 @@ function ais(s: State) {
   const rowOf = (l: (typeof all)[number]) => `<li style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 0; border-top: 1px solid #D9D3C9; ${l.off ? "color: #67636B" : ""}">
 <span style="flex: 1 1 140px; min-width: 0; font-family: ${MONO}; font-size: 13px; overflow-wrap: anywhere">${esc(l.name || (l.hash === "first" ? "first ai" : "not named yet"))}</span>
 <span style="${NOTE}">${l.off ? "off" : l.createdAt ? "since " + day(l.createdAt) : ""}</span>
-<button type="button" data-act="${l.off ? "linkon" : "linkoff"}" data-hash="${esc(l.hash)}" ${s.busy ? "disabled" : ""} style="${BTN2}; min-height: 32px; padding: 0 12px; font-size: 13px">${l.off ? "turn on" : "turn off"}</button>
+<button type="button" data-act="${l.off ? "linkon" : "linkoff"}" data-hash="${esc(l.hash)}" ${s.busy || (l.off && live >= SETTINGS.maxAIs) ? "disabled" : ""} style="${BTN2}; min-height: 32px; padding: 0 12px; font-size: 13px">${l.off ? "turn on" : "turn off"}</button>
 </li>`;
   return `<div style="margin-top: 14px">
 <button type="button" data-act="links" aria-expanded="${s.linksOpen}" style="padding: 0; border: 0; background: none; color: #1E1B22; font: inherit; font-size: 14px; cursor: pointer"><span aria-hidden="true" style="display: inline-block; width: 14px; font-size: 11px">${s.linksOpen ? "▾" : "▸"}</span>${live} ${live === 1 ? "ai" : "ais"} connected</button>
 ${s.linksOpen ? `<ul style="list-style: none; margin: 10px 0 0; padding: 0; max-width: 520px; border-bottom: 1px solid #D9D3C9">${all.map(rowOf).join("")}</ul>
-<p style="margin: 10px 0 0; max-width: 520px; ${NOTE}">an ai that is off cannot trade. its stops stay. to add one, tell it: read ${location.origin}/ai.txt and trade my account. or <a href="#" data-act="newlink" style="color: #1E1B22">make a link here</a>.</p>` : ""}
+<p style="margin: 10px 0 0; max-width: 520px; ${NOTE}">an ai that is off cannot trade. its stops stay. ${live >= SETTINGS.maxAIs ? `a bot has at most ${SETTINGS.maxAIs} ais on at once: turn one off to add another.` : `to add one, tell it: read ${location.origin}/ai.txt and trade my account. or <a href="#" data-act="newlink" style="color: #1E1B22">make a link here</a>.`}</p>` : ""}
 </div>`;
 }
 

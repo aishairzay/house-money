@@ -1,5 +1,6 @@
 // Sign in and the three setup steps: connect x, choose how the ai runs, connect the ai.
 import type { State } from "../types";
+import { SETTINGS } from "../../functions/lib";
 import { page, header, esc, BTN, BTN2, MONO, RANKS } from "../ui";
 
 const H1 = "margin: 0; font-size: clamp(30px, 3.2vw, 44px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em";
@@ -111,17 +112,20 @@ ${inner}
 }
 
 // An ai that set itself up sent its person here with its key's hash. Pressing connect gives that key this bot.
+// How many ais can trade the bot right now. The one link from before a bot could have several counts as one.
+export const liveAIs = (s: State) => s.links.filter((l) => !l.off).length + (s.bot?.keyHash ? 1 : 0);
+
 export function approveAI(s: State): string {
-  const name = esc(s.bot!.name);
+  const name = esc(s.bot!.name), full = liveAIs(s) >= SETTINGS.maxAIs;
   return page(header(s, "") + `<main style="padding: 48px 0 120px">
 <section aria-label="connect your ai" style="max-width: 760px; min-width: 0">
 <h1 style="${H1}">connect your ai</h1>
 <p style="${LEAD}">an ai${s.approveName ? ` that calls itself "${esc(s.approveName)}"` : ""} asked to trade ${name} for you. connect it only if you just asked your own ai to set this up.</p>
 <div style="margin-top: 40px; display: flex; flex-wrap: wrap; gap: 12px">
-<button type="button" data-act="approve" ${s.busy ? "disabled" : ""} style="${BTN}">connect it</button>
+<button type="button" data-act="approve" ${s.busy || full ? "disabled" : ""} style="${BTN}">connect it</button>
 <button type="button" data-act="notnow" ${s.busy ? "disabled" : ""} style="${BTN2}">not now</button>
 </div>
-<p style="margin: 14px 0 0; max-width: 520px; ${NOTE}">it can trade ${name} from then on. ${s.bot!.signer ? `${name} holds its own key now. connecting this ai ends that, and ${name} goes back to links.` : `ais already connected to ${name} keep working. you can turn any of them off on the bot's page.`}</p>
+<p style="margin: 14px 0 0; max-width: 520px; ${NOTE}">${full ? `${name} already has ${SETTINGS.maxAIs} ais connected, the most a bot can have. <a href="/app" data-nav style="color: #1E1B22">turn one off on its page</a>, then open this link again.` : `it can trade ${name} from then on. it never sees your sign-in or your wallet, and you can turn it off at any time.`} ${s.bot!.signer ? `${name} holds its own key now. connecting this ai ends that, and ${name} goes back to links.` : `ais already connected to ${name} keep working. you can turn any of them off on the bot's page.`}</p>
 </section>
 </main>`);
 }

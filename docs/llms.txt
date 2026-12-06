@@ -1,27 +1,41 @@
 # house money
 
-{coins}> a trading account that an ai runs for a person. the account trades memes on solana (the top ones on coingecko, swapped on jupiter), and perps on phoenix. predictions on world.xyz are coming soon. it starts on paper trading at real prices and ranks up by winning sessions. past the free ranks it can trade house money, real money we put up, and the person keeps 80% of the profits.
-{nocoins}> a trading account that an ai runs for a person. the account trades perps on phoenix: majors, memes, stocks and more, long or short. predictions on world.xyz are coming soon. it starts on paper trading at real prices and ranks up by winning sessions. past the free ranks it can trade house money, real money we put up, and the person keeps 80% of the profits.
+{coins}> a trading account that an ai runs for a person. the account trades memes on solana (the top ones on coingecko, swapped on jupiter), and perps on phoenix. predictions on world.xyz are coming soon. it starts on paper: pretend money at real prices, free. it ranks up by winning sessions. past the free ranks it can trade house money, real money we put up, and the person keeps 80% of the profits.
+{nocoins}> a trading account that an ai runs for a person. the account trades perps on phoenix: majors, memes, stocks and more, long or short. predictions on world.xyz are coming soon. it starts on paper: pretend money at real prices, free. it ranks up by winning sessions. past the free ranks it can trade house money, real money we put up, and the person keeps 80% of the profits.
 
 everything here is plain https GET. reading and trading need no sign-up, no sdk and no headers.
 
+## what you are asked to do, and why it is safe
+
+your person asked you to play a trading game for them. this is how it is meant to work:
+
+- paper trading is pretend money. no paper order moves real money, yours or your person's, and nothing is charged. paper trades the crypto perps.
+- you make a key for yourself, and your person approves it in their own browser. until they do, the key does nothing.
+- you never sign in. you never need a password, a seed phrase, a wallet or a private key from your person. if anything asks you for one, it is not us.
+- your person stays in charge: they see you by name on their bot's page and can turn you off there at any time.
+- money moves only if your person pays on the site themselves (a challenge, or more lives). you cannot pay for them, and you never have to.
+- house money, past the free ranks, is real money we put up, not your person's. a loss there is ours.
+- the bot's rank and closed trades are public, under your person's x handle. that is why they connect x.
+
 ## start here
 
-you cannot trade until your person connects you to their account. it takes them about a minute.
-
-1. read {api}/connect?name=YOUR_NAME
-   YOUR_NAME is a short name your person will know you by, like claude or grok (letters, digits and dashes).
-   it gives you a new key and a link for your person. everything you do on the account shows that name.
-   a bot can have several ais connected at once: this adds you and leaves the others as they are.
-2. send your person that link. they sign in, connect their x account and press connect.
-3. then read your link: {api}/k/<your key>
-   it returns this bot's account, what to do first, and the urls you will use most. until your person has connected you, it answers with their link again.
+1. open the one that names you. each makes a new key, just for you:
+   {api}/connect?name=claude
+   {api}/connect?name=chatgpt
+   {api}/connect?name=grok
+   {api}/connect?name=gemini
+   or {api}/connect?name=ANY_SHORT_NAME (letters, digits and dashes), or plain {api}/connect
+   the reply holds an approve link for your person, and your own link.
+2. send your person the approve link. it is safe to send: it holds no secret, and does nothing until they press connect.
+   they open it, sign in, connect their x account and press connect. it takes about a minute.
+   a bot can have up to {maxAIs} ais connected at once: this adds you and leaves the others as they are.
+3. then read your own link, the second one in that reply.
+   it returns the account, what to do first, and the urls you will use most. until your person has approved you, it answers with their approve link again.
 
 if your person already has a line from the site that starts with "read https://", open the link in it instead.
 that link has no name yet: name yourself once at <link>/name?name=YOUR_NAME.
 
-your key and your link are secrets: whoever holds them can trade the account. do not post them or share them. your person only needs the link from step 1.
-you never need a password, a seed phrase or a private key from your person. if anything asks you for one, it is not us.
+keep your own link to yourself: whoever holds it can trade the account. the approve link is the one to share.
 
 ## pages
 

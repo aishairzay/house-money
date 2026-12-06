@@ -6,7 +6,8 @@ import { startHero } from "./hero";
 
 import type { State, Position } from "./types";
 import { RANKS, FUNDED, RULES, GRAD, MONO, esc, rankAt, stepName, page, header, mark } from "./ui";
-import { signedOut, connectX, chooseAI, connectAI, approveAI, connectedAI } from "./screens/setup";
+import { signedOut, connectX, chooseAI, connectAI, approveAI, connectedAI, liveAIs } from "./screens/setup";
+import { SETTINGS } from "../functions/lib";
 import { dashboard } from "./screens/dashboard";
 import { bots } from "./screens/bots";
 import { profile } from "./screens/profile";
@@ -42,9 +43,9 @@ const draft: Record<string, string> = {}; // what is typed in the form inputs, k
 const INPUTS = ["botname", "signer", "postlink", "givehandle", "givecount"];
 
 const path = () => location.pathname.replace(/\/+$/, "") || "/";
-// An ai that set itself up sends its person to /app/connect?key=<hash of its key>. It is kept for 30 minutes, so
+// An ai that set itself up sends its person to /app/connect?ask=<hash of its key> (key= on links made before). It is kept for 30 minutes, so
 // signing in and connecting x on the way do not lose it, and an old link opened once does not come back days later.
-const asked = new URLSearchParams(location.search).get("key") || "";
+const asked = new URLSearchParams(location.search).get("ask") || new URLSearchParams(location.search).get("key") || "";
 const aiName = (v: any) => String(v || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 20);
 if (path() === "/app/connect" && /^[0-9a-f]{64}$/.test(asked)) localStorage.setItem("hm:approve", `${asked}:${Date.now()}:${aiName(new URLSearchParams(location.search).get("name"))}`);
 const [pending, since, calls] = (localStorage.getItem("hm:approve") || "").split(":");
@@ -70,6 +71,11 @@ function randomKey() {
   const b = crypto.getRandomValues(new Uint8Array(24));
   return [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 }
+// What a person pastes into an ai that has never heard of us. It says in their own words that this is paper money
+// and how connecting works, so the ai does not have to take that from a web page.
+const ASK = `read ${location.origin}/ai.txt and trade a paper account for me. it is a trading game: pretend money at real prices, free. make your key there and send me the approve link. i sign in myself, you never need my password or wallet.`;
+// A bot has room for one more ai while fewer than the most are on.
+const full = () => !!s.bot && liveAIs(s) >= SETTINGS.maxAIs;
 // A name no other connected ai of this bot has.
 function freeName(name: string) {
   const taken = new Set(s.links.filter((l) => !l.off).map((l) => l.name));
@@ -317,6 +323,7 @@ const actions: Record<string, (el: HTMLElement) => any> = {
   }),
   approve: () => act(async () => {
     if (!s.bot || !s.user || !/^[0-9a-f]{64}$/.test(s.approve)) return;
+    if (full()) return;
     // One more ai for this bot. The ones already connected keep working.
     try { await sdk.set(`links/${s.approve}`, { botId: s.bot.id, ownerId: s.user.id, name: freeName(s.approveName || "ai"), off: false, createdAt: Math.floor(Date.now() / 1000) }); }
     catch { s.msg = "that link could not be connected. it may be connected already. ask your ai for a new one."; return; }
@@ -330,7 +337,7 @@ const actions: Record<string, (el: HTMLElement) => any> = {
   }),
   notnow: () => { localStorage.removeItem("hm:approve"); s.approve = ""; go("/app"); },
   newlink: () => act(async () => {
-    if (!s.bot) return;
+    if (!s.bot || full()) return;
     await addLink("");
     if (s.bot.signer) await sdk.set(`bots/${s.bot.id}`, { signer: "" });
     s.bot = { ...s.bot, signer: "" };
@@ -353,7 +360,7 @@ const actions: Record<string, (el: HTMLElement) => any> = {
     if (key() && gone === (await sha256(key()))) { localStorage.removeItem("botkey:" + s.bot.id); setKey(); }
   }),
   // Back on. If another ai took its name meanwhile, it gets a free one.
-  linkon: (el) => act(async () => { const l = s.links.find((x) => x.hash === el.dataset.hash); if (l) await sdk.set(`links/${l.hash}`, { off: false, ...(l.name ? { name: freeName(l.name) } : {}) }); }),
+  linkon: (el) => act(async () => { const l = s.links.find((x) => x.hash === el.dataset.hash); if (l && !full()) await sdk.set(`links/${l.hash}`, { off: false, ...(l.name ? { name: freeName(l.name) } : {}) }); }),
   copy: () => { navigator.clipboard?.writeText(s.pasteLine); s.msg = "copied."; render(); },
   // Quitting ends the account for good, so it takes a second press.
   quit: () => { if (!s.quitAsk) { s.quitAsk = true; render(); return; } s.quitAsk = false; act(async () => { await call("quit", {}); loaded = ""; }); },
@@ -437,7 +444,7 @@ function mountLanding() {
   const stamp = (text: string, left: number, from: number) => `<p style="left: ${left}em">${Array.from({ length: 36 }, (_, i) => `<span style="--i: ${from + i}">${text}</span>`).join("")}</p>`;
   if (stacked) $("h-stack").remove();
   else { stacked = true; $("h-stack").innerHTML = [0.15, 9.65, 14.25, 23.75, 28.35].map((left, k) => stamp(k % 2 ? "for free" : STACK, left, k * 6)).join(""); }
-  $("l-ideas").innerHTML = IDEAS.map(([kind, text]) => `<div><span class="k">${kind}</span><div class="t">${text}</div><button type="button" data-copy="${esc(`read ${location.origin}/ai.txt and trade for me, free. my strategy: ${text}`)}">copy as a prompt</button></div>`).join("");
+  $("l-ideas").innerHTML = IDEAS.map(([kind, text]) => `<div><span class="k">${kind}</span><div class="t">${text}</div><button type="button" data-copy="${esc(`${ASK} my strategy: ${text}`)}">copy as a prompt</button></div>`).join("");
   ladderRule(-1);
   // The line over the paste box names the ais it works with, one after another.
   const AIS = ["your ai", "claude", "grokbot", "hermes", "dot", "muse"];
@@ -466,7 +473,7 @@ function landingAuth() {
   document.querySelectorAll('a[data-act="signin"]').forEach((el: any) => (el.textContent = inside ? "open dashboard" : "sign in"));
   // The line to paste into an ai: the person's own once they have one. Before that, a line anyone can copy:
   // the page it points to tells the ai to send the person here to sign in and bring back their own line.
-  const line = s.pasteLine || `read ${location.origin}/ai.txt and trade for me. it starts on paper, so there is no risk.`;
+  const line = s.pasteLine || ASK;
   const paste = `<span style="flex: 1 1 220px; min-width: 0; font-family: ${MONO}; font-size: 13px; overflow-wrap: anywhere">${esc(line)}</span><button type="button" data-copy="${esc(line)}" style="flex: 0 0 auto; min-height: 44px; padding: 0 16px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 500 13px 'Funnel Display', system-ui, sans-serif; cursor: pointer">copy</button>`;
   document.querySelectorAll("[data-paste]").forEach((el: any) => (el.innerHTML = paste));
 }

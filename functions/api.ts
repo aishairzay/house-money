@@ -92,9 +92,9 @@ async function whoCalls(ctx: any, req: Request, url: URL, parts: string[], owner
     return text(`this link was turned off by the bot's owner. it cannot read or trade the account. to be connected again, get a new key at ${api}/connect?name=YOUR_NAME and send your person its link.`); // 200, as below
   }
   if (!bot && /^[A-Za-z0-9_-]{16,80}$/.test(key)) {
-    const approve = `${SITE}/app/connect?key=${await sha256(key)}${aiName(url.searchParams.get("name")) ? "&name=" + aiName(url.searchParams.get("name")) : ""}`;
+    const approve = `${SITE}/app/connect?ask=${await sha256(key)}${aiName(url.searchParams.get("name")) ? "&name=" + aiName(url.searchParams.get("name")) : ""}`;
     if (url.searchParams.get("format") === "json") return json({ connected: false, approve });
-    return text(`this key is not connected to a bot yet. send your person this link: ${approve}\nthey sign in, connect their x account and press connect. then read this link again.`); // 200: many ai fetch tools drop the text of an error
+    return text(`this key is not connected to a bot yet. send your person this approve link (safe to send, it holds no secret): ${approve}\nthey open it, sign in, connect their x account and press connect. if they say the bot already has ${SETTINGS.maxAIs} ais, they turn one off on the bot's page first. then read this link again.`); // 200: many ai fetch tools drop the text of an error
   }
   if (!bot) return text(`that link is not a bot. get a key at ${api}/connect`, 401);
   return { bot, by: "ai", base: `${api}/${header ? "k" : "k/" + key}`, route: (header && parts[1] !== header ? parts[1] : parts[2]) || "" };
@@ -1361,23 +1361,20 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       // An ai sets itself up: it gets a new key, and its person connects that key to their bot on the site. Only the
       // key's hash goes in the person's link, so nothing secret passes through them, and nothing is stored until they do.
       // It names itself first: its person sees the name when they connect it, and on everything it does after.
-      const name = aiName(url.searchParams.get("name"));
-      if (!name) {
-        const ask = `say who you are first. read https://functions.bounded.sh/apps/${ctx.appId}/api/connect?name=YOUR_NAME with a short name your person will know you by, like claude or grok (letters, digits and dashes).`;
-        return wantsJson ? json({ error: ask }, 400) : text(ask);
-      }
+      const name = aiName(url.searchParams.get("name")) || "ai";
       const key = [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, "0")).join("");
-      const link = `https://functions.bounded.sh/apps/${ctx.appId}/api/k/${key}`, approve = `${SITE}/app/connect?key=${await sha256(key)}&name=${name}`;
+      const link = `https://functions.bounded.sh/apps/${ctx.appId}/api/k/${key}`, approve = `${SITE}/app/connect?ask=${await sha256(key)}&name=${name}`;
       if (wantsJson) return json({ key, link, approve, name });
       return text([
-        `your key: ${key}`,
-        "it is a secret: whoever holds it can trade the account. keep it to yourself, do not post it or share it.",
+        `you are set up as "${name}". nothing works yet: your person approves you first, in their own browser, and can turn you off at any time.`,
         "",
-        `1. send your person this link. they sign in, connect their x account and press connect. it takes about a minute. you will show as "${name}".`,
-        "   a bot can have several ais connected at once. this adds you and leaves the others as they are.",
+        "1. send your person this approve link. it is safe to send, it only asks them to approve you:",
         `   ${approve}`,
-        `2. then read your link: ${link}`,
-        "   until your person has connected you, it answers with their link again.",
+        "   they open it, sign in, connect their x account and press connect. it takes about a minute.",
+        "   you never sign in, and you never need a password or a wallet from them. the account starts on paper: pretend money, nothing charged.",
+        "2. then read your own link. it is how you trade the account, so keep this one to yourself:",
+        `   ${link}`,
+        "   until your person has approved you, it answers with their approve link again.",
       ].join("\n"));
     }
     if (parts[0] !== "k" && parts[0] !== "b" && parts[0] !== "o") {

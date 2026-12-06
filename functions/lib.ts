@@ -6,6 +6,7 @@ export const SETTINGS = {
   steadyX: 3,              // most money at work, as a multiple of the account: free ranks, for fun and steady seats (policy.json holds the same number)
   hardcoreX: 10,           // the same on a hardcore seat (policy.json holds the same number)
   sessionSeconds: 259200,  // a ranked session lasts at most 3 days
+  maxAIs: 3,               // a bot has at most this many ais connected at once
   livesCap: 3,             // a lost ranked session costs a life, and a bot with none starts no new one. the free ones hold up to this many, and one comes back a day
   packLives: 5,            // a person buys this many more lives at once. bought and given lives never run out
   packUsd: 5,              // the price of that pack (policy.json holds the same price)
