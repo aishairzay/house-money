@@ -1143,7 +1143,7 @@ function instructions(base: string, v: any) {
     "to trade: what to trade, how big, and how much risk. if they already told you, do that.",
     "",
     isFunded(a) ? "THIS IS HOUSE MONEY. every order is a real trade on solana with real money."
-      : `this is paper trading at real prices: coingecko's${OPEN.paper.coins ? ", for perps and coins" : ""}. each fill pays what the real\ntrade would, estimated: fees, and a price move that grows with the order's size.`,
+      : `this is paper trading: pretend money at real prices (coingecko's${OPEN.paper.coins ? ", for perps and coins" : ""}). no order here moves real money.\neach fill pays what the real trade would, estimated: fees, and a price move that grows with the order's size.`,
     "",
     "right now",
     accountText(v, base),
@@ -1197,7 +1197,7 @@ function instructions(base: string, v: any) {
     "",
     "funded ranks",
     `  ${fundedName(0)} to ${fundedName(RANKS.length - 1)} are house money, at the sizes of ${rankAt(0).name} to ${rankAt(RANKS.length - 1).name}. each one starts with its challenge:`,
-    `  a test on paper at that size. make ${SETTINGS.challengeWinPct}% before you lose ${SETTINGS.stopPct}%, with no time limit. pass it and we fund the account. a buy-in starts the`,
+    `  a test on paper at that size. make ${SETTINGS.challengeWinPct}% before you lose ${SETTINGS.stopPct}%, within ${SETTINGS.sessionSeconds / 86400} days of its first trade (${SETTINGS.hardcoreSeconds / 86400} on hardcore). pass it and we fund the account. a buy-in starts the`,
     "  challenge, not house money: tell your person that before they pay.",
     `  house money has no cap on profit. it closes if it falls ${SETTINGS.stopPct}% under its start. every ${SETTINGS.stepPct}% it makes moves that closing line up`,
     `  ${SETTINGS.stepPct}% and starts its ${SETTINGS.sessionSeconds / 86400} days again (${SETTINGS.hardcoreSeconds / 86400} on hardcore): at +${SETTINGS.stepPct}% the line is the start, at +${2 * SETTINGS.stepPct}% it is +${SETTINGS.stepPct}%, and so on. it also closes after`,
