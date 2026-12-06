@@ -198,7 +198,6 @@ function orderRow(o: Order, last: boolean) {
 
 export function dashboard(s: State): string {
   const a = s.acct;
-  const msg = s.msg ? `<div style="margin-top: 16px; padding: 12px 16px; border: 1px solid #1E1B22; font-family: ${MONO}; font-size: 13px; overflow-wrap: anywhere">${esc(s.msg)}</div>` : "";
   const limits = a ? `<p style="margin: 20px 0 0; font-family: ${MONO}; font-size: 12px; color: #67636B">open trades ${usd(a.exposureMicro)} of ${usd(a.equityMicro * capX(a))} max (${capX(a)}x the account)</p>` : "";
   const positions = s.positions.length
     ? s.positions.map((p, i) => positionRow(p, i === s.positions.length - 1, a!.equityMicro)).join("")
@@ -206,7 +205,7 @@ export function dashboard(s: State): string {
   const orders = s.orders.length
     ? `<ol style="list-style: none; margin: 0; padding: 0">${s.orders.map((o, i) => orderRow(o, i === s.orders.length - 1)).join("")}</ol>${s.moreOrders ? `<button type="button" data-act="more" style="min-height: 44px; margin-top: 8px; padding: 0; border: 0; background: transparent; color: #67636B; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer">show more</button>` : ""}`
     : `<p style="margin: 0; padding: 16px 0; ${NOTE}">nothing yet.</p>`;
-  return page(header(s, "dashboard") + msg + top(s, a) + `<div style="display: flex; flex-wrap: wrap; gap: 72px; padding-top: 48px; border-top: 1px solid #D9D3C9">
+  return page(header(s, "dashboard") + top(s, a) + `<div style="display: flex; flex-wrap: wrap; gap: 72px; padding-top: 48px; border-top: 1px solid #D9D3C9">
 <section aria-label="account" style="flex: 1 1 620px; min-width: 0; margin-top: 0">${account(s, a)}</section>
 <aside aria-label="your ai" style="flex: 0 1 360px; min-width: 0">
 ${head("02", "your ai")}

@@ -56,7 +56,7 @@ export type State = {
   markets: Markets | null;
   house: { usdcMicro: number; address: string; out?: { accounts: number; startMicro: number; equityMicro: number; closing: number } } | null;   // what the house account holds, read live
   own: { usdcMicro: number; perpsMicro: number } | null;  // what a key-holding bot's own wallet holds, read live
-  pendingSeat: string; mine: { usdcMicro: number } | null; cardMsg: string;                 // a seat this browser paid for that the bot does not hold yet
+  pendingSeat: string; mine: { usdcMicro: number } | null;                 // a seat this browser paid for that the bot does not hold yet
   profile: Profile | null;             // the public profile being viewed, null while loading
   moreOrders?: boolean;                 // there are older orders than the ones shown
   quitAsk?: boolean;                    // the quit button was pressed once and waits for the second press

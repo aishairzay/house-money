@@ -66,3 +66,7 @@ footer { margin: 96px 0 40px; padding-top: 18px; border-top: 1px solid var(--lin
 @media (max-width: 560px) { #h-note { display: none; } }
 /* On a phone the free rank names do not fit side by side: only the current one shows, spilling left over the hidden ones. */
 @media (max-width: 560px) { #h-labels .free:not(.on) { visibility: hidden; } #h-labels .free { direction: rtl; } }
+
+#toast { position: fixed; left: 50%; bottom: 28px; z-index: 50; transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: min(560px, calc(100vw - 32px)); padding: 14px 18px 14px 22px; background: #1E1B22; color: #F3F0EA; font: 14px/1.45 'Funnel Display', system-ui, sans-serif; white-space: pre-wrap; overflow-wrap: anywhere; cursor: pointer; box-shadow: 0 12px 32px rgba(30, 27, 34, 0.22); animation: toast-in 0.18s ease-out; }
+#toast::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(180deg, #F7B79A, #A8CBEC); }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } }

@@ -21,7 +21,7 @@ const API = `https://functions.bounded.sh/apps/${APP_ID}/api`;
 
 const s: State = {
   known: false, user: null, x: null, xError: "", bot: null, setup: "", approve: "", approveName: "", links: [], linksOpen: false, hasKey: false, pasteLine: "",
-  acct: null, positions: [], orders: [], sessions: [], board: [], markets: null, house: null, own: null, mine: null, cardMsg: "", pendingSeat: "", profile: null, msg: "", busy: false,
+  acct: null, positions: [], orders: [], sessions: [], board: [], markets: null, house: null, own: null, mine: null, pendingSeat: "", profile: null, msg: "", busy: false,
   now: Math.floor(Date.now() / 1000),
 };
 let sdk: any = null;
@@ -236,13 +236,13 @@ async function useSeat(id: string) {
 const actions: Record<string, (el: HTMLElement) => any> = {
   // Coinbase's own window sells the usdc and sends it to this person's wallet. No card money comes to us.
   card: async () => {
-    s.cardMsg = ""; render();
+    s.msg = ""; render();
     try {
       const r = await sdk.onramp({ asset: "USDC" });
       await loadMine();
-      s.cardMsg = r.status === "completed" ? "the usdc arrived." : "when the usdc arrives it shows here. it can take a few minutes.";
+      s.msg = r.status === "completed" ? "the usdc arrived." : "when the usdc arrives it shows here. it can take a few minutes.";
     } catch (e: any) {
-      s.cardMsg = /not supported|unsupported/i.test(String(e?.message)) ? "cards do not work where you are. send usdc instead." : "the card window could not open. send usdc instead.";
+      s.msg = /not supported|unsupported/i.test(String(e?.message)) ? "cards do not work where you are. send usdc instead." : "the card window could not open. send usdc instead.";
     }
     render();
   },
@@ -526,8 +526,22 @@ function playLast() {
   if (move) playMove(move.from, move.to, { name: s.profile!.bot.name, href: `/bot/${m![1]}` });
 }
 
+// What an action answered, as a small note at the bottom of the screen. It leaves by itself, or on a click.
+let toastTimer = 0, toasted = "";
+function toast() {
+  const text = s.msg === "copied." || s.msg === "cancelled" ? "" : s.msg;
+  let el = $("toast");
+  if (text === toasted) return;
+  toasted = text;
+  clearTimeout(toastTimer);
+  if (!text) return el?.remove();
+  if (!el) { el = document.createElement("div"); el.id = "toast"; el.setAttribute("role", "status"); el.onclick = () => { s.msg = ""; toast(); }; document.body.appendChild(el); }
+  el.textContent = text;
+  toastTimer = window.setTimeout(() => { s.msg = ""; toast(); }, Math.min(20000, 5000 + text.length * 50));
+}
 function render() {
   draw();
+  toast();
   document.querySelectorAll("[data-act]").forEach((el: any) => el.classList.toggle("busy", s.busy && pressKey(el) === pressed));
 }
 function draw() {
