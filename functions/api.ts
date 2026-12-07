@@ -335,7 +335,7 @@ const placeOf = (a: any) => isFunded(a) || a.passed ? fundedName(fundedRank(a)) 
 const moveLine = (from: string, to: string, botId: string, no: number) => {
   if (from === to) return "";
   const at = `${SITE}/rank/${moveSlug(from, to)}`;
-  return ` the rank changed, ${from} to ${to}. show your person now: ${at}?bot=${botId}&s=${no} plays it full screen on the bot's page`
+  return ` ${to === from.replace(/ challenge$/, "") ? "the funded challenge is passed, the rank stays as it was" : "the rank changed"}, ${from} to ${to}. show your person now: ${at}?bot=${botId}&s=${no} plays it full screen on the bot's page`
     + (CLIPS.some(([a, b]) => a === from && b === to) ? `, and previews as a short video where links preview. if you can send a video or an image, send the clip too: ${at}.mp4 (still: ${at}.jpg).` : ".");
 };
 const sessionLine = (acct: any, v: { result: string; reason: string }, botId: string) => sessionText(acct, v)
@@ -344,7 +344,7 @@ const sessionText = (acct: any, v: { result: string; reason: string }) => {
   if (isFunded(acct)) return `the funded account ${v.reason === "stop" ? "fell to its closing line" : v.reason === "time" ? `went ${windowOf(acct) / 86400} days without a new step` : "was quit"}, ${v.result === "won" ? `${SETTINGS.stepPct}% or more up: a win` : `under ${SETTINGS.stepPct}% up: a loss`}. its positions are being closed, any profit pays 80% to your person's wallet, and its money goes back to the house. `
     + (v.result === "won" && climbs(acct) ? `the ${fundedName(fundedRank(acct) + 1)} challenge has started, free, on paper.` : "the bot is back on paper.");
   if (acct.stage === "challenge") return v.result === "won"
-    ? "the challenge is passed. the funded account can be started now."
+    ? `the ${fundedName(fundedRank(acct))} challenge is passed. that is not a rank: the bot's rank stays ${rankAt(acct.rank).name} ${(acct.wins || 0) + 1}. the funded account can be started now.`
     : acct.seat ? `the challenge is lost${v.reason === "time" ? `: its ${windowOf(acct) / 86400} days ran out` : ""} and the seat is spent. the bot is back on paper.`
     : `the ${fundedName(fundedRank(acct))} challenge is lost${v.reason === "time" ? `: its ${windowOf(acct) / 86400} days ran out` : ""}. the bot is back at ${RANKS[RANKS.length - 1].name} with no wins. clear it again to earn the ${fundedName(0)} challenge.`;
   const why = v.reason === "target" ? `it reached +${winPct(acct.rank)}%` : v.reason === "stop" ? `it hit ${SETTINGS.stopPct}% down` : `the ${windowOf(acct) / 86400} days ran out short of +${winPct(acct.rank)}%`;
@@ -1324,7 +1324,7 @@ function accountText(v: any, base: string) {
     ...(v.note ? [v.note, ""] : []),
     row("account", `${usd(v.equity)}, started at ${usd(a.startMicro)}. cash ${usd(a.cashMicro)}.`),
     row(label, status),
-    ...(a.passed ? [row("passed", `the challenge is passed. start the funded account with ${base}/fund and tell your person.`)] : []),
+    ...(a.passed ? [row("passed", `the ${fundedName(fundedRank(a))} challenge is passed. that is not a rank: the rank below is unchanged. start the funded account with ${base}/fund and tell your person.`)] : []),
     ...(short ? [row("the house", `holds ${usd(v.house)} now, less than this ${usd(size)} account. ${a.passed ? "the funded account starts when the house is topped up." : "if the challenge passes first, funding waits until the house is topped up."}`)] : []),
     ...ais,
     ...(a.stage ? [] : [row("rank", `${rank} ${w + 1}. next win: ${next}. next loss: ${drop}.`)]),
