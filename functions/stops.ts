@@ -1,6 +1,6 @@
 // The house's own stops on a funded account. Every perp carries a stop on Phoenix, which closes the position by itself
 // when its price is reached, with nobody watching. They are placed so that if every open perp hit its stop from where
-// prices are now, the account would have lost stopSharePct of its room down to the closing line.
+// prices are now and filled at the worst price it allows, closing fees paid, the account would still hold its line.
 import { SETTINGS } from "./lib";
 import type { PerpMarket } from "./venues";
 
@@ -8,23 +8,39 @@ export type Stop = { trigger: number; exec: number }; // phoenix ticks
 // aiStop and aiTake are the ai's own stop-loss and take-profit for the whole position, as prices (0 for none).
 type Perp = { asset: string; side: string; mark: number; valueMicro: number; stopTick?: number; aiStop?: number; aiTake?: number };
 
+// How far past its trigger a stop may fill: stopGapPct, or a quarter of the way to the trigger when that is wider.
+const gapOf = (reach: number) => Math.max(SETTINGS.stopGapPct / 100, reach / 4);
+// What a stop can lose at worst, as a share of its position's size now: the move to the trigger, the fill past it, and
+// the closing fee on what is left, which on a short has grown by that move.
+const worstShare = (reach: number, fee: number) => (reach + gapOf(reach)) * (1 + fee) + fee;
+
 // How far every perp may move against the account before its stop, as a share of its price: the same for all of
-// them, so the room is spread over all the size at work. Never more than half the price away.
-export function stopReach(perps: Perp[], roomMicro: number) {
-  const size = perps.reduce((n, p) => n + Math.abs(p.valueMicro), 0);
-  return size > 0 ? Math.min(0.5, ((SETTINGS.stopSharePct / 100) * roomMicro) / size) : 0.5;
+// them, and as far as worstShare lets the room go, so the room is spread over all the size at work. fee is the highest
+// closing fee among them. Never more than half the price away.
+export function stopReach(perps: Perp[], roomMicro: number, fee: number) {
+  const size = perps.reduce((n, p) => n + Math.abs(p.valueMicro), 0), g = SETTINGS.stopGapPct / 100;
+  if (!(size > 0)) return 0.5;
+  const q = (roomMicro / size - fee) / (1 + fee); // the move plus the fill past it that the room allows
+  return Math.min(0.5, q < 5 * g ? q - g : q / 1.25);
 }
+
+// The most size an open can add when its stops are to fit: roomMicro is the room before it, otherMicro the perp size
+// already at work, openShare what getting in costs as a share of the size (the fee, and the fill's distance from the mark).
+export const mostSize = (roomMicro: number, otherMicro: number, fee: number, openShare: number) => {
+  const k = worstShare(SETTINGS.stopMinPct / 100, fee);
+  return (roomMicro - k * otherMicro) / (k + openShare);
+};
 
 // One perp's stop. Phoenix holds one stop for a position, so it is the house's or the ai's own stop-loss, whichever is
 // nearer the price. Phoenix fills it at the execution price or better, or not at all, so the execution price sits past
-// the trigger: by the rest of the room when that is wide enough to fill, else by stopGapPct, which can end past the line.
+// the trigger by gapOf. Both round toward the price, so a whole tick never adds to what the stop can lose.
 export function stopFor(p: Perp, market: PerpMarket | undefined, reach: number): Stop | null {
   if (!market?.tick || !(p.mark > 0)) return null;
-  const gap = Math.max(SETTINGS.stopGapPct / 100, reach / 4), long = p.side === "long", at = p.mark * market.tick;
-  let trigger = long ? Math.floor(at * (1 - reach)) : Math.ceil(at * (1 + reach));
+  const long = p.side === "long", at = p.mark * market.tick, gap = Math.max(1, Math.floor(at * gapOf(reach)));
+  let trigger = long ? Math.ceil(at * (1 - reach)) : Math.floor(at * (1 + reach));
   const own = (p.aiStop || 0) > 0 ? (long ? Math.floor(p.aiStop! * market.tick) : Math.ceil(p.aiStop! * market.tick)) : 0;
   if (own && (long ? own > trigger && own < Math.round(at) : own < trigger && own > Math.round(at))) trigger = own;
-  const exec = long ? trigger - Math.ceil(at * gap) : trigger + Math.ceil(at * gap);
+  const exec = long ? trigger - gap : trigger + gap;
   return trigger >= 1 && exec >= 1 && (long ? trigger < Math.round(at) : trigger > Math.round(at)) ? { trigger, exec } : null;
 }
 
@@ -41,13 +57,15 @@ export function takeFor(p: Perp, market: PerpMarket | undefined): Stop | null {
 export const covers = (p: Perp, s: Stop) => (p.stopTick || 0) > 0 && (p.side === "long" ? p.stopTick! >= s.trigger : p.stopTick! <= s.trigger);
 
 // The stops a set of perps needs for the room it has: the ones to place, or why it cannot be done.
-export function planStops(perps: Perp[], roomMicro: number, markets: PerpMarket[]): { stops: { p: any; s: Stop }[]; why: string } {
-  const reach = stopReach(perps, roomMicro), stops: { p: any; s: Stop }[] = [];
-  if (reach < SETTINGS.stopMinPct / 100) return { stops, why: `the stops would sit ${(reach * 100).toFixed(2)}% from the price, under the ${SETTINGS.stopMinPct}% they need` };
+// tight is true when the room is too small for the size, rather than a stop that could not be worked out.
+export function planStops(perps: Perp[], roomMicro: number, markets: PerpMarket[]): { stops: { p: any; s: Stop }[]; why: string; tight: boolean; fee: number } {
+  const fee = Math.max(0, ...perps.map((p) => markets.find((x) => x.symbol === p.asset)?.takerFee || 0));
+  const reach = stopReach(perps, roomMicro, fee), stops: { p: any; s: Stop }[] = [];
+  if (reach < SETTINGS.stopMinPct / 100) return { stops, why: `the stops would sit ${Math.max(0, reach * 100).toFixed(2)}% from the price, under the ${SETTINGS.stopMinPct}% they need`, tight: true, fee };
   for (const p of perps) {
     const s = stopFor(p, markets.find((x) => x.symbol === p.asset), reach);
-    if (!s) return { stops, why: `a stop for ${p.asset} could not be worked out` };
+    if (!s) return { stops, why: `a stop for ${p.asset} could not be worked out`, tight: false, fee };
     stops.push({ p, s });
   }
-  return { stops, why: "" };
+  return { stops, why: "", tight: false, fee };
 }

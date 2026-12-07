@@ -3,7 +3,7 @@
 import { SETTINGS, OPEN, coinsOpen, RANKS, CLIPS, moveSlug, sessionMove, rankAt, winPct, fundedName, tierName, capX, windowOf, levX, now, rows, usd } from "./lib";
 import { chainGet, chainNumber, chainQuery, desk, engineAddress, engineState, perpsValue, phoenixSignup, send } from "./chain";
 import { COINS, USDC, coin, isPredId, jupQuote, listed, marketsBoard, marks, mintOf, perpBook, perpMarkets, perpCoins, phoenixPositions, predMarket, walk } from "./venues";
-import { covers, planStops, takeFor, type Stop } from "./stops";
+import { covers, mostSize, planStops, takeFor, type Stop } from "./stops";
 
 const CORS = {
   "access-control-allow-origin": "*",
@@ -792,10 +792,11 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
   const pid = isPerp ? "perp-" + ref : isPred ? `pred-${ref}-${yesNo}` : "spot-" + ref;
   const cur = positions.find((p) => posId(p) === pid);
   const name = market ? market.symbol : (cur?.asset || assetIn.toLowerCase());
-  let cash = acct.cashMicro, pnlMicro = 0, sizeMicro = Math.round(usdIn * 1e6), price = 0, next: any = null, say = "", real: any = {};
-  const refuse = async (reason: string): Promise<Out> => {
-    await ctx.bounded.set(`accounts/${bot.botId}/orders/${t}-${nonce}`, { ts: t, by: "ai", ...whoOf(bot), action, asset: name, usdMicro: sizeMicro, price, status: "refused", reason, pnlMicro: 0, text: `${action} ${name} ${usd(sizeMicro)}` });
-    return { ok: false, status: "refused", text: `refused. ${reason} nothing happened.`, account: acct };
+  let cash = acct.cashMicro, pnlMicro = 0, sizeMicro = Math.round(usdIn * 1e6), price = 0, next: any = null, say = "", real: any = {}, opening = 0;
+  // "not placed" is an order too big for the room left, an answer the ai acts on. The site shows it quietly.
+  const refuse = async (reason: string, status = "refused"): Promise<Out> => {
+    await ctx.bounded.set(`accounts/${bot.botId}/orders/${t}-${nonce}`, { ts: t, by: "ai", ...whoOf(bot), action, asset: name, usdMicro: sizeMicro, price, status, reason, pnlMicro: 0, text: `${action} ${name} ${usd(sizeMicro)}` });
+    return { ok: false, status: "refused", text: status === "refused" ? `refused. ${reason} nothing happened.` : `${status}: ${reason}`, account: acct };
   };
 
   if (market) {
@@ -825,6 +826,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
     // the way in. It is counted from Phoenix's mark, the price the position is valued at once it is open.
     const mark = levels && action !== "close" ? (await marks(ctx, [priceKey]))[priceKey] || top : 0;
     const cost = qty * (Math.max(0, (filled - mark) * (side === "buy" ? 1 : -1)) + filled * market.takerFee) * 1e6;
+    opening = Math.ceil(cost);
     if (levels && action !== "close" && acct.tier !== "wide" && cost * 100 > acct.equityMicro * SETTINGS.maxOpenCostPct) return refuse(`getting into that on phoenix's ${name} book would cost ${usd(cost)} right now (the fee, and how far the fill is from phoenix's mark), over ${SETTINGS.maxOpenCostPct}% of the account. try a smaller size.`);
     price = filled;
     sizeMicro = Math.round(qty * price * 1e6);
@@ -963,7 +965,19 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
       // others' move first when theirs is now too far.
       // A new position's own levels go out with the open, by the same rule as when they are set later.
       if (!cur) Object.assign(nextMarked, { aiStop: stopIn > 0 ? stopIn : 0, aiTake: takeIn > 0 ? takeIn : 0 });
-      const list = await perpMarkets(ctx), plan = planStops(m.marked.filter((p: any) => p.kind === "perp"), m.equity - lineAt(account), list);
+      // The room is sized on the lower of the record and what the seat really holds, read now, less this open's own cost.
+      const d = await desk(ctx, acct.seat);
+      if (!d.ok) return refuse("the account's value could not be read just now. try again in a minute.");
+      const coins = m.marked.reduce((n: number, p: any) => n + (p.kind === "perp" ? 0 : p.valueMicro), 0);
+      const room = Math.min(m.equity, d.usdcMicro + d.perpsMicro + coins - opening) - lineAt(account), perps = m.marked.filter((p: any) => p.kind === "perp");
+      const list = await perpMarkets(ctx), plan = planStops(perps, room, list);
+      if (plan.tight) {
+        // The most that fits, to the cent, and whether even phoenix's smallest order does.
+        const before = room + opening, most = Math.floor(mostSize(before, perps.reduce((n: number, p: any) => n + Math.abs(p.valueMicro), 0) - sizeMicro, plan.fee, opening / sizeMicro) / 1e4) * 1e4;
+        if (most >= market.lot * price * 1e6) return refuse(`with ${usd(before)} above the closing line, the most that fits on ${name} now is ${usd(most)}. ask for that or less.`, "not placed");
+        const none = await refuse(`with ${usd(before)} above the closing line, no order fits on ${name} any more.`, "not placed");
+        return { ...none, text: `${none.text} the account ends when its time runs out, or quit it now: <your link>/quit?nonce=RANDOM` };
+      }
       if (plan.why) return refuse(`${plan.why}. the account is ${usd(m.equity)} and closes at ${usd(lineAt(account))}: with ${usd(m.exposure)} at work there is too little room. try a smaller size.`);
       for (const { p, s } of plan.stops) {
         if (p === nextMarked) stop = s;
@@ -1344,7 +1358,7 @@ const lastRun = (x: any, a: any, botId: string) => `session ${x.no} ${x.result},
 
 // One order on one line, for /account and /orders.
 const when = (ts: number) => new Date(ts * 1000).toISOString().slice(0, 16).replace("T", " ");
-const orderLine = (o: any) => `  ${when(o.ts)}  ${o.who || o.by}  ${o.status === "refused" ? `refused: ${o.text}. ${o.reason}` : o.text}`;
+const orderLine = (o: any) => `  ${when(o.ts)}  ${o.who || o.by}  ${o.status === "refused" || o.status === "not placed" ? `${o.status}: ${o.text}. ${o.reason}` : o.text}`;
 
 const SITE = "https://housemoney.gg";
 const PUBLIC = "https://housemoney-api.bounded.page/api";

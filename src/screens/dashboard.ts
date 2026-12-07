@@ -259,7 +259,7 @@ function orderRow(o: Order, last: boolean) {
   const result = o.status === "refused"
     ? `<span style="color: ${DOWN}">refused</span>${o.reason ? ` <span style="color: ${DOWN}">${esc(o.reason)}</span>` : ""}`
     : o.status === "filled" ? `filled${o.pnlMicro ? ` <span style="color: ${colour(o.pnlMicro)}">${signed(o.pnlMicro)}</span>` : ""}`
-    : `<span style="color: #67636B">${esc(o.status)}</span>`;
+    : `<span style="color: #67636B">${esc(o.status)}${o.reason ? ` ${esc(o.reason)}` : ""}</span>`;
   return `<li style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding: 14px 0; border-top: 1px solid #D9D3C9${last ? "; border-bottom: 1px solid #D9D3C9" : ""}">
 <span style="flex: 0 0 44px; font-family: ${MONO}; font-size: 12px; color: #67636B">${clock(o.ts)}</span>
 <span style="flex: 0 0 auto; min-width: 40px"><span style="display: inline-block; ${who}; font-family: ${MONO}; font-size: 11px">${esc(o.who || o.by)}</span></span>
