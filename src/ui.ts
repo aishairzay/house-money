@@ -75,10 +75,17 @@ export function span(seconds: number, parts = 3) {
 // A ranked bot climbs its rank one step per win: gold 1, gold 2, gold 3. The third win moves it up a rank.
 export const stepName = (rank: number, wins: number) => `${rankAt(rank).name} ${Math.min(Math.max(wins || 0, 0), RULES.wins - 1) + 1}`;
 
-// A free rank: its color, then its name, or its step when the bot is climbing it.
+// A rank's symbol, small: the cut stone of the rank clips (rankfx.ts), with more sides the higher the rank, in its metal.
+const STONE = [[3, 1.16, 0, "#A9B3C1"], [4, 1.1, 45, "#C98552"], [5, 1.02, 0, "#CDD6E2"], [6, 1, 0, "#EBC064"], [8, 1, 22.5, "#86D9EA"]] as const;
+export function rankMark(rank: number, size = 18) {
+  const [sides, k, turn, color] = STONE[Math.min(Math.max(rank || 0, 0), STONE.length - 1)];
+  const at = (m: number) => Array.from({ length: sides }, (_, i) => { const a = ((-90 + turn + (i * 360) / sides) * Math.PI) / 180; return `${(Math.cos(a) * k * m).toFixed(3)},${(Math.sin(a) * k * m).toFixed(3)}`; }).join(" ");
+  return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="-1.25 -1.25 2.5 2.5" style="flex: none"><polygon points="${at(1)}" fill="${color}" stroke="rgba(30,27,34,0.45)" stroke-width="0.09" stroke-linejoin="round"/><polygon points="${at(0.55)}" fill="rgba(255,255,255,0.5)"/></svg>`;
+}
+
+// A free rank: its symbol, then its name, or its step when the bot is climbing it.
 export function rankChip(rank: number, wins?: number) {
-  const r = rankAt(rank);
-  return `<span style="display: inline-flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 10px; height: 14px; background: ${r.color}"></span>${wins == null ? r.name : stepName(rank, wins)}</span>`;
+  return `<span style="display: inline-flex; align-items: center; gap: 8px">${rankMark(rank)}${wins == null ? rankAt(rank).name : stepName(rank, wins)}</span>`;
 }
 
 // Where the next win takes a ranked bot: the next step, the next rank, or past the top rank to the funded I challenge.

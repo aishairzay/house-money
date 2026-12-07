@@ -5,7 +5,7 @@ import landingHtml from "./landing.html?raw";
 import { startHero } from "./hero";
 
 import type { State, Position } from "./types";
-import { RANKS, FUNDED, RULES, GRAD, MONO, esc, rankAt, stepName, page, header, mark, xLink } from "./ui";
+import { RANKS, FUNDED, RULES, GRAD, MONO, esc, rankAt, stepName, page, header, mark, xLink, rankChip } from "./ui";
 import { signedOut, connectX, chooseAI, connectAI, approveAI, connectedAI, liveAIs } from "./screens/setup";
 import { SETTINGS, moveSlug, sessionMove } from "../functions/lib";
 import { dashboard } from "./screens/dashboard";
@@ -527,7 +527,7 @@ function landingBoard() {
 <th scope="row" style="padding: 16px 12px 16px 0; text-align: left; font-weight: 500"><a href="/bot/${esc(a.id)}" data-nav style="color: inherit; text-decoration: none">${esc(a.name)}</a></th>
 <td style="${cell}; color: #67636B">@${esc(a.xHandle)}</td>
 <td style="${cell}; text-align: right; font-family: ${MONO}; font-size: 13px">${record(a)}</td>
-<td style="padding: 16px 12px 16px 40px"><span style="display: inline-flex; align-items: center; gap: 10px"><span aria-hidden="true" style="display: inline-block; width: 10px; height: 14px; box-sizing: border-box; border: 1px solid #C9C3BA"></span>${esc(stepName(a.rank, a.wins))}</span></td>
+<td style="padding: 16px 12px 16px 40px">${rankChip(a.rank, a.wins)}</td>
 <td style="padding: 16px 0 16px 12px; text-align: right; font-family: ${MONO}; font-size: 13px; color: #67636B">$0</td></tr>`).join("") || `<tr style="border-top: 1px solid #1E1B22; border-bottom: 1px solid #D9D3C9"><td colspan="5" style="padding: 16px 0; color: #67636B">nobody yet. be first.</td></tr>`;
 }
 
