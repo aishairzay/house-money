@@ -1307,8 +1307,9 @@ function statusLine(a: any, base: string): [string, string] {
 }
 
 // What is true right now, for the link and for /account.
-function accountText(v: any, base: string) {
-  const a = v.acct;
+// Routes are named from "<your link>", the link the ai reads, so this text never repeats its key.
+function accountText(v: any) {
+  const a = v.acct, base = "<your link>";
   const [label, status] = statusLine(a, base);
   const row = (k: string, x: string) => `  ${(k + ":").padEnd(12)}${x}`;
   // The climb as the site shows it: one step per win, gold 1, gold 2, gold 3, then the next rank.
@@ -1376,7 +1377,7 @@ function instructions(base: string, v: any) {
       : `this is paper trading: pretend money at real prices (coingecko's${OPEN.paper.coins ? ", for perps and coins" : ""}). no order here moves real money.\neach fill pays what the real trade would, estimated: fees, and a price move that grows with the order's size.`,
     "",
     "right now",
-    accountText(v, base),
+    accountText(v),
     "",
     "how to call it",
     "  every call is a GET to one of these urls. replies are plain text. add &format=json for json.",
@@ -1652,7 +1653,7 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       // What the house holds, for the link's buy section and for a challenge or a pass it may be too small for.
       // Who this ai is here, and which other ais the owner connected, so they know they share the account.
       const others = by === "ai" && bot.link ? [...(bot.keyHash && bot.link !== "first" ? ["the first ai"] : []), ...(await linksOf(ctx, bot.botId)).filter((l) => !l.off && hashOf(l) !== bot.link).map((l) => aiName(l.name) || "an unnamed ai")] : [];
-      const ais = by !== "ai" || !bot.link ? "" : `${bot.who ? `you are "${bot.who}".` : bot.link === "first" ? "you are this bot's first ai." : `you have no name yet. name yourself once: ${base}/name?name=YOUR_NAME .`}${others.length ? ` also connected and able to trade this account: ${others.join(", ")}. orders show who sent them.` : ""}`;
+      const ais = by !== "ai" || !bot.link ? "" : `${bot.who ? `you are "${bot.who}".` : bot.link === "first" ? "you are this bot's first ai." : "you have no name yet. name yourself once: <your link>/name?name=YOUR_NAME ."}${others.length ? ` also connected and able to trade this account: ${others.join(", ")}. orders show who sent them.` : ""}`;
       const v = { ...viewed, ais, last, house: route === "" || viewed.acct.stage === "challenge" || viewed.acct.passed ? await houseHeld(ctx) : null };
       // House money: what the account really holds right now, read from the chain.
       const read = route === "account" && isFunded(v.acct) ? await desk(ctx, v.acct.seat) : null;
@@ -1660,10 +1661,10 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       if (wantsJson) return json({ account: { ...clean(v.acct), equityMicro: v.equity, exposureMicro: v.exposure }, positions: v.positions.map(clean), orders: v.orders.map(clean), note: v.note, ...(held ? { onChain: { usdcMicro: held.usdcMicro, phoenixMicro: held.perpsMicro, address: held.address } } : {}) });
       if (route === "") return text(instructions(base, v) + (signedMode ? "\n\n" + SIGNING + "\n\n" + OWN(ctx.appId, base.split("/b/")[0]) : ""));
       return text([
-        accountText(v, base),
+        accountText(v),
         ...(held ? [`on chain now: ${usd(held.usdcMicro)} usdc in the account and ${usd(held.perpsMicro)} on phoenix (${held.address}).`] : []),
         "last orders:" + (v.orders.length ? "" : " none"), ...v.orders.map(orderLine),
-        ...(v.orders.length ? [`every order: ${base}/orders`] : []),
+        ...(v.orders.length ? ["every order: <your link>/orders"] : []),
       ].join("\n"));
     }
     if (route === "orders") {
