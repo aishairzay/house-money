@@ -333,7 +333,6 @@ const actions: Record<string, (el: HTMLElement) => any> = {
     });
   },
   fund: () => act(async () => { await call("fund", {}); loaded = ""; }),
-  claim: () => act(async () => { await call("claim", {}); loaded = ""; }),
   chart: (el) => { if (el.dataset.no) { showSession(Number(el.dataset.no)); render(); } },
   playmove: (el) => { const m = moveOf(el.dataset.move || ""); if (m) playMove(m.from, m.to); },
   give: () => act(async () => { await call("give", { handle: draft.givehandle || "", n: draft.givecount || "5" }); }),

@@ -208,12 +208,10 @@ async function withMark(a: any, t: number) {
 const lostLife = (a: any, v: Verdict | null) => v?.result === "lost" && !a.stage;
 const climbs = (a: any) => isFunded(a) && !!a.earned && fundedRank(a) < RANKS.length - 1;
 const stepOf = (a: any) => Math.round((a.startMicro * SETTINGS.stepPct) / 100);
-const totalOf = (a: any, equity: number) => equity + (a.claimedMicro || 0);
-const stepsOf = (a: any, equity: number) => Math.max(a.steps || 0, Math.floor((totalOf(a, equity) - a.startMicro) / stepOf(a)));
-// The line, as what the account itself has to hold. After the first step it is never under the start, so the
-// house's money stays safe when profit is paid out along the way.
-const lineAt = (a: any, steps = a.steps || 0) => steps > 0 ? Math.max(a.startMicro, a.startMicro + (steps - 1) * stepOf(a) - (a.claimedMicro || 0)) : a.startMicro - stepOf(a);
-const fundedUp = (a: any, equity: number) => totalOf(a, equity) - a.startMicro >= stepOf(a);
+const stepsOf = (a: any, equity: number) => Math.max(a.steps || 0, Math.floor((equity - a.startMicro) / stepOf(a)));
+// The line, as what the account itself has to hold. After the first step it is never under the start.
+const lineAt = (a: any, steps = a.steps || 0) => steps > 0 ? a.startMicro + (steps - 1) * stepOf(a) : a.startMicro - stepOf(a);
+const fundedUp = (a: any, equity: number) => equity - a.startMicro >= stepOf(a);
 // A new step: the line moves up and the account has its days again.
 const stepUp = (a: any, equity: number, t: number) => isFunded(a) && stepsOf(a, equity) > (a.steps || 0) ? { steps: stepsOf(a, equity), sessionEndsAt: t + windowOf(a) } : {};
 
@@ -325,9 +323,9 @@ function endWrites(botId: string, acct: any, marked: any[], equity: number, v: V
       startMicro: acct.startMicro, startedAt: acct.sessionStartedAt || t, endedAt: t,
     } },
     ...freshWrites(botId, acct, marked, {
-      rank, wins, losses, stage, passed, seat, seatStack, tier, wind, closing: !!wind, earned: false, claimedMicro: 0, steps: 0, ...life,
+      rank, wins, losses, stage, passed, seat, seatStack, tier, wind, closing: !!wind, earned: false, steps: 0, ...life,
       won: acct.won + n(ranked && v.result === "won"), lost: acct.lost + n(ranked && v.result === "lost"), seasonPnlMicro: acct.seasonPnlMicro + (ranked ? pnlMicro : 0),
-      ...(house ? { houseWon: (acct.houseWon || 0) + n(v.result === "won"), houseLost: (acct.houseLost || 0) + n(v.result !== "won"), housePnlMicro: (acct.housePnlMicro || 0) + totalOf(acct, equity) - acct.startMicro } : {}),
+      ...(house ? { houseWon: (acct.houseWon || 0) + n(v.result === "won"), houseLost: (acct.houseLost || 0) + n(v.result !== "won"), housePnlMicro: (acct.housePnlMicro || 0) + equity - acct.startMicro } : {}),
     }, t),
   ];
 }
@@ -693,7 +691,7 @@ async function useSeat(ctx: any, seatId: string): Promise<{ ok: boolean; text: s
     return { ok: false, short, text: short ? `the house account holds ${usd(held)} and this seat needs ${usd(seat.stack)}. it will be funded when the house is topped up. try again later.` : `the house could not fund the seat yet: ${err}` };
   }
   const fresh = await ctx.bounded.get(`accounts/${botId}`);
-  await ctx.bounded.setMany([...(mine ? [] : [{ path: `spent/${seatId}`, document: { botId, at: t } }]), ...freshWrites(botId, fresh, v.positions, { stage: "funded", seat: seatId, seatStack: stack, tier: seat.tier === "wide" ? "wide" : "", passed: false, ...(seat.fee > 0 ? {} : { wins: 0, losses: 0 }), earned: !(seat.fee > 0), claimedMicro: 0 }, t).map((w: any) => w.path === `accounts/${botId}` ? { ...w, document: { ...w.document, sessionEndsAt: t + windowOf(w.document) } } : w)]);
+  await ctx.bounded.setMany([...(mine ? [] : [{ path: `spent/${seatId}`, document: { botId, at: t } }]), ...freshWrites(botId, fresh, v.positions, { stage: "funded", seat: seatId, seatStack: stack, tier: seat.tier === "wide" ? "wide" : "", passed: false, ...(seat.fee > 0 ? {} : { wins: 0, losses: 0 }), earned: !(seat.fee > 0) }, t).map((w: any) => w.path === `accounts/${botId}` ? { ...w, document: { ...w.document, sessionEndsAt: t + windowOf(w.document) } } : w)]);
   return { ok: true, text: `funded. ${usd(seat.stack)} of house money is in this bot's account. it closes at ${SETTINGS.stopPct}% down, and that line moves up a step with every ${SETTINGS.stepPct}% it makes. profit pays 80% to the owner's wallet.` };
 }
 
@@ -721,35 +719,6 @@ async function fund(ctx: any, bot: any, base: string): Promise<{ ok: boolean; st
   if (!out.ok) return { ok: false, status: out.short ? 503 : 409, text: out.text };
   const f = await ctx.bounded.get(`accounts/${bot.botId}`);
   return { ok: true, status: 200, text: `funded. ${usd(f.startMicro)} of house money is in this bot's account. it closes for good at ${usd(downAt(f))}. profit pays 80% to your person's wallet.` };
-}
-
-// Pay out profit: the USDC the seat holds above what it started with. The rules split it 80 to the owner's wallet, 20 to the house.
-async function claim(ctx: any, bot: any, by: Caller["by"]): Promise<{ ok: boolean; text: string }> {
-  const v = await view(ctx, bot);
-  const acct = v.acct;
-  if (!isFunded(acct)) return { ok: false, text: "only a funded account pays out." };
-  if (busy(acct)) return { ok: false, text: "an order on this account is still going through. try again in a minute." };
-  // Bring back what Phoenix reports as free margin, if there is any there, so profit made on perps can be paid.
-  if ((await desk(ctx, acct.seat)).perpsMicro > 0) await send(ctx, chainPath("margin", acct.seat), { dir: "out" });
-  const d = await desk(ctx, acct.seat);
-  if (!d.ok) return { ok: false, text: "the account's balance could not be read from the chain. try again in a minute." };
-  const held = d.usdcMicro;
-  // Along the way, only profit the closing line has locked in can be paid. Quitting pays all of it.
-  const locked = Math.max(0, ((acct.steps || 0) - 1) * stepOf(acct) - (acct.claimedMicro || 0));
-  const profit = Math.min(held - acct.startMicro, locked);
-  if (profit < 1e6) return { ok: false, text: locked < 1e6 ? `nothing is locked in yet. profit can be paid out along the way once the closing line is above the start, at +${2 * SETTINGS.stepPct}%. quitting closes the account and pays all of its profit.` : `nothing to pay out yet. ${usd(locked)} is locked in, and the account holds ${usd(held)} in usdc against a start of ${usd(acct.startMicro)}. only usdc can be paid, so close winning positions first.` };
-  const err = await send(ctx, chainPath("payouts", acct.seat), { profit });
-  if (err) { await flag(ctx, "payout", bot.botId, `a payout of ${usd(profit)} profit from seat ${acct.seat} was refused: ${err}`); return { ok: false, text: `the payout was refused: ${err}` }; }
-  const fresh = await ctx.bounded.get(`accounts/${bot.botId}`), t = now();
-  const paid = Math.floor(profit * 0.8);
-  // The record is kept at quoted prices and real fills differ a little, so take off only what the record shows above the start.
-  const off = Math.max(0, Math.min(profit, fresh.equityMicro - fresh.startMicro));
-  const saved = await ctx.bounded.setMany([
-    { path: `accounts/${bot.botId}`, document: { ...clean(fresh), seq: fresh.seq + 1, cashMicro: fresh.cashMicro - off, equityMicro: fresh.equityMicro - off, paidMicro: (fresh.paidMicro || 0) + paid, claimedMicro: (fresh.claimedMicro || 0) + off, updatedAt: t } },
-    { path: `accounts/${bot.botId}/orders/${t}-payout`, document: { ts: t, by: by === "owner" ? "you" : "ai", ...(by !== "owner" && bot.who ? { who: bot.who } : {}), action: "payout", asset: "usdc", usdMicro: paid, price: 1, status: "filled", reason: "", pnlMicro: 0, text: `paid out ${usd(paid)} to the owner's wallet (80% of ${usd(profit)})` } },
-  ]).then(() => true, () => false);
-  if (!saved) await flag(ctx, "record", bot.botId, `a payout of ${usd(paid)} from seat ${acct.seat} went through but its record did not save.`);
-  return { ok: true, text: `paid out ${usd(paid)} to the owner's wallet. that is 80% of ${usd(profit)} in profit. the house keeps the rest.` };
 }
 
 // ---------- orders ----------
@@ -1282,8 +1251,8 @@ function statusLine(a: any, base: string): [string, string] {
   const left = Math.max(0, a.sessionEndsAt - now());
   const clock = `${Math.floor(left / 86400)}d ${Math.floor((left % 86400) / 3600)}h ${Math.floor((left % 3600) / 60)}m`;
   if (isFunded(a)) {
-    const next = a.startMicro + ((a.steps || 0) + 1) * stepOf(a) - (a.claimedMicro || 0), locked = Math.max(0, ((a.steps || 0) - 1) * stepOf(a) - (a.claimedMicro || 0));
-    return ["house money", `${fundedName(fundedRank(a))}, no cap on profit. it closes for good if it falls to ${usd(lineAt(a))}${a.sessionEndsAt > 0 ? `, or in ${clock} with no new step` : ""}. at ${usd(next)} the closing line moves up ${usd(stepOf(a))} and the ${windowOf(a) / 86400} days start again. closed ${SETTINGS.stepPct}% or more up, it is a win${climbs(a) ? ` and the ${fundedName(fundedRank(a) + 1)} challenge starts, free` : ""}. quitting closes it now and pays its profit: ${base}/quit?nonce=RANDOM. profit pays 80% to your person's wallet. ${locked >= 1e6 ? `${usd(locked)} is locked in under the line and can be paid out now: close winning positions, then call ${base}/claim.` : "profit can be paid out along the way once the line is above the start."}`];
+    const next = a.startMicro + ((a.steps || 0) + 1) * stepOf(a);
+    return ["house money", `${fundedName(fundedRank(a))}, no cap on profit. it closes for good if it falls to ${usd(lineAt(a))}${a.sessionEndsAt > 0 ? `, or in ${clock} with no new step` : ""}. at ${usd(next)} the closing line moves up ${usd(stepOf(a))} and the ${windowOf(a) / 86400} days start again. closed ${SETTINGS.stepPct}% or more up, it is a win${climbs(a) ? ` and the ${fundedName(fundedRank(a) + 1)} challenge starts, free` : ""}. quitting closes it now and pays its profit: ${base}/quit?nonce=RANDOM. profit pays out when the account closes, at the line, out of days or quit: 80% to your person's wallet.`];
   }
   // Lives are for ranked sessions: a challenge starts without one.
   const stuck = !a.stage && !(a.sessionFills > 0) && livesOf(a, now()) < 1;
@@ -1386,7 +1355,6 @@ function instructions(base: string, v: any) {
     `    step down a rank      ${base}/rank?to=down&nonce=RANDOM     (a session you traded in counts as a loss)`,
     "  money",
     `    start funded          ${base}/fund     (after a passed challenge)`,
-    `    pay out profit        ${base}/claim    (house money only)`,
     `    quit house money      ${base}/quit?nonce=RANDOM   (closes the funded account now. profit pays out, the rest goes back to the house)`,
     "",
     "the rules. the account refuses an order that breaks one. it does not ask.",
@@ -1767,10 +1735,6 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
     if (route === "give") {
       if (by !== "owner" || bot.botId !== SETTINGS.adminBot) return text("only the house gives lives.", 403);
       return text(await giveLives(ctx, url.searchParams.get("handle") || "", Number(url.searchParams.get("n"))));
-    }
-    if (route === "claim") {
-      const out = await claim(ctx, bot, by);
-      return wantsJson ? json(out) : text(out.text);
     }
     if (route === "quit") {
       // End a funded account by choice. It closes the way the stop does: profit pays out, the rest goes back to the house.

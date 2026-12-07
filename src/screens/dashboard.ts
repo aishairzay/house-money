@@ -90,7 +90,7 @@ function challengeBlock(s: State, a: Account) {
 }
 
 function fundedBlock(s: State, a: Account) {
-  const start = a.startMicro, eq = a.equityMicro, { step, line: stop, next, locked } = lineOf(a);
+  const start = a.startMicro, eq = a.equityMicro, { step, line: stop, next } = lineOf(a);
   return `<div style="margin-top: 32px; ${LABEL}">funded · house money</div>
 <div style="margin-top: 10px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px">
 <div style="${BIG}">${usd(eq)}</div>
@@ -103,7 +103,7 @@ function fundedBlock(s: State, a: Account) {
 ${a.sessionEndsAt > 0 ? `<div style="${CELL}"><div style="${STAT}">${span(a.sessionEndsAt - s.now, 2)}</div><div style="margin-top: 6px; ${NOTE}">left to reach ${usd(next)}. if time runs out the account closes, and profit pays out</div></div>` : ""}
 ${a.paidMicro ? `<div style="${CELL}"><div style="${STAT}">${usd(a.paidMicro)}</div><div style="margin-top: 6px; ${NOTE}">paid to your wallet so far</div></div>` : ""}
 </div>
-<p style="margin: 20px 0 0; ${NOTE}">no cap on profit, and you keep 80% of it. ${locked >= 1e6 ? `${usd(locked)} of profit is safe now: <a href="/app/funded" data-nav style="color: #1E1B22">pay it out</a> and keep trading.` : ""}</p>
+<p style="margin: 20px 0 0; ${NOTE}">no cap on profit. it pays out when the account ends, 80% to your wallet.</p>
 <div style="margin-top: 16px"><button type="button" data-act="quit" style="min-height: 44px; padding: 0; border: 0; background: transparent; color: #67636B; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer">${s.quitAsk ? "press again to quit" : "quit this account"}</button><span style="${NOTE}">${s.quitAsk ? ". this closes the account for good" : ", which closes it for good now. any profit pays out, the rest goes back to the house"}</span></div>`;
 }
 

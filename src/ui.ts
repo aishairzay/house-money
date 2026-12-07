@@ -35,10 +35,10 @@ export const lifeRule = (a: Lives) => !a.postId ? { cap: RULES.startLives, per: 
 export const freeLives = (a: Lives, now: number) => a.lifeAt == null ? lifeRule(a).cap : Math.min(lifeRule(a).cap, Math.max(0, Math.floor((now - a.lifeAt) / lifeRule(a).per)));
 export const livesOf = (a: Lives, now: number) => freeLives(a, now) + (a.lives || 0);
 // A funded account's closing line and the equity that moves it up next. The line starts stepPct under the start and
-// moves up a step with every step of profit made, counting profit already paid out.
-export function lineOf(a: { startMicro: number; steps?: number; claimedMicro?: number }) {
-  const step = Math.round((a.startMicro * RULES.stepPct) / 100), steps = a.steps || 0, paid = a.claimedMicro || 0;
-  return { step, line: steps > 0 ? Math.max(a.startMicro, a.startMicro + (steps - 1) * step - paid) : a.startMicro - step, next: a.startMicro + (steps + 1) * step - paid, locked: Math.max(0, (steps - 1) * step - paid) };
+// moves up a step with every step of profit made.
+export function lineOf(a: { startMicro: number; steps?: number }) {
+  const step = Math.round((a.startMicro * RULES.stepPct) / 100), steps = a.steps || 0;
+  return { step, line: steps > 0 ? a.startMicro + (steps - 1) * step : a.startMicro - step, next: a.startMicro + (steps + 1) * step };
 }
 // Which funded ranks the house can fund now, the same words as the api's /house. A pass at a bigger one waits.
 export function houseLine(held: number) {

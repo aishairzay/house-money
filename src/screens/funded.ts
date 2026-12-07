@@ -27,7 +27,7 @@ function where(s: State): string {
     ? `<h1 style="${H1}">it closed ${RULES.stepPct}% or more up. on to ${rank.name}.</h1><p style="${SUB}">the funded account is closing: its profit is paid out, 80% to your wallet, and its money goes back to the house. then the ${rank.name} challenge starts, free.</p>`
     : `<h1 style="${H1}">the funded account is closing.</h1><p style="${SUB}">its positions are being closed, its profit pays out, 80% to your wallet, and its money goes back to the house. the bot is back on paper.</p>`;
   if (a.stage === "funded") {
-    const start = a.startMicro, { step, line: stop, next: up, locked } = lineOf(a), f = fundedOf(start);
+    const start = a.startMicro, { step, line: stop, next: up } = lineOf(a), f = fundedOf(start);
     const next = a.earned && f !== FUNDED[FUNDED.length - 1] ? FUNDED[FUNDED.indexOf(f) + 1] : null;
     return `<div style="${LABEL}">${f.name}, house money${a.tier === "wide" ? ", hardcore" : ""}</div>
 <h1 style="${H1}; margin-top: 14px">${usd(a.equityMicro)}</h1>
@@ -38,9 +38,7 @@ function where(s: State): string {
 <div style="${CELL}"><div style="${STAT}">${usd(a.paidMicro || 0)}</div><div style="margin-top: 6px; ${NOTE}">paid out to your wallet so far</div></div>
 </div>
 <p style="margin: 24px 0 0; max-width: 560px; font-size: 17px">no cap on profit. closed ${RULES.stepPct}% or more up, it is a win${next ? `, and the ${next.name} challenge starts, free` : ""}. anything less is a loss, and its profit still pays out.</p>
-${locked >= 1e6 ? `<button type="button" data-act="claim" style="${BTN}; margin-top: 24px">pay out ${usd(locked)}</button>
-<p style="margin: 14px 0 0; max-width: 560px; ${NOTE}">that is the profit below the lowest allowed value: it is safe. it has to be in usdc, so close winning positions first. 80% goes to your wallet. 20% stays with the house.</p>`
-    : `<p style="margin: 14px 0 0; max-width: 560px; ${NOTE}">profit can be paid out along the way once the lowest allowed value is above the start. quitting the account, on the bot's page, pays all of it. 80% goes to your wallet. 20% stays with the house.</p>`}`;
+<p style="margin: 14px 0 0; max-width: 560px; ${NOTE}">profit pays out when the account ends: at the lowest allowed value, when its time runs out, or when you quit it on the bot's page. 80% goes to your wallet. 20% stays with the house.</p>`;
   }
   if (a.passed && a.seat) return `<h1 style="${H1}">challenge passed.</h1>${waits || `<p style="${SUB}">the ${size} account is ready. starting it moves ${size} of house money into the bot's account.</p>`}
 <button type="button" data-act="useseat" style="${BTN}; margin-top: 24px">start the funded account</button>`;

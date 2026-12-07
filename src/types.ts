@@ -11,7 +11,6 @@ export type Account = {
   wind?: string;                       // set while a funded account is being closed on chain, at its stop or when it climbs
   paidMicro?: number;                  // profit paid out to the owner's wallet so far
   earned?: boolean;                    // a funded account from an earned challenge: it climbs when it closes 10% or more up. a bought one does not
-  claimedMicro?: number;               // profit paid out of this funded account so far, counted toward its climb
   wins: number; losses: number;        // wins is the step within the rank, 0 to 2. losses is no longer counted
   won: number; lost: number;           // sessions over the whole season
   seasonPnlMicro: number;
@@ -83,4 +82,3 @@ export type State = {
 //   data-act="seat" data-stack="100" data-tier="standard|wide" (steady or hardcore, as stored on chain) data-fee="5"   buys one try at a funded rank's challenge with the signed-in wallet
 //   data-act="useseat"                        starts the challenge or the funded account for the seat the bot holds
 //   data-act="fund"                           starts the funded account after a passed challenge the bot earned
-//   data-act="claim"                          pays out profit from the funded account
