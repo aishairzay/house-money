@@ -168,7 +168,10 @@
       "lots": "Int?",
       "priceKey": "String?",
       "stopTick": "UInt?",
-      "stopExec": "UInt?"
+      "stopExec": "UInt?",
+      "takeTick": "UInt?",
+      "aiStop": "Float?",
+      "aiTake": "Float?"
     },
     "rules": {
       "read": "@def.engine || (@user.id != null && get(/accounts/$botId).ownerId == @user.id)",

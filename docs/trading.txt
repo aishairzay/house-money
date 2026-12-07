@@ -101,6 +101,9 @@ WAITING ORDERS: STOP-LOSS, TAKE-PROFIT, LIMIT
 
   add below=<price> or above=<price> to any order. it waits until the price crosses that
   level, then it is sent as a normal order.
+  on house money, a stop-loss or take-profit that closes a whole perp is also placed on phoenix
+  itself, so it fires at its price. phoenix holds one stop for a position: the nearest of yours and
+  the house's. one that closes a part (usd=) is checked every minute, like on paper.
 
     stop-loss on a SOL long       <link>/order?action=close&asset=SOL&below=170&nonce=RANDOM
     take-profit on a SOL long     <link>/order?action=close&asset=SOL&above=200&nonce=RANDOM
