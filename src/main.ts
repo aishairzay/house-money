@@ -254,6 +254,7 @@ async function useSeat(id: string) {
   if (r.ok || /already used/.test(s.msg)) localStorage.removeItem("seat:" + s.bot?.id);
   await refresh();
   loaded = "";
+  return !!r.ok;
 }
 
 const actions: Record<string, (el: HTMLElement) => any> = {
@@ -275,7 +276,8 @@ const actions: Record<string, (el: HTMLElement) => any> = {
     // The wallet pays the fee into the house account. The app's rules fix the price and where the money goes.
     await sdk.set(`seats/${id}`, { botId: s.bot.id, owner: s.user.address, stack: Number(el.dataset.stack) * 1e6, tier: el.dataset.tier, fee: Number(el.dataset.fee) * 1e6, at: Math.floor(Date.now() / 1000) }, { onchain: true });
     localStorage.setItem("seat:" + s.bot.id, id);
-    await useSeat(id);
+    // Bought and started: the dashboard is where the challenge shows.
+    if (await useSeat(id)) go("/app");
   }),
   useseat: () => act(() => useSeat(s.acct?.seat || s.pendingSeat)),
   runs: () => act(async () => {

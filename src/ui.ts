@@ -109,7 +109,7 @@ export function ladder(at: number, wins: number | null, tag: string) {
     const free = k < RANKS.length, here = k === at;
     const box = free ? `border: 1px dashed #B4ADA2; background: ${RANKS[k].color}` : `background: ${GRAD}`;
     const steps = here && wins != null ? `<div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: calc(100% + 6px); display: flex; gap: 3px">${[0, 1, 2].map((i) => `<span style="flex: 1 1 0; height: 4px; background: ${i <= wins ? "#1E1B22" : "#D9D3C9"}"></span>`).join("")}</div>` : "";
-    const name = here ? `<span style="position: absolute; ${k > 6 ? "right: 0" : "left: 0"}; bottom: calc(100% + 8px); padding: 3px 7px; background: #1E1B22; color: #F3F0EA; white-space: nowrap; font-family: ${MONO}; font-size: 10px">${tag}</span>` : "";
+    const name = here ? `<span style="position: absolute; ${k > 6 ? "right: 0" : "left: 0"}; bottom: calc(100% + 8px); z-index: 1; padding: 3px 7px; background: #1E1B22; color: #F3F0EA; white-space: nowrap; font-family: ${MONO}; font-size: 10px">${tag}</span>` : "";
     return `<li${here ? ` aria-current="step"` : ""} title="${free ? RANKS[k].name : FUNDED[k - RANKS.length].name}" style="position: relative; flex: 1 1 0; min-width: 0${k === RANKS.length ? "; margin-left: 8px" : ""}">${name}<div aria-hidden="true" style="height: ${h}px; box-sizing: border-box; ${box}${here ? "; outline: 1px solid #1E1B22; outline-offset: 3px" : ""}"></div>${steps}</li>`;
   };
   return `<ol aria-label="all ten ranks, ${tag} marked" style="list-style: none; margin: 0; padding: 26px 0 0; display: flex; align-items: flex-end; gap: 5px">${BARS.map(bar).join("")}</ol>

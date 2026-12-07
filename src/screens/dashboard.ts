@@ -2,7 +2,7 @@
 import type { State, Account, Position, Order } from "../types";
 import { SETTINGS } from "../../functions/lib";
 import { liveAIs } from "./setup";
-import { page, header, capX, daysOf, levX, rankChip, nextStep, lossLine, ladder, stepName, FUNDED, kindTag, usd, signed, pct, price, cents, span, clock, day, BTN, BTN2, RANKS, fundedOf, RULES, ADMIN_BOT, livesOf, lifeRule, MARK, lineOf, MONO, GRAD, X_US, esc } from "../ui";
+import { page, header, daysOf, levX, rankChip, nextStep, lossLine, ladder, stepName, FUNDED, kindTag, usd, signed, pct, price, cents, span, clock, day, BTN, BTN2, RANKS, fundedOf, RULES, ADMIN_BOT, livesOf, lifeRule, MARK, lineOf, MONO, GRAD, X_US, esc } from "../ui";
 
 const H2 = "margin: 0; font-size: 14px; font-weight: 500";
 const NO = `font-family: ${MONO}; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px`;
@@ -22,10 +22,13 @@ const stack = (rank: number) => "$" + RANKS[Math.max(0, Math.min(RANKS.length - 
 // Where this bot stands on the whole ladder, and where the next win and the next loss take it.
 function standing(a: Account) {
   const f = FUNDED.indexOf(fundedOf(a.startMicro)), ranked = a.stage !== "challenge" && a.stage !== "funded";
-  const at = ranked ? a.rank : a.stage === "funded" ? RANKS.length + f : a.rank;
+  const at = ranked ? a.rank : RANKS.length + f;
   const tag = ranked ? stepName(a.rank, a.wins) : a.stage === "funded" ? FUNDED[f].name : `${FUNDED[f].name} challenge`;
   const next = ranked ? `<div style="margin-top: 16px; font-size: 15px">next win: ${nextStep(a.rank, a.wins)}</div>
-<p style="margin: 6px 0 0; font-size: 14px">${lossLine(a.rank, a.wins)}</p>` : "";
+<p style="margin: 6px 0 0; font-size: 14px">${lossLine(a.rank, a.wins)}</p>`
+    // A challenge is a try at the marked funded rank, still on paper. The paper rank waits behind it.
+    : a.stage === "challenge" ? `<div style="margin-top: 16px; font-size: 15px">trying for ${FUNDED[f].name}, on paper for now.</div>
+<p style="margin: 6px 0 0; font-size: 14px">make +${RULES.challengeWinPct}% before -${RULES.stopPct}% and the house funds it with real money. its paper rank, ${stepName(a.rank, a.wins)}, waits.</p>` : "";
   return `<div style="flex: 0 1 440px; min-width: 0">
 ${ladder(at, ranked ? Math.min(a.wins || 0, RULES.wins - 1) : null, tag)}
 ${next}
@@ -246,7 +249,6 @@ function orderRow(o: Order, last: boolean) {
 
 export function dashboard(s: State): string {
   const a = s.acct;
-  const limits = a ? `<p style="margin: 20px 0 0; font-family: ${MONO}; font-size: 12px; color: #67636B">open trades ${usd(a.exposureMicro)} of ${usd(a.equityMicro * capX(a))} max (${capX(a)}x the account)</p>` : "";
   const positions = s.positions.length
     ? s.positions.map((p, i) => positionRow(p, i === s.positions.length - 1, a!.equityMicro)).join("")
     : `<p style="margin: 0; padding: 16px 0; ${NOTE}">no open positions.</p>`;
@@ -258,7 +260,6 @@ export function dashboard(s: State): string {
 <aside aria-label="your ai" style="flex: 0 1 360px; min-width: 0">
 ${head("02", "your ai")}
 ${prompt(s)}${ais(s)}
-${limits}
 <a href="/app/markets" data-nav style="display: inline-block; margin-top: 8px; ${NOTE}">all markets</a>
 </aside>
 </div>
