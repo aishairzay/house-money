@@ -827,11 +827,10 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
     if (levels && action !== "close" && acct.tier !== "wide" && cost * 100 > acct.equityMicro * SETTINGS.maxOpenCostPct) return refuse(`getting into that on phoenix's ${name} book would cost ${usd(cost)} right now (the fee, and how far the fill is from phoenix's mark), over ${SETTINGS.maxOpenCostPct}% of the account. try a smaller size.`);
     price = filled;
     sizeMicro = Math.round(qty * price * 1e6);
-    // What the fill cost. House money: phoenix's fee and the routing fee, both taken from the account. Paper: the fee
-    // and the slip, which is already in the price.
-    const fee = Math.round(sizeMicro * market.takerFee), route = levels ? Math.round((sizeMicro * SETTINGS.routeFeePct) / 100) : 0;
-    real = { venue: "phoenix", ref, lots: lots(qty), feeMicro: fee + route + (levels ? 0 : Math.round(Math.abs(filled - top) * qty * 1e6)) };
-    cash -= fee + route;
+    // What the fill cost: phoenix's fee, and on paper also the slip, which is already in the price.
+    const fee = Math.round(sizeMicro * market.takerFee);
+    real = { venue: "phoenix", ref, lots: lots(qty), feeMicro: fee + (levels ? 0 : Math.round(Math.abs(filled - top) * qty * 1e6)) };
+    cash -= fee;
     if (action === "close") {
       pnlMicro = Math.round(qty * (price - cur.entry) * (cur.side === "short" ? -1 : 1) * 1e6);
       cash += pnlMicro;
@@ -1169,8 +1168,8 @@ async function syncOwn(ctx: any, botId: string, w?: any) {
   return ` phoenix did not take it${err ? ` (${err})` : ""}, so it runs on the minute check only.`;
 }
 // What the account loses if a stop-loss on a perp fires: the move from the position's entry to where the stop fills,
-// and the cost of the close. On phoenix the ai's own stop fills at its execution price and pays phoenix's fee; one the
-// engine sends on the minute check fills near its level and pays the routing fee too; on paper it slips as a paper close.
+// and phoenix's fee on the close. On phoenix the ai's own stop fills at its execution price; one the engine sends on the
+// minute check fills near its level; on paper it slips as a paper close.
 async function stopLoss(ctx: any, botId: string, w: any) {
   const level = w.below || w.above, p = w.closes && (await openPositions(ctx, botId)).find((x) => x.kind === "perp" && keyOf(x) === w.key);
   if (!p || exitOf(levelOf(w), p.side) !== "stop-loss") return "";
@@ -1180,7 +1179,7 @@ async function stopLoss(ctx: any, botId: string, w: any) {
   const qty = p.qty * (usdIn > 0 ? Math.min(1, usdIn / p.mark / p.qty) : 1);
   const onPhoenix = house && !usdIn && p.aiStop === level && Math.abs(p.stopTick - level * m.tick) <= 1;
   const fill = onPhoenix ? p.stopExec / m.tick : house ? level : level * (1 - ((long ? 1 : -1) * perpSlipPct(qty * level)) / 100);
-  const cost = Math.round(qty * fill * 1e6 * (m.takerFee + (house && !onPhoenix ? SETTINGS.routeFeePct / 100 : 0)));
+  const cost = Math.round(qty * fill * 1e6 * m.takerFee);
   const loss = Math.round(qty * (p.entry - fill) * (long ? 1 : -1) * 1e6) + cost;
   return ` if it fires, the account ${loss >= 0 ? "loses" : "still makes"} about ${usd(Math.abs(loss))}: ${at(p.entry)} to a fill at ${at(fill)}, and ${usd(cost)} to close.`;
 }
@@ -1214,7 +1213,7 @@ async function stopped(ctx: any, botId: string, acct: any, marked: any[], t: num
       { path: `accounts/${botId}`, document: { ...clean(acct), seq: acct.seq + 1, cashMicro: Math.round(acct.cashMicro + pnl), equityMicro: Math.round(acct.cashMicro + pnl) + rest.reduce((n, p) => n + (p.kind === "perp" ? p.pnlMicro : p.valueMicro), 0), exposureMicro: rest.reduce((n, p) => n + Math.abs(p.valueMicro), 0), updatedAt: t } },
       ...gone.flatMap((p, i) => {
         const part = Math.round((pnl * Math.abs(p.valueMicro)) / size), price = p.entry + (part / 1e6 / p.qty) * (p.side === "short" ? -1 : 1);
-        // A stop or take-profit that fires on phoenix pays phoenix's fee only. It is already in the result read from the seat.
+        // Phoenix's fee on the close. It is already in the result read from the seat.
         const fee = Math.round(Math.abs(p.valueMicro) * (list.find((x) => x.symbol === p.asset)?.takerFee || 0));
         return [
           { path: `accounts/${botId}/positions/${posId(p)}`, document: { ...clean(p), ...NO_STOPS, open: false, qty: 0, lots: 0, valueMicro: 0, updatedAt: t } },
@@ -1285,9 +1284,9 @@ async function view(ctx: any, bot: any) {
   return { acct, botId: bot.botId, positions: m.marked, equity: m.equity, exposure: m.exposure, orders, note };
 }
 
-// What one open or close the engine sends on house money costs, as a share of its size: phoenix's taker fee (0.035% on
-// most of its markets) and the routing fee.
-const fillPct = +(0.035 + SETTINGS.routeFeePct).toFixed(3);
+// What one fill on house money costs, as a share of its size: phoenix's taker fee on most of its markets. For the ai's
+// text; an order pays its own market's fee.
+const fillPct = 0.035;
 const downAt = (a: any) => isFunded(a) ? lineAt(a) : Math.round((a.startMicro * (100 - SETTINGS.stopPct)) / 100);
 const upAt = (a: any, pct: number) => Math.round((a.startMicro * (100 + pct)) / 100);
 
@@ -1408,7 +1407,7 @@ function instructions(base: string, v: any) {
     `    funded account. each perp also stays inside phoenix's limit for its market (on the markets route: 10x means a perp up to 10 times the account).`,
     `  - each day (utc) a bot opens at most ${SETTINGS.opensPerDay} trades. closing is not limited.`,
     `  - at ${SETTINGS.stopPct}% down everything is closed. on paper that loses the session. on house money it closes the account for good.`,
-    `  - on house money each open or close costs about ${fillPct}% of its size (phoenix's fee and its routing fee): a round trip at 10x is about ${+(20 * fillPct).toFixed(1)}% of the account.`,
+    `  - on house money each open or close pays phoenix's fee, about ${fillPct}% of its size: a round trip at 10x is about ${+(20 * fillPct).toFixed(1)}% of the account.`,
     ...(isFunded(a) ? [`  - every perp carries the house's own stop on phoenix (the order's answer gives its price). the more of the account is at work, the nearer it sits.`] : []),
     `  - perps: on paper, the phoenix markets coingecko prices (crypto). house money trades every phoenix market. on steady, getting into a perp may cost at most ${SETTINGS.maxOpenCostPct}% of the account: the fee, and how far the fill is from phoenix's mark.`,
     ...(coins ? [
