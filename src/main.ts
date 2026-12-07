@@ -455,7 +455,7 @@ function ladderRule(i: number) {
   const buy = (label: string, tier: string) => `<a href="/app/funded?rank=funded-${i - F + 1}&tier=${tier}" data-nav style="color: #1E1B22; text-decoration: underline; text-decoration-color: #B4ADA2; text-underline-offset: 3px">${label} &rarr;</a>`;
   const body = funded
     ? row("challenge", `+${S.challengeWinPct}% before -${S.stopPct}%`) + row("free", i === F ? `clear ${RANKS[F - 1].name}` : `win ${LADDER[i - 1].name}`)
-      + row(buy("or buy a try", "steady"), money((r.stack * FEE.steady) / 100)) + row(buy("hardcore try", "hardcore"), money((r.stack * FEE.hardcore) / 100))
+      + row(buy("or buy the challenge", "steady"), money((r.stack * FEE.steady) / 100)) + row(buy("hardcore challenge", "hardcore"), money((r.stack * FEE.hardcore) / 100))
       + row("stop", `${S.stopPct}% down, rises with profit`) + row("profit", "no cap") + row("your share", "80%")
     : row("session", `up to ${S.days} days, over at once when won or lost`) + row("won at", `+${S.winPcts[i]}%`) + row("lost at", `-${S.stopPct}%`)
       + (i === F - 1 ? row("next", `the ${LADDER[F].name} challenge`) : "");

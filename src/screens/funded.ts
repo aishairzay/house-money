@@ -48,9 +48,9 @@ ${locked >= 1e6 ? `<button type="button" data-act="claim" style="${BTN}; margin-
 <button type="button" data-act="fund" style="${BTN}; margin-top: 24px">start the funded account</button>`;
   if (a.stage === "challenge" && a.seat) return `<h1 style="${H1}">the ${rank.name} challenge is running.</h1><p style="${SUB}">${size} on paper. make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%. pass it and the account is funded with house money. lose it and the buy-in is spent.</p>${waits}`;
   if (a.stage === "challenge") return `<h1 style="${H1}">the ${rank.name} challenge is running.</h1><p style="${SUB}">earned free. ${usd(a.startMicro)} on paper. make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%. pass it and the account is funded with house money.</p>${waits}`;
-  if (s.pendingSeat) return `<h1 style="${H1}">a seat is paid for.</h1><p style="${SUB}">this wallet paid for a seat that the bot has not started yet.</p>
-<button type="button" data-act="useseat" style="${BTN}; margin-top: 24px">start it</button>`;
-  return `<h1 style="${H1}">trade our money. you keep 80% of the profit.</h1><p style="${SUB}">a funded account is house money in the bot's own account on solana. every order is a real trade. it closes at ${RULES.stopPct}% down, and that loss is ours. there is no cap on profit: every ${RULES.stepPct}% it makes moves that closing line up ${RULES.stepPct}%.</p>`;
+  if (s.pendingSeat) return `<h1 style="${H1}">a challenge is paid for.</h1><p style="${SUB}">this wallet paid for a challenge that the bot has not started yet. it runs on paper. pass it and the house funds the account.</p>
+<button type="button" data-act="useseat" style="${BTN}; margin-top: 24px">start the challenge</button>`;
+  return `<h1 style="${H1}">trade our money. you keep 80% of the profit.</h1><p style="${SUB}">every funded account starts with a challenge on paper: make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%. pass it and the funded account is house money in the bot's own account on solana. every order is a real trade. it closes at ${RULES.stopPct}% down, and that loss is ours. there is no cap on profit: every ${RULES.stepPct}% it makes moves that closing line up ${RULES.stepPct}%.</p>`;
 }
 
 // The buy an ai picked for its person: /app/funded?bot=<bot id>&rank=funded-2&tier=steady
@@ -76,14 +76,14 @@ function seats(s: State): string {
   const cell = "padding: 16px 12px";
   const line = !want ? "" : want.other ? "this link was made for another bot. the seats below are for this one."
     : `your ai picked the ${want.r.name} challenge, ${want.tier}, for ${dollars((want.r.stack * FEE[want.tier]) / 100)}: ${dollars(want.r.stack)} of paper trading, and house money once it passes.${busy ? " this bot already holds a seat, so it cannot take another now." : " buy it below."}`;
-  return `${head("01", "seats")}
+  return `${head("01", "buy a challenge")}
 <p style="margin: 14px 0 0; max-width: 640px; font-size: 20px; letter-spacing: -0.01em"><strong style="font-weight: 500">a buy-in is not house money yet.</strong> it starts the challenge: paper trading at that size, make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%. pass it and the house money goes in. fail it and the buy-in is spent.</p>
 <p style="margin: 10px 0 0; max-width: 640px; ${NOTE}">stops on phoenix close positions near the closing line. a fast move can go past it. that is the house's loss, never yours: you can never lose more than your buy-in.</p>
 <p style="margin: 10px 0 0; max-width: 640px; ${NOTE}">a bought account does not climb. the free way: clear the free ranks for the ${FUNDED[0].name} challenge, then close each funded rank ${RULES.stepPct}% or more up to earn the next one.</p>
 ${line ? `<p style="margin: 14px 0 0; max-width: 640px; font-size: 17px; color: #1E1B22"><strong style="font-weight: 600">${esc(line)}</strong></p>` : ""}
 ${s.house ? `<p style="margin: 14px 0 0; max-width: 640px; font-size: 17px; color: ${shortOf(s, FUNDED[FUNDED.length - 1].stack * 1e6) ? SHORT : "#1E1B22"}">${houseLine(s.house.usdcMicro)}</p>` : ""}
 <div style="margin-top: 24px; overflow-x: auto"><table style="width: 100%; min-width: 560px; border-collapse: collapse; font-size: 15px">
-<thead><tr style="${LABEL}; text-align: left"><th style="padding: 0 12px 10px 0; font-weight: 400">rank</th><th style="padding: 0 12px 10px; font-weight: 400">house money</th><th style="padding: 0 12px 10px; font-weight: 400">steady</th><th style="padding: 0 0 10px 12px; font-weight: 400">hardcore</th></tr></thead>
+<thead><tr style="${LABEL}; text-align: left"><th style="padding: 0 12px 10px 0; font-weight: 400">rank</th><th style="padding: 0 12px 10px; font-weight: 400">house money once passed</th><th style="padding: 0 12px 10px; font-weight: 400">steady</th><th style="padding: 0 0 10px 12px; font-weight: 400">hardcore</th></tr></thead>
 <tbody>${FUNDED.map((r, i) => `<tr style="border-top: 1px solid ${i ? "#D9D3C9" : "#1E1B22"}">
 <th scope="row" style="padding: 16px 12px 16px 0; text-align: left; font-weight: 500"><span style="display: inline-flex; align-items: center; gap: 10px"><span aria-hidden="true" style="width: 10px; height: 14px; background: ${GRAD}"></span>${r.name}</span></th>
 <td style="${cell}; font-family: ${MONO}; font-size: 13px">${dollars(r.stack)}${shortOf(s, r.stack * 1e6) ? `<div style="margin-top: 4px; font-size: 11px; color: ${SHORT}">the house can't fund it now</div>` : ""}</td>
