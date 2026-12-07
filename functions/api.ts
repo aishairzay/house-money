@@ -1251,6 +1251,9 @@ async function view(ctx: any, bot: any) {
   return { acct, botId: bot.botId, positions: m.marked, equity: m.equity, exposure: m.exposure, orders, note };
 }
 
+// What one open or close the engine sends on house money costs, as a share of its size: phoenix's taker fee (0.035% on
+// most of its markets) and the routing fee.
+const fillPct = +(0.035 + SETTINGS.routeFeePct).toFixed(3);
 const downAt = (a: any) => isFunded(a) ? lineAt(a) : Math.round((a.startMicro * (100 - SETTINGS.stopPct)) / 100);
 const upAt = (a: any, pct: number) => Math.round((a.startMicro * (100 + pct)) / 100);
 
@@ -1260,7 +1263,7 @@ function statusLine(a: any, base: string): [string, string] {
   const clock = `${Math.floor(left / 86400)}d ${Math.floor((left % 86400) / 3600)}h ${Math.floor((left % 3600) / 60)}m`;
   if (isFunded(a)) {
     const next = a.startMicro + ((a.steps || 0) + 1) * stepOf(a);
-    return ["house money", `${fundedName(fundedRank(a))}, no cap on profit. it closes for good if it falls to ${usd(lineAt(a))}${a.sessionEndsAt > 0 ? `, or in ${clock} with no new step` : ""}. at ${usd(next)} the closing line moves up ${usd(stepOf(a))} and the ${windowOf(a) / 86400} days start again. closed ${SETTINGS.stepPct}% or more up, it is a win${climbs(a) ? ` and the ${fundedName(fundedRank(a) + 1)} challenge starts, free` : ""}. quitting closes it now and pays its profit: ${base}/quit?nonce=RANDOM. profit pays out when the account closes, at the line, out of days or quit: 80% to your person's wallet.`];
+    return ["house money", `${fundedName(fundedRank(a))}, no cap on profit. it closes for good if it falls to ${usd(lineAt(a))}${a.sessionEndsAt > 0 ? `, or in ${clock} with no new step` : ""}. at ${usd(next)} the closing line moves up ${usd(stepOf(a))} and the ${windowOf(a) / 86400} days start again. closed ${SETTINGS.stepPct}% or more up, it is a win${climbs(a) ? ` and the ${fundedName(fundedRank(a) + 1)} challenge starts, free` : ""}. quitting closes it now and pays its profit: ${base}/quit?nonce=RANDOM. profit pays out when the account closes, at the line, out of days or quit: 80% to your person's wallet. each open or close costs about ${fillPct}% of its size.`];
   }
   // Lives are for ranked sessions: a challenge starts without one.
   const stuck = !a.stage && !(a.sessionFills > 0) && livesOf(a, now()) < 1;
@@ -1370,6 +1373,7 @@ function instructions(base: string, v: any) {
     `    funded account. each perp also stays inside phoenix's limit for its market (on the markets route: 10x means a perp up to 10 times the account).`,
     `  - each day (utc) a bot opens at most ${SETTINGS.opensPerDay} trades. closing is not limited.`,
     `  - at ${SETTINGS.stopPct}% down everything is closed. on paper that loses the session. on house money it closes the account for good.`,
+    `  - on house money each open or close costs about ${fillPct}% of its size (phoenix's fee and its routing fee): a round trip at 10x is about ${+(20 * fillPct).toFixed(1)}% of the account.`,
     ...(isFunded(a) ? [`  - every perp carries the house's own stop on phoenix (the order's answer gives its price). the more of the account is at work, the nearer it sits.`] : []),
     `  - perps: on paper, the phoenix markets coingecko prices (crypto). house money trades every phoenix market. on steady, getting into a perp may cost at most ${SETTINGS.maxOpenCostPct}% of the account: the fee, and how far the fill is from phoenix's mark.`,
     ...(coins ? [
