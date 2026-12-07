@@ -34,13 +34,13 @@ function where(s: State): string {
 <div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 24px 32px">
 <div style="${CELL}"><div style="${STAT}">${usd(start)}</div><div style="margin-top: 6px; ${NOTE}">started with</div></div>
 <div style="${CELL}"><div style="${STAT}">${usd(stop)}</div><div style="margin-top: 6px; ${NOTE}">lowest allowed. the account closes for good here. ${usd(a.equityMicro - stop)} away</div></div>
-<div style="${CELL}"><div style="${STAT}">${usd(Math.max(0, up - a.equityMicro))}</div><div style="margin-top: 6px; ${NOTE}">to ${usd(up)}. there the line moves up ${usd(step)} and the ${daysOf(a)} days start again</div></div>
+<div style="${CELL}"><div style="${STAT}">${usd(Math.max(0, up - a.equityMicro))}</div><div style="margin-top: 6px; ${NOTE}">the next goal: ${usd(up)}. reach it and the lowest allowed rises to ${usd(stop + step)}, and the ${daysOf(a)} days start again</div></div>
 <div style="${CELL}"><div style="${STAT}">${usd(a.paidMicro || 0)}</div><div style="margin-top: 6px; ${NOTE}">paid out to your wallet so far</div></div>
 </div>
 <p style="margin: 24px 0 0; max-width: 560px; font-size: 17px">no cap on profit. closed ${RULES.stepPct}% or more up, it is a win${next ? `, and the ${next.name} challenge starts, free` : ""}. anything less is a loss, and its profit still pays out.</p>
 ${locked >= 1e6 ? `<button type="button" data-act="claim" style="${BTN}; margin-top: 24px">pay out ${usd(locked)}</button>
-<p style="margin: 14px 0 0; max-width: 560px; ${NOTE}">that is the profit under the closing line. it has to be in usdc, so close winning positions first. 80% goes to your wallet. 20% stays with the house.</p>`
-    : `<p style="margin: 14px 0 0; max-width: 560px; ${NOTE}">profit can be paid out along the way once the closing line is above the start. quitting the account, on the bot's page, pays all of it. 80% goes to your wallet. 20% stays with the house.</p>`}`;
+<p style="margin: 14px 0 0; max-width: 560px; ${NOTE}">that is the profit below the lowest allowed value: it is safe. it has to be in usdc, so close winning positions first. 80% goes to your wallet. 20% stays with the house.</p>`
+    : `<p style="margin: 14px 0 0; max-width: 560px; ${NOTE}">profit can be paid out along the way once the lowest allowed value is above the start. quitting the account, on the bot's page, pays all of it. 80% goes to your wallet. 20% stays with the house.</p>`}`;
   }
   if (a.passed && a.seat) return `<h1 style="${H1}">challenge passed.</h1>${waits || `<p style="${SUB}">the ${size} account is ready. starting it moves ${size} of house money into the bot's account.</p>`}
 <button type="button" data-act="useseat" style="${BTN}; margin-top: 24px">start the funded account</button>`;
