@@ -125,8 +125,9 @@ ${stat(usd(b.paidMicro || 0), "paid out", b.paidMicro ? "#2F6B4F" : "#1E1B22")}$
 </div>
 </section>`;
 
-  const record = climbing ? block("the climb", "", "the climb", `<div style="font-size: 22px; letter-spacing: -0.01em">${stepName(r, b.wins)} <span style="font-size: 14px; color: #67636B; letter-spacing: 0">next win: ${nextStep(r, b.wins)}</span></div>
-<p style="margin: 10px 0 0; font-size: 15px">${lossLine(r, b.wins)}</p>
+  const record = climbing ? block("the climb", "", "the climb", `<div style="font-size: 22px; letter-spacing: -0.01em">${stepName(r, b.wins)}</div>
+<p style="margin: 10px 0 0; font-size: 15px">next win: ${nextStep(r, b.wins)}</p>
+<p style="margin: 4px 0 0; font-size: 15px; color: #67636B">${lossLine(r, b.wins)}</p>
 <div style="margin-top: 28px; max-width: 560px">${ladder(r, b.wins, esc(b.name))}</div>`, 72) : "";
 
   const oldest = [...p.sessions].reverse();
