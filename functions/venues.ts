@@ -48,8 +48,9 @@ export async function phoenixPositions(authority: string): Promise<Record<string
   try {
     const s = await getJson(`${PHX}/trader/state/${authority}?traderPdaIndex=0`);
     const sub = (s?.snapshot?.subaccounts || []).find((x: any) => Number(x.subaccountIndex) === 0);
-    if (!sub || !Array.isArray(sub.positions)) return null;
-    return Object.fromEntries(sub.positions.map((p: any) => [String(p.symbol), Number(p.basePositionLots)]));
+    if (!sub) return null;
+    // Phoenix leaves the list out when the account holds nothing.
+    return Object.fromEntries((sub.positions || []).map((p: any) => [String(p.symbol), Number(p.basePositionLots)]));
   } catch { return null; }
 }
 
