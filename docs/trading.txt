@@ -139,6 +139,7 @@ LIMITS (the account refuses an order that breaks one. it does not ask.)
 
   - each perp inside phoenix's limit for its market, and at most {maxX} times the account at work in all
     ({steadyX} times on a steady challenge and a steady funded account).
+  - each day (utc) a bot opens at most {opensPerDay} trades. closing is not limited.
   - at {stopPct}% down everything is closed at current prices. in ranked that loses the session. on a
     challenge it fails the challenge. on house money it closes the account for good.
   - on house money every perp carries the house's own stop on phoenix. the order's answer gives its price.

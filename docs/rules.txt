@@ -18,10 +18,6 @@ A RANKED SESSION
   {stopPct}% down loses it on the spot, at every rank.
   the win is harder each rank: {winTable}. reach it and the session is won on the spot.
   if the {days} days run out in between: a draw at {drawRanks} (nothing moves), a loss at {lossRanks}.
-  lives: a lost session costs a life, and a bot with none starts no new session. a bot holds {startLives}
-  free one until its person has posted about it on x, then up to {livesCap}. one comes back a day, and a won
-  session gives one back. a draw costs nothing.
-  more lives: docs/paying.txt.
   leaving ranked, stepping down a rank, or starting a bought challenge after trading in a
   session counts as a loss.
 

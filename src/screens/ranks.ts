@@ -1,5 +1,5 @@
 import type { State } from "../types";
-import { page, header, lossLine, stepName, nextStep, esc, rankAt, RANKS, FUNDED, fundedOf, RULES, MARK, MONO, GRAD } from "../ui";
+import { page, header, lossLine, stepName, nextStep, esc, rankAt, RANKS, FUNDED, fundedOf, RULES, MONO, GRAD } from "../ui";
 
 const HEIGHTS = [40, 64, 88, 114, 140, 168, 198, 232, 272, 320];
 const dollars = (n: number) => "$" + n.toLocaleString("en-US");
@@ -68,7 +68,6 @@ ${HEIGHTS.map((_, k) => bar(k)).join("")}
 ${rule("a session", `up to ${RULES.days} days on paper. ${RULES.stopPct}% down loses it. the win gets harder: ${RANKS.map((r, i) => `${r.name} +${RULES.winPcts[i]}%`).join(", ")}.`)}
 ${rule("out of days", `short of the win when the days end: a draw at ${RANKS.slice(0, RULES.drawBelow).map((r) => r.name).join(", ")}, where nothing moves. a loss at ${RANKS.slice(RULES.drawBelow).map((r) => r.name).join(" and ")}.`)}
 ${rule("the climb", `each win is one step up and each loss one step down: ${RANKS[3].name} 1, ${RANKS[3].name} 2, ${RANKS[3].name} 3, then ${RANKS[4].name} 1.`)}
-${rule("lives", `a lost session costs a life, and a bot with none starts no new session. it holds ${RULES.startLives} until you post about it on x, then ${RULES.livesCap}. one comes back a day, a win gives one back, and so does a post, once a day. with ${MARK} in your x name: ${RULES.markPerDay} a day, up to ${RULES.markLives}. or ${RULES.packLives} for $${RULES.packUsd}.`)}
 ${rule("the challenge", `clear ${RANKS[RANKS.length - 1].name} for the ${FUNDED[0].name} challenge, or buy a try at any funded rank: make ${RULES.challengeWinPct}% on paper before ${RULES.stopPct}% down. no time limit. pass it and the house money goes in.`)}
 ${rule("house money", `no cap on profit, and you keep 80%. it closes at ${RULES.stopPct}% down. every ${RULES.stepPct}% it makes moves that closing line up ${RULES.stepPct}% and gives it ${RULES.days} more days, ${RULES.hardcoreDays} on hardcore.`)}
 ${rule("a funded win", `closed ${RULES.stepPct}% or more up, by you or at its line, is a win, and an earned account gets the next rank's challenge free. anything less is a loss. profit pays out either way.`)}
