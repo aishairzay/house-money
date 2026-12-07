@@ -265,7 +265,9 @@ function verdict(acct: any, equity: number, t: number): Verdict | null {
   // A funded account runs until it falls to its line or its days run out with no new step. Either way profit pays out
   // as it closes. Stopped at a line a step or more above the start, or out of time or quit a step or more up, it is won.
   if (isFunded(acct)) {
-    if (isDown(equity, acct) || acct.stopped) return { result: stepsOf(acct, equity) >= 2 ? "won" : "lost", reason: "stop" };
+    if (isDown(equity, acct)) return { result: stepsOf(acct, equity) >= 2 ? "won" : "lost", reason: "stop" };
+    // The house's stop closed a trade with the account still over its line: it ends as one that was quit there would.
+    if (acct.stopped) return { result: fundedUp(acct, equity) ? "won" : "lost", reason: "stop" };
     if (acct.sessionEndsAt > 0 && t >= acct.sessionEndsAt && stepsOf(acct, equity) <= (acct.steps || 0)) return { result: fundedUp(acct, equity) ? "won" : "lost", reason: "time" };
     return null;
   }
@@ -387,7 +389,7 @@ export async function settleOne(ctx: any, botId: string) {
   if (a.wind) return { ok: true, text: (await runWind(ctx, botId)) || "closed" };
   const bot = await ctx.bounded.get(`bots/${botId}`);
   if (bot) await checkWaiting(ctx, { ...bot, botId });
-  const v = await view(ctx, { botId });
+  const v = await view(ctx, { botId }, true);
   if (v.acct?.wind) await runWind(ctx, botId);
   return { ok: true, text: v.note || "nothing to do" };
 }
@@ -1337,9 +1339,15 @@ async function stopped(ctx: any, botId: string, acct: any, marked: any[], t: num
   const share = (p: any) => Math.round((pnl * Math.abs(p.valueMicro)) / size);
   const feeOf = (p: any) => Math.round(Math.abs(p.valueMicro) * (list.find((x) => x.symbol === p.asset)?.takerFee || 0));
   const fillOf = (p: any) => p.entry + ((share(p) + feeOf(p)) / 1e6 / p.qty) * (p.side === "short" ? -1 : 1);
-  // Which of the three closed it: the ai's take-profit when it filled nearer that than the stop, the ai's own stop-loss
-  // when that was the stop on Phoenix, else the house's stop.
-  const by = (p: any) => { const tick = list.find((x) => x.symbol === p.asset)?.tick || 0, at = fillOf(p) * tick; return p.takeTick > 0 && Math.abs(at - p.takeTick) < Math.abs(at - (p.stopTick || 0)) ? "take-profit" : p.aiStop > 0 && Math.abs(p.stopTick - p.aiStop * tick) <= 1 ? "stop-loss" : "house stop"; };
+  // What closed it: the ai's take-profit when it filled nearer that than the stop. A stop only when it filled at the
+  // stop's trigger or past it (a stop fires on the mark, so the book may fill it up to half a percent better): the
+  // ai's own stop-loss when that was the stop on Phoenix, else the house's. Anything else is a close the record missed.
+  const by = (p: any) => {
+    const tick = list.find((x) => x.symbol === p.asset)?.tick || 0, at = fillOf(p) * tick;
+    if (p.takeTick > 0 && Math.abs(at - p.takeTick) < Math.abs(at - (p.stopTick || 0))) return "take-profit";
+    if (!(p.stopTick > 0) || (p.side === "short" ? at < p.stopTick * 0.995 : at > p.stopTick * 1.005)) return "close";
+    return p.aiStop > 0 && Math.abs(p.stopTick - p.aiStop * tick) <= 1 ? "stop-loss" : "house stop";
+  };
   // The house closing a trade on an account ends that account, wherever the fill left it and whatever else is open.
   const housed = gone.some((p) => by(p) === "house stop");
   try {
@@ -1351,8 +1359,8 @@ async function stopped(ctx: any, botId: string, acct: any, marked: any[], t: num
         const part = share(p), fee = feeOf(p), price = fillOf(p);
         return [
           { path: `accounts/${botId}/positions/${posId(p)}`, document: { ...clean(p), ...NO_STOPS, open: false, qty: 0, lots: 0, valueMicro: 0, updatedAt: t } },
-          tradeWrite(botId, `${t}-stop${i}`, p, Math.abs(p.valueMicro), price, part + fee, by(p), acct.sessionNo, t),
-          { path: `accounts/${botId}/orders/${t}-stop${i}`, document: { ts: t, by: by(p) === "house stop" ? "house" : "ai", action: "close", asset: p.asset, usdMicro: Math.abs(p.valueMicro), price, status: "filled", reason: "", pnlMicro: part + fee, feeMicro: fee, text: `${by(p) === "house stop" ? "the house's stop" : `your ${by(p)}`} on phoenix closed ${p.asset} perp ${usd(Math.abs(p.valueMicro))} at about ${at(price)}, cost about ${usd(fee)}` } },
+          tradeWrite(botId, `${t}-stop${i}`, p, Math.abs(p.valueMicro), price, part + fee, by(p) === "close" ? "ai" : by(p), acct.sessionNo, t),
+          { path: `accounts/${botId}/orders/${t}-stop${i}`, document: { ts: t, by: by(p) === "house stop" ? "house" : "ai", action: "close", asset: p.asset, usdMicro: Math.abs(p.valueMicro), price, status: "filled", reason: "", pnlMicro: part + fee, feeMicro: fee, text: `${by(p) === "house stop" ? "the house's stop on phoenix closed" : by(p) === "close" ? "phoenix shows a close of" : `your ${by(p)} on phoenix closed`} ${p.asset} perp ${usd(Math.abs(p.valueMicro))} at about ${at(price)}, cost about ${usd(fee)}` } },
         ];
       }),
     ]);
@@ -1405,7 +1413,7 @@ function predLines(list: any[]) {
 }
 
 // ---------- views ----------
-async function view(ctx: any, bot: any) {
+async function view(ctx: any, bot: any, sweep = false) {
   let acct = await ensureAccount(ctx, bot);
   let positions = await openPositions(ctx, bot.botId);
   let m = mark(acct.cashMicro, positions, await marks(ctx, positions.map(keyOf)));
@@ -1453,10 +1461,11 @@ async function view(ctx: any, bot: any) {
     // here is never silent.
     const e = await moveStops(ctx, bot.botId, acct, m.marked, judged, t).catch((x: any) => String(x?.message || x).slice(0, 200));
     if (e) await flag(ctx, "stops", bot.botId, `seat ${acct.seat}: the closing line moved up and the stops could not follow. ${e}`);
-  } else if (!over && !was && !busy(acct) && isFunded(acct) && m.marked.some((p: any) => p.kind === "perp")) {
-    // A house stop that fires ends the account, so each one follows the whole account: a gain on one perp moves the
-    // others' stops away, a loss brings them nearer.
-    await moveStops(ctx, bot.botId, acct, m.marked, judged, t, true, 0.2).catch(() => "");
+  } else if (sweep && !over && !was && !busy(acct) && isFunded(acct) && m.marked.some((p: any) => p.kind === "perp")) {
+    // A house stop that fires ends the account, so on the minute check each one follows the whole account: a gain on
+    // one perp moves the others' stops away, a loss brings them nearer. No room left for a stop is not a failure.
+    const e = await moveStops(ctx, bot.botId, acct, m.marked, judged, t, true, 0.2).catch((x: any) => String(x?.message || x).slice(0, 200));
+    if (e && !e.startsWith("the stops would sit")) await flag(ctx, "stops", bot.botId, `seat ${acct.seat}: a stop could not follow the account. ${e}`, 600);
   }
   if (over || was) {
     // Nobody traded while it crossed a line: act on it now.
