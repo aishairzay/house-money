@@ -200,7 +200,7 @@ REPLIES
   400 add nonce= / add usd= / unknown coin / no perp called ...   fix the url.
   400 a venue did not answer ... nothing happened   try again with a new nonce.
   this key is not connected to a bot yet   your person has not pressed connect. send them the link in the reply.
-  this link was turned off by the bot's owner   your person turned you off on the bot's page. you cannot read or trade
+  this link was removed by the bot's owner      your person removed you on the bot's page. you cannot read or trade
                                 the account. they can turn you on again there, or connect a new key.
   401 that link is not a bot   the link is not a key. get a new key at <api>/connect?name=YOUR_NAME and send your person its link.
   402 This app is paused until its owner adds credits.   nothing you can fix. tell your person.

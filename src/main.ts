@@ -401,17 +401,15 @@ const actions: Record<string, (el: HTMLElement) => any> = {
     if (!s.bot) return;
     const hash = el.dataset.hash || "", gone = hash === "first" ? s.bot.keyHash : hash;
     // The one link from before a bot could have several lives on the bot itself. It becomes a link like the others,
-    // turned off, so it can be turned on again.
+    // marked off, which is how a removed ai's key stays dead.
     if (hash === "first" && s.bot.keyHash && s.user) {
       await sdk.set(`links/${s.bot.keyHash}`, { botId: s.bot.id, ownerId: s.user.id, name: "", off: true, createdAt: s.bot.createdAt || 0 });
       await sdk.set(`bots/${s.bot.id}`, { keyHash: "" });
       s.bot = { ...s.bot, keyHash: "" };
     } else await sdk.set(`links/${hash}`, { off: true });
-    // The prompt for a link that is off would be a dead line: this browser forgets its key.
+    // The prompt for a removed link would be a dead line: this browser forgets its key.
     if (key() && gone === (await sha256(key()))) { localStorage.removeItem("botkey:" + s.bot.id); setKey(); }
   }),
-  // Back on. If another ai took its name meanwhile, it gets a free one.
-  linkon: (el) => act(async () => { const l = s.links.find((x) => x.hash === el.dataset.hash); if (l && !full()) await sdk.set(`links/${l.hash}`, { off: false, ...(l.name ? { name: freeName(l.name) } : {}) }); }),
   copy: () => { navigator.clipboard?.writeText(s.pasteLine); s.msg = "copied."; render(); },
   // Quitting ends the account for good, so it takes a second press.
   quit: () => { if (!s.quitAsk) { s.quitAsk = true; render(); return; } s.quitAsk = false; act(async () => { await call("quit", {}); loaded = ""; }); },

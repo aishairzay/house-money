@@ -96,11 +96,11 @@ async function whoCalls(ctx: any, req: Request, url: URL, parts: string[], owner
   const bot = await loadBot(ctx, key);
   if (bot?.off) {
     if (url.searchParams.get("format") === "json") return json({ connected: false, off: true });
-    return text(`this link was turned off by the bot's owner. it cannot read or trade the account. to be connected again, get a new key at ${api}/connect?name=YOUR_NAME and send your person its link.`); // 200, as below
+    return text(`this link was removed by the bot's owner. it cannot read or trade the account. to be connected again, get a new key at ${api}/connect?name=YOUR_NAME and send your person its link.`); // 200, as below
   }
   if (bot?.full) {
     if (url.searchParams.get("format") === "json") return json({ connected: false, full: true });
-    return text(`this bot already has ${SETTINGS.maxAIs} ais connected, the most a bot can have, so this link cannot read or trade the account. your person turns one off on the bot's page, then read this link again.`); // 200, as below
+    return text(`this bot already has ${SETTINGS.maxAIs} ais connected, the most a bot can have, so this link cannot read or trade the account. your person removes one on the bot's page, then read this link again.`); // 200, as below
   }
   if (!bot && /^[A-Za-z0-9_-]{16,80}$/.test(key)) {
     const approve = `${SITE}/app/connect?ask=${await sha256(key)}${aiName(url.searchParams.get("name")) ? "&name=" + aiName(url.searchParams.get("name")) : ""}`;

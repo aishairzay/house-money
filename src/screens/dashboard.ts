@@ -218,20 +218,21 @@ function prompt(s: State) {
 <p style="margin: 8px 0 0; ${NOTE}">anyone with this line can trade this bot.</p>`;
 }
 
-// The ais connected to this bot: who they are, since when, and a switch for each. Any of them can trade the account.
+// The ais connected to this bot: who they are, since when, and a way to remove each. Any of them can trade the
+// account. A removed ai is gone from the list for good (its link stays behind, marked off, so its key is dead).
 function ais(s: State) {
   if (!s.bot || s.bot.signer) return "";
-  const all = [...(s.bot.keyHash ? [{ hash: "first", name: "", off: false, createdAt: s.bot.createdAt || 0 }] : []), ...s.links];
-  const live = all.filter((l) => !l.off).length;
-  const rowOf = (l: (typeof all)[number]) => `<li style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 0; border-top: 1px solid #D9D3C9; ${l.off ? "color: #67636B" : ""}">
+  const all = [...(s.bot.keyHash ? [{ hash: "first", name: "", off: false, createdAt: s.bot.createdAt || 0 }] : []), ...s.links].filter((l) => !l.off);
+  const live = all.length;
+  const rowOf = (l: (typeof all)[number]) => `<li style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 0; border-top: 1px solid #D9D3C9">
 <span style="flex: 1 1 140px; min-width: 0; font-family: ${MONO}; font-size: 13px; overflow-wrap: anywhere">${esc(l.name || (l.hash === "first" ? "first ai" : "not named yet"))}</span>
-<span style="${NOTE}">${l.off ? "off" : l.createdAt ? "since " + day(l.createdAt) : ""}</span>
-<button type="button" data-act="${l.off ? "linkon" : "linkoff"}" data-hash="${esc(l.hash)}" ${s.busy || (l.off && live >= SETTINGS.maxAIs) ? "disabled" : ""} style="${BTN2}; min-height: 32px; padding: 0 12px; font-size: 13px">${l.off ? "turn on" : "turn off"}</button>
+<span style="${NOTE}">${l.createdAt ? "since " + day(l.createdAt) : ""}</span>
+<button type="button" data-act="linkoff" data-hash="${esc(l.hash)}" ${s.busy ? "disabled" : ""} style="${BTN2}; min-height: 32px; padding: 0 12px; font-size: 13px">remove</button>
 </li>`;
   return `<div style="margin-top: 14px">
 <button type="button" data-act="links" aria-expanded="${s.linksOpen}" style="padding: 0; border: 0; background: none; color: #1E1B22; font: inherit; font-size: 14px; cursor: pointer"><span aria-hidden="true" style="display: inline-block; width: 14px; font-size: 11px">${s.linksOpen ? "▾" : "▸"}</span>${live} ${live === 1 ? "ai" : "ais"} connected</button>
 ${s.linksOpen ? `<ul style="list-style: none; margin: 10px 0 0; padding: 0; max-width: 520px; border-bottom: 1px solid #D9D3C9">${all.map(rowOf).join("")}</ul>
-<p style="margin: 10px 0 0; max-width: 520px; ${NOTE}">an ai that is off cannot trade. its stops stay. ${live >= SETTINGS.maxAIs ? `a bot has at most ${SETTINGS.maxAIs} ais on at once: turn one off to add another.` : `to add one, tell it: read ${location.origin}/ai.txt and trade my account. or <a href="#" data-act="newlink" style="color: #1E1B22">make a link here</a>.`}</p>` : ""}
+<p style="margin: 10px 0 0; max-width: 520px; ${NOTE}">a removed ai cannot trade again. its stops stay. ${live >= SETTINGS.maxAIs ? `a bot has at most ${SETTINGS.maxAIs} ais at once: remove one to add another.` : `to add one, tell it: read ${location.origin}/ai.txt and trade my account. or <a href="#" data-act="newlink" style="color: #1E1B22">make a link here</a>.`}</p>` : ""}
 </div>`;
 }
 
