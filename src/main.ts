@@ -605,7 +605,8 @@ function playLast() {
 // What an action answered, as a small note at the bottom of the screen. It leaves by itself, or on a click.
 let toastTimer = 0, toasted = "";
 function toast() {
-  const text = s.msg === "copied." || s.msg === "cancelled" ? "" : s.msg;
+  // A file that failed to load after a publish is no news to the person: the page loads the new one itself.
+  const text = s.msg === "copied." || s.msg === "cancelled" || /module script|dynamically imported module/i.test(s.msg) ? "" : s.msg;
   let el = $("toast");
   if (text === toasted) return;
   toasted = text;
