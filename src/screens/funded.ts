@@ -33,7 +33,7 @@ function where(s: State): string {
 <h1 style="${H1}; margin-top: 14px">${usd(a.equityMicro)}</h1>
 <div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 24px 32px">
 <div style="${CELL}"><div style="${STAT}">${usd(start)}</div><div style="margin-top: 6px; ${NOTE}">started with</div></div>
-<div style="${CELL}"><div style="${STAT}">${usd(a.equityMicro - stop)}</div><div style="margin-top: 6px; ${NOTE}">above the closing line, ${usd(stop)}. it closes for good there</div></div>
+<div style="${CELL}"><div style="${STAT}">${usd(stop)}</div><div style="margin-top: 6px; ${NOTE}">lowest allowed. the account closes for good here. ${usd(a.equityMicro - stop)} away</div></div>
 <div style="${CELL}"><div style="${STAT}">${usd(Math.max(0, up - a.equityMicro))}</div><div style="margin-top: 6px; ${NOTE}">to ${usd(up)}. there the line moves up ${usd(step)} and the ${daysOf(a)} days start again</div></div>
 <div style="${CELL}"><div style="${STAT}">${usd(a.paidMicro || 0)}</div><div style="margin-top: 6px; ${NOTE}">paid out to your wallet so far</div></div>
 </div>

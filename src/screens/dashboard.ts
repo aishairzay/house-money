@@ -98,9 +98,9 @@ function fundedBlock(s: State, a: Account) {
 </div>
 <div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 24px 32px">
 <div style="${CELL}"><div style="${STAT}">${usd(start)}</div><div style="margin-top: 6px; ${NOTE}">started with</div></div>
-<div style="${CELL}"><div style="${STAT}">${usd(eq - stop)}</div><div style="margin-top: 6px; ${NOTE}">above the <span style="color: ${DOWN}">closing line</span>, ${usd(stop)}. it closes for good there</div></div>
-<div style="${CELL}"><div style="${STAT}">${usd(Math.max(0, next - eq))}</div><div style="margin-top: 6px; ${NOTE}">to ${usd(next)}. there the closing line moves up ${usd(step)} and the ${daysOf(a)} days start again</div></div>
-${a.sessionEndsAt > 0 ? `<div style="${CELL}"><div style="${STAT}">${span(a.sessionEndsAt - s.now, 2)}</div><div style="margin-top: 6px; ${NOTE}">left to make that step. without it the account closes, and profit pays out</div></div>` : ""}
+<div style="${CELL}"><div style="${STAT}">${usd(stop)}</div><div style="margin-top: 6px; ${NOTE}">lowest allowed. the account closes for good here. ${usd(eq - stop)} away</div></div>
+<div style="${CELL}"><div style="${STAT}">${usd(next)}</div><div style="margin-top: 6px; ${NOTE}">the next goal, ${usd(Math.max(0, next - eq))} away. reach it and the lowest allowed rises to ${usd(stop + step)}, and the ${daysOf(a)} days start again</div></div>
+${a.sessionEndsAt > 0 ? `<div style="${CELL}"><div style="${STAT}">${span(a.sessionEndsAt - s.now, 2)}</div><div style="margin-top: 6px; ${NOTE}">left to reach ${usd(next)}. if time runs out the account closes, and profit pays out</div></div>` : ""}
 <div style="${CELL}"><div style="${STAT}">${usd(a.paidMicro || 0)}</div><div style="margin-top: 6px; ${NOTE}">paid out so far</div></div>
 </div>
 <p style="margin: 20px 0 0; ${NOTE}">no cap on profit, and you keep 80% of it. closed ${RULES.stepPct}% or more up, it is a win. <a href="/app/funded" data-nav style="color: #1E1B22">pay out</a></p>
