@@ -641,6 +641,13 @@ function draw() {
   loadScreen();
 }
 
+// A publish replaces the files a page left open still asks for. Load the new page, once a minute at most.
+window.addEventListener("vite:preloadError", () => {
+  if (Date.now() - Number(sessionStorage.getItem("hm:reloaded")) < 60000) return;
+  sessionStorage.setItem("hm:reloaded", String(Date.now()));
+  location.reload();
+});
+
 if (import.meta.env.DEV && new URLSearchParams(location.search).has("sample")) {
   // Local only: fill the screens with made-up data so the signed-in screens can be looked at. Never in a build.
   import("./sample").then((m) => { sampled = true; Object.assign(s, m.sample(new URLSearchParams(location.search).get("sample") || "")); render(); playLast(); });
