@@ -1,6 +1,7 @@
 // The house's own stops on a funded account. Every perp carries a stop on Phoenix, which closes the position by itself
-// when its price is reached, with nobody watching. They are placed so that if every open perp hit its stop from where
-// prices are now and filled at the worst price it allows, closing fees paid, the account would still hold its line.
+// when its price is reached, with nobody watching. They sit where the account reaches its line: if every open perp hit
+// its stop from where prices are now and filled at its trigger, closing fees paid, the account would be at its line, and
+// it ends there. A fill past the trigger is the house's loss.
 import { SETTINGS } from "./lib";
 import type { PerpMarket } from "./venues";
 
@@ -10,30 +11,28 @@ type Perp = { asset: string; side: string; mark: number; valueMicro: number; sto
 
 // How far past its trigger a stop may fill: stopGapPct, or a quarter of the way to the trigger when that is wider.
 const gapOf = (reach: number) => Math.max(SETTINGS.stopGapPct / 100, reach / 4);
-// What a stop can lose at worst, as a share of its position's size now: the move to the trigger, the fill past it, and
+// What a stop loses when it fills at its trigger, as a share of its position's size now: the move to the trigger and
 // the closing fee on what is left, which on a short has grown by that move.
-const worstShare = (reach: number, fee: number) => (reach + gapOf(reach)) * (1 + fee) + fee;
+const lossShare = (reach: number, fee: number) => reach * (1 + fee) + fee;
 
 // How far every perp may move against the account before its stop, as a share of its price: the same for all of
-// them, and as far as worstShare lets the room go, so the room is spread over all the size at work. fee is the highest
-// closing fee among them. Never more than half the price away.
+// them, and as far as the room goes, so the room is spread over all the size at work. fee is the highest closing fee
+// among them. Never more than half the price away.
 export function stopReach(perps: Perp[], roomMicro: number, fee: number) {
-  const size = perps.reduce((n, p) => n + Math.abs(p.valueMicro), 0), g = SETTINGS.stopGapPct / 100;
-  if (!(size > 0)) return 0.5;
-  const q = (roomMicro / size - fee) / (1 + fee); // the move plus the fill past it that the room allows
-  return Math.min(0.5, q < 5 * g ? q - g : q / 1.25);
+  const size = perps.reduce((n, p) => n + Math.abs(p.valueMicro), 0);
+  return size > 0 ? Math.min(0.5, (roomMicro / size - fee) / (1 + fee)) : 0.5;
 }
 
 // The most size an open can add when its stops are to fit: roomMicro is the room before it, otherMicro the perp size
 // already at work, openShare what getting in costs as a share of the size (the fee, and the fill's distance from the mark).
 export const mostSize = (roomMicro: number, otherMicro: number, fee: number, openShare: number) => {
-  const k = worstShare(SETTINGS.stopMinPct / 100, fee);
+  const k = lossShare(SETTINGS.stopMinPct / 100, fee);
   return (roomMicro - k * otherMicro) / (k + openShare);
 };
 
 // One perp's stop. Phoenix holds one stop for a position, so it is the house's or the ai's own stop-loss, whichever is
 // nearer the price. Phoenix fills it at the execution price or better, or not at all, so the execution price sits past
-// the trigger by gapOf. Both round toward the price, so a whole tick never adds to what the stop can lose.
+// the trigger by gapOf. The trigger rounds toward the price, so a whole tick never puts it past the line.
 export function stopFor(p: Perp, market: PerpMarket | undefined, reach: number): Stop | null {
   if (!market?.tick || !(p.mark > 0)) return null;
   const long = p.side === "long", at = p.mark * market.tick, gap = Math.max(1, Math.floor(at * gapOf(reach)));

@@ -265,7 +265,7 @@ function verdict(acct: any, equity: number, t: number): Verdict | null {
   // A funded account runs until it falls to its line or its days run out with no new step. Either way profit pays out
   // as it closes. Stopped at a line a step or more above the start, or out of time or quit a step or more up, it is won.
   if (isFunded(acct)) {
-    if (isDown(equity, acct)) return { result: stepsOf(acct, equity) >= 2 ? "won" : "lost", reason: "stop" };
+    if (isDown(equity, acct) || acct.stopped) return { result: stepsOf(acct, equity) >= 2 ? "won" : "lost", reason: "stop" };
     if (acct.sessionEndsAt > 0 && t >= acct.sessionEndsAt && stepsOf(acct, equity) <= (acct.steps || 0)) return { result: fundedUp(acct, equity) ? "won" : "lost", reason: "time" };
     return null;
   }
@@ -812,6 +812,8 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
 
   const acct = (await view(ctx, bot)).acct; // also ends a session that is already over
   if (acct.wind) return { ok: false, status: "refused", text: "refused. the last funded account is still being closed. try again in a minute. nothing happened.", account: acct };
+  // A stopped account is over, also while its end is still to be written: nothing new opens on it.
+  if (opens && acct.stopped) return { ok: false, status: "refused", text: "refused. this account reached its closing line and is being closed. nothing happened.", account: acct };
   if (busy(acct)) return { ok: false, status: "refused", text: "refused. another order on this account is still going through. try again in a minute. nothing happened.", account: acct };
   const positions = await openPositions(ctx, bot.botId);
   const t = now();
@@ -970,6 +972,9 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
 
   const after = [...positions.filter((p) => posId(p) !== pid).map((p) => ({ ...clean(p), _id: posId(p) })), ...(next.open ? [{ ...next, _id: pid }] : [])];
   const px = await marks(ctx, after.map(keyOf));
+  // On house money a fill on the good side of phoenix's mark is no gain to count on: that mark can be seconds old. A new
+  // perp is valued at the worse of the two for now, so its stop is planned from the nearer one and lands on the line.
+  if (market && opens && !cur && isFunded(acct)) { const k = keyOf(next); px[k] = action === "long" ? Math.min(px[k] || price, price) : Math.max(px[k] || price, price); }
   const m = mark(cash, after, px);
   if (market && opens) {
     // Phoenix limits leverage per market. Each perp needs its size divided by that limit as margin, and all of them
@@ -1010,7 +1015,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
   // `kept` is what a pack, a gift or a post changed on the account while a real trade was on its way. `moved` are the
   // other positions whose stop this order moved.
   const moved: any[] = [], tighten: any[] = [];
-  let stop: Stop | null = null, takeAt: Stop | null = null;
+  let stop: Stop | null = null, takeAt: Stop | null = null, stopNote = "";
   // The ai's levels for the open, as waiting closes. On house money a new position took them to phoenix with the open;
   // phoenix is brought in line once both are written.
   const setLevels = async () => {
@@ -1021,7 +1026,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
       out += " " + (await waitOrder(ctx, bot, new URLSearchParams(isPred ? { action: "sell", asset: ref, side: yesNo, [k === "stop" ? "below" : "above"]: String(v), nonce: n }
         : { action: "close", asset: name, [(k === "stop") === (action === "long") ? "below" : "above"]: String(v), nonce: n }), base, false)).text;
     }
-    if (out && isFunded(acct)) await syncOwn(ctx, bot.botId);
+    if (out && isFunded(acct)) await syncOwn(ctx, bot.botId, undefined, false);
     return out;
   };
   const writes = (seq: number, kept: any = {}) => over ? [order, ...closed, ...traded, ...endWrites(bot.botId, { ...account, ...kept, seq }, m.marked, m.equity, over, t)]
@@ -1059,7 +1064,10 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
       takeAt = cur ? null : takeFor(nextMarked, market);
       if (takeAt) nextMarked.takeTick = takeAt.trigger;
       const tick = list.find((x) => x.symbol === name)!.tick;
-      order.document.text = say = `${say}. ${nextMarked.aiStop > 0 && Math.abs(stop!.trigger - nextMarked.aiStop * tick) <= 1 ? "your stop-loss" : "the house's stop"} on it is at ${at(stop!.trigger / tick)}`;
+      const own = nextMarked.aiStop > 0 && Math.abs(stop!.trigger - nextMarked.aiStop * tick) <= 1;
+      const away = (Math.abs(price - stop!.trigger / tick) / price) * 100;
+      order.document.text = say = `${say}. ${own ? "your stop-loss" : "the house's stop"} on it is at ${at(stop!.trigger / tick)}, ${away.toFixed(2)}% away`;
+      if (!own && away < 49) stopNote = perps.length > 1 ? ` if every open perp falls to the house's stop, the account is down to about its closing line, ${usd(lineAt(account))}, and at that line it closes.` : ` if that stop fires, the account is at its closing line, ${usd(lineAt(account))}, and closes.`;
     }
     // The order is written down before the trade is sent, and the account is held for it: a second order in the same
     // moment loses this write, and an order that dies half way leaves its mark.
@@ -1089,11 +1097,12 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
             tradeWrite(bot.botId, `${t}-${nonce}`, cur, part.usd, price, part.pnl, exit || "ai", acct.sessionNo, t),
           ]);
         } catch (e: any) { await flag(ctx, "record", bot.botId, `a close on seat ${acct.seat} filled in part and its record did not save. ${say}. ${String(e?.message || e).slice(0, 200)}`); }
+        await moveStops(ctx, bot.botId, account, m2.marked, m2.equity, t, true);
         return { ok: true, status: "filled", text: `filled on chain, in part. ${say}. account ${usd(m2.equity)}.`, account };
       } else if (!next.open) await unstop(ctx, acct.seat, cur.ref, long, !!cur.takeTick);
     }
-    // Less size at work gives the stops that are left more room. It happens while the account is still held for this
-    // order. Nothing depends on it: a stop left where it was is nearer, not further.
+    // Less size at work gives the stops that are left more room, and they move out to it. It happens while the account
+    // is still held for this order. Nothing depends on it: a stop left where it was is nearer, not further.
     if (market && !opens && !over) await moveStops(ctx, bot.botId, account, m.marked, m.equity, t, true);
     try { await ctx.bounded.setMany(writes(acct.seq + 1)); }
     catch {
@@ -1104,7 +1113,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
     }
     if (!opens && !next.open) await dropWaiting(ctx, bot.botId, cur, via.id);
     if (over) await runWind(ctx, bot.botId);
-    return { ok: true, status: "filled", text: `filled on chain. ${say}. account ${usd(m.equity)}.${over ? " " + sessionLine(acct, over, bot.botId) : ""}${acct.fills ? "" : firstFill(bot.botId)}${await setLevels()}`, account };
+    return { ok: true, status: "filled", text: `filled on chain. ${say}. account ${usd(m.equity)}.${stopNote}${over ? " " + sessionLine(acct, over, bot.botId) : ""}${acct.fills ? "" : firstFill(bot.botId)}${await setLevels()}`, account };
   }
   try {
     await ctx.bounded.setMany(over ? [order, ...closed, ...traded, ...endWrites(bot.botId, { ...account, seq: acct.seq }, m.marked, m.equity, over, t)]
@@ -1169,7 +1178,7 @@ async function waitOrder(ctx: any, bot: any, q: URLSearchParams, base: string, s
   await ctx.bounded.set(`waiting/${id}`, w);
   await waitingRow(ctx, bot.botId, w, "set", tg.nonce);
   const own = sync && isFunded(acct) && tg.isPerp && !tg.opens && !(tg.usdIn > 0);
-  return { ok: true, status: "waiting", text: `waiting: ${text}. it is ${now_} now. id ${id}.${own ? await syncOwn(ctx, bot.botId, w) : ""}${await stopLoss(ctx, bot.botId, w)} see ${base}/waiting. cancel with ${base}/cancel?id=${id}&nonce=RANDOM` };
+  return { ok: true, status: "waiting", text: `waiting: ${text}. it is ${now_} now. id ${id}.${own ? await syncOwn(ctx, bot.botId, w, false) : ""}${await stopLoss(ctx, bot.botId, w)} see ${base}/waiting. cancel with ${base}/cancel?id=${id}&nonce=RANDOM` };
 }
 
 // Send every waiting order whose price has crossed. A venue that does not answer leaves the order waiting, up to three
@@ -1223,15 +1232,22 @@ async function dropWaiting(ctx: any, botId: string, p: any, filled: string) {
 }
 
 // ---------- the house's stops ----------
-// Move every perp's stop to where the account's room now puts it: the ones that are too far, with `loosen` also the
-// ones that sit a quarter nearer the price than they need to, and with `exact` every one that is not where it should
-// be (the ai set or took away its own stop-loss). Returns "" when all are in place.
-async function moveStops(ctx: any, botId: string, acct: any, marked: any[], equity: number, t: number, loosen = false, exact = false) {
-  const list = await perpMarkets(ctx), plan = planStops(marked.filter((p) => p.kind === "perp"), equity - lineAt(acct), list);
+// Move every perp's stop to where the account's room now puts it: the ones that are too far, and with `exact` every
+// one that is not where it should be (a close left more room, or the ai set or took away its own stop-loss). Returns ""
+// when all are in place.
+async function moveStops(ctx: any, botId: string, acct: any, marked: any[], equity: number, t: number, exact = false) {
+  const perps = marked.filter((p) => p.kind === "perp");
+  // A stop moves away from the price only on what the seat really holds, when that is less than the record says, and
+  // not at all while the seat cannot be read.
+  if (perps.length && exact) {
+    const d = await desk(ctx, acct.seat);
+    if (d.ok) equity = Math.min(equity, d.usdcMicro + d.perpsMicro + marked.reduce((n, p) => n + (p.kind === "perp" ? 0 : p.valueMicro), 0));
+    else exact = false;
+  }
+  const list = await perpMarkets(ctx), plan = planStops(perps, equity - lineAt(acct), list);
   if (plan.why) return plan.why;
   for (const { p, s } of plan.stops) {
-    const at = p.mark * list.find((x) => x.symbol === p.asset)!.tick;
-    if (covers(p, s) && !(exact && p.stopTick !== s.trigger) && !(loosen && Math.abs(p.stopTick - s.trigger) > Math.abs(at - s.trigger) / 4)) continue;
+    if (covers(p, s) && !(exact && p.stopTick !== s.trigger)) continue;
     const e = await send(ctx, chainPath("stops", acct.seat), { kind: "stop", market: p.ref, long: p.side === "long", trigger: s.trigger, exec: s.exec });
     if (e) return `${p.asset}: ${e}`;
     Object.assign(p, { stopTick: s.trigger, stopExec: s.exec });
@@ -1243,7 +1259,10 @@ async function moveStops(ctx: any, botId: string, acct: any, marked: any[], equi
 // nobody watching; the waiting order stays as the second way. This puts Phoenix in line with the waiting orders the
 // account holds now: after one is set, moved or cancelled. Orders that close a part stay waiting orders only: a
 // stop on Phoenix closes the whole position. Returns what is true of the waiting order `w` after it, as a sentence.
-async function syncOwn(ctx: any, botId: string, w?: any) {
+// With `exact` every stop on Phoenix is put back exactly where it belongs, which a moved or cancelled stop-loss needs.
+// A new order can only bring a stop nearer, so it goes without: the second order to Phoenix made its answer slower than
+// some ais wait.
+async function syncOwn(ctx: any, botId: string, w?: any, exact = true) {
   const acct = await ctx.bounded.get(`accounts/${botId}`);
   if (!isFunded(acct) || acct.wind || busy(acct)) return "";
   const positions = await openPositions(ctx, botId);
@@ -1263,7 +1282,7 @@ async function syncOwn(ctx: any, botId: string, w?: any) {
     }
     await ctx.bounded.set(`accounts/${botId}/positions/${posId(p)}`, { ...clean(p), updatedAt: t });
   }
-  err = (await moveStops(ctx, botId, acct, m.marked, m.equity, t, false, true)) || err;
+  err = (await moveStops(ctx, botId, acct, m.marked, m.equity, t, exact)) || err;
   const p = w && m.marked.find((x) => x.kind === "perp" && keyOf(x) === w.key), level = w?.below || w?.above;
   if (!p || !whole.some((x) => x.q === w.q && (x.below || x.above) === level)) return "";
   const tick = list.find((x) => x.symbol === p.asset)?.tick || 0, stop = exitOf(levelOf(w), p.side) === "stop-loss";
@@ -1307,25 +1326,31 @@ async function stopped(ctx: any, botId: string, acct: any, marked: any[], t: num
   // No stop fills past its execution price. A result worse than that (with 1% of the size for fees and funding) is a
   // bad read, not a loss: it is held to that and a person is told.
   const worst = gone.reduce((n, p) => { const tick = list.find((x) => x.symbol === p.asset)?.tick; return n + (p.stopExec && tick ? Math.round(p.qty * (p.stopExec / tick - p.entry) * (p.side === "short" ? -1 : 1) * 1e6) : p.pnlMicro) - Math.abs(p.valueMicro) / 100; }, 0);
-  // Which of the three closed it: the ai's take-profit when it ended in profit, the ai's own stop-loss when that was the
-  // one on Phoenix, else the house's stop.
-  const by = (p: any, part: number) => { const tick = list.find((x) => x.symbol === p.asset)?.tick || 0; return p.takeTick && part > 0 ? "take-profit" : p.aiStop > 0 && Math.abs(p.stopTick - p.aiStop * tick) <= 1 ? "stop-loss" : "house stop"; };
   let pnl = cash - acct.cashMicro;
   if (pnl < worst) { await flag(ctx, "stops", botId, `seat ${acct.seat}: positions closed on phoenix and the seat reads ${usd(pnl)} on them, worse than their stops allow (${usd(worst)}). the record uses ${usd(worst)}: check the seat.`); pnl = worst; }
   const equity = Math.round(acct.cashMicro + pnl) + rest.reduce((n, p) => n + (p.kind === "perp" ? p.pnlMicro : p.valueMicro), 0);
+  // Each one's share of the result, Phoenix's fee on its close (already in the result read from the seat), and the
+  // price it filled at, from the result without the fee.
+  const share = (p: any) => Math.round((pnl * Math.abs(p.valueMicro)) / size);
+  const feeOf = (p: any) => Math.round(Math.abs(p.valueMicro) * (list.find((x) => x.symbol === p.asset)?.takerFee || 0));
+  const fillOf = (p: any) => p.entry + ((share(p) + feeOf(p)) / 1e6 / p.qty) * (p.side === "short" ? -1 : 1);
+  // Which of the three closed it: the ai's take-profit when it filled nearer that than the stop, the ai's own stop-loss
+  // when that was the stop on Phoenix, else the house's stop.
+  const by = (p: any) => { const tick = list.find((x) => x.symbol === p.asset)?.tick || 0, at = fillOf(p) * tick; return p.takeTick > 0 && Math.abs(at - p.takeTick) < Math.abs(at - (p.stopTick || 0)) ? "take-profit" : p.aiStop > 0 && Math.abs(p.stopTick - p.aiStop * tick) <= 1 ? "stop-loss" : "house stop"; };
+  // The house's stop sits where the account reaches its line. When it closes the last open perp there, the account
+  // ends, also when the fill was better than the trigger and left it a little above: within stopGapPct of what closed.
+  const atLine = !rest.some((p) => p.kind === "perp") && gone.some((p) => by(p) === "house stop") && equity - lineAt(acct, stepsOf(acct, equity)) <= (size * SETTINGS.stopGapPct) / 100;
   try {
     await ctx.bounded.setMany([
       // An account the stop left at or under its line is `stopped`: the rules take its real, low numbers then, and it
       // ends from them on this same check.
-      { path: `accounts/${botId}`, document: { ...clean(acct), seq: acct.seq + 1, cashMicro: Math.round(acct.cashMicro + pnl), equityMicro: equity, exposureMicro: rest.reduce((n, p) => n + Math.abs(p.valueMicro), 0), stopped: isDown(equity, acct), updatedAt: t } },
+      { path: `accounts/${botId}`, document: { ...clean(acct), seq: acct.seq + 1, cashMicro: Math.round(acct.cashMicro + pnl), equityMicro: equity, exposureMicro: rest.reduce((n, p) => n + Math.abs(p.valueMicro), 0), stopped: isDown(equity, acct) || atLine, updatedAt: t } },
       ...gone.flatMap((p, i) => {
-        const part = Math.round((pnl * Math.abs(p.valueMicro)) / size), price = p.entry + (part / 1e6 / p.qty) * (p.side === "short" ? -1 : 1);
-        // Phoenix's fee on the close. It is already in the result read from the seat.
-        const fee = Math.round(Math.abs(p.valueMicro) * (list.find((x) => x.symbol === p.asset)?.takerFee || 0));
+        const part = share(p), fee = feeOf(p), price = fillOf(p);
         return [
           { path: `accounts/${botId}/positions/${posId(p)}`, document: { ...clean(p), ...NO_STOPS, open: false, qty: 0, lots: 0, valueMicro: 0, updatedAt: t } },
-          tradeWrite(botId, `${t}-stop${i}`, p, Math.abs(p.valueMicro), price, part, by(p, part), acct.sessionNo, t),
-          { path: `accounts/${botId}/orders/${t}-stop${i}`, document: { ts: t, by: by(p, part) === "house stop" ? "house" : "ai", action: "close", asset: p.asset, usdMicro: Math.abs(p.valueMicro), price, status: "filled", reason: "", pnlMicro: part, feeMicro: fee, text: `${by(p, part) === "house stop" ? "the house's stop" : `your ${by(p, part)}`} on phoenix closed ${p.asset} perp ${usd(Math.abs(p.valueMicro))}, cost about ${usd(fee)}` } },
+          tradeWrite(botId, `${t}-stop${i}`, p, Math.abs(p.valueMicro), price, part + fee, by(p), acct.sessionNo, t),
+          { path: `accounts/${botId}/orders/${t}-stop${i}`, document: { ts: t, by: by(p) === "house stop" ? "house" : "ai", action: "close", asset: p.asset, usdMicro: Math.abs(p.valueMicro), price, status: "filled", reason: "", pnlMicro: part + fee, feeMicro: fee, text: `${by(p) === "house stop" ? "the house's stop" : `your ${by(p)}`} on phoenix closed ${p.asset} perp ${usd(Math.abs(p.valueMicro))} at about ${at(price)}, cost about ${usd(fee)}` } },
         ];
       }),
     ]);
@@ -1479,10 +1504,15 @@ function accountText(v: any) {
   // Said only when the house holds less than this challenge's account: then a pass waits for it.
   const size = a.stage === "challenge" ? a.startMicro : (a.seatStack || SETTINGS.challengeStack) * 1e6;
   const short = v.house != null && (a.stage === "challenge" || a.passed) && v.house < size;
+  // House money: what is left above the line, and about the most a new perp can be for its stop to fit (stops.ts). What
+  // getting in costs is a guess here (three times the fee): the real figure depends on the market and its book just then.
+  const room = Math.max(0, Math.min(v.equity, v.judged ?? v.equity) - lineAt(a));
+  const fit = Math.min(mostSize(room, v.positions.reduce((n: number, p: any) => n + (p.kind === "perp" ? Math.abs(p.valueMicro) : 0), 0), fillPct / 100, (3 * fillPct) / 100), capX(a) * v.equity - v.exposure);
   return [
     ...(v.note ? [v.note, ""] : []),
     row("account", `${usd(v.equity)}, started at ${usd(a.startMicro)}. cash ${usd(a.cashMicro)}.`),
     row(label, status),
+    ...(isFunded(a) ? [row("room", `${usd(room)} above the closing line. the house's stop on each perp sits where the account reaches that line (at most half the price away), so a bigger perp has a nearer stop. ${fit >= 1e6 ? `the most a new perp can be now is about ${usd(Math.floor(fit / (fit >= 1e8 ? 1e7 : 1e6)) * (fit >= 1e8 ? 1e7 : 1e6))}, with its stop ${SETTINGS.stopMinPct}% away. that moves with phoenix's book: an order over the most that fits is not placed, and its answer gives the exact figure.` : "no new perp fits now."}`)] : []),
     ...(a.passed ? [row("passed", `the ${fundedName(fundedRank(a))} challenge is passed. that is not a rank: the rank below is unchanged. start the funded account with ${base}/fund and tell your person.`)] : []),
     ...(short ? [row("the house", `holds ${usd(v.house)} now, less than this ${usd(size)} account. ${a.passed ? "the funded account starts when the house is topped up." : "if the challenge passes first, funding waits until the house is topped up."}`)] : []),
     ...ais,
@@ -1500,7 +1530,7 @@ const lastRun = (x: any, a: any, botId: string) => `session ${x.no} ${x.result},
 
 // One order on one line, for /account and /orders.
 const when = (ts: number) => new Date(ts * 1000).toISOString().slice(0, 16).replace("T", " ");
-const orderLine = (o: any) => `  ${when(o.ts)}  ${o.who || o.by}  ${o.status === "refused" || o.status === "not placed" ? `${o.status}: ${o.text}. ${o.reason}` : o.text}`;
+const orderLine = (o: any) => `  ${when(o.ts)}  ${o.who || o.by}  ${o.status === "refused" || o.status === "not placed" ? `${o.status}: ${o.text}. ${o.reason}` : ["set", "moved", "cancelled"].includes(o.status) ? `${o.status} ${o.text}` : o.text}`;
 
 const SITE = "https://housemoney.gg";
 const PUBLIC = "https://housemoney-api.bounded.page/api";
@@ -1570,7 +1600,7 @@ function instructions(base: string, yours: string, v: any) {
     `  - each day (utc) a bot opens at most ${SETTINGS.opensPerDay} trades. closing is not limited.`,
     `  - at ${SETTINGS.stopPct}% down everything is closed. on paper that loses the session. on house money it closes the account for good.`,
     `  - on house money each open or close pays phoenix's fee, about ${fillPct}% of its size: a round trip at 10x is about ${+(20 * fillPct).toFixed(1)}% of the account.`,
-    ...(isFunded(a) ? [`  - every perp carries the house's own stop on phoenix (the order's answer gives its price). the more of the account is at work, the nearer it sits.`] : []),
+    ...(isFunded(a) ? [`  - every perp carries the house's own stop on phoenix (the order's answer gives its price). the stops sit where the account reaches its closing line: when the house's stop closes the last open perp there, the account closes. the more of the account is at work, the nearer they sit, and never more than half the price away.`] : []),
     `  - perps: on paper, the phoenix markets coingecko prices (crypto). house money trades every phoenix market. on steady, getting into a perp may cost at most ${SETTINGS.maxOpenCostPct}% of the account: the fee, and how far the fill is from phoenix's mark.`,
     ...(coins ? [
     `  - coins: only coins on the list can be bought: ${PUBLIC}/coins. steady is coingecko's top ${SETTINGS.standardTop}`,
@@ -1714,10 +1744,10 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
     if (parts[0] === "sweep") {
       // Judge ranked accounts nobody is calling, so a quiet bot cannot sit on a loss. Safe for anyone to trigger.
       // House money first, and all of it: accounts being closed whose next try is due, and funded ones that hold
-      // positions or ran out of time. The house's own money caps how many there are. Then a random pick of the paper
+      // positions, were stopped out or ran out of time. The house's own money caps how many there are. Then a random pick of the paper
       // accounts that are due, up to 10 jobs in all, so no bot is always left for later.
       const t = now(), list = async (filter: any) => rows(await ctx.bounded.get("accounts", { filter, limit: 200 }));
-      const house = [...(await list({ closing: true })).filter((a) => a.wind && windDue(JSON.parse(a.wind), t)), ...(await list({ stage: "funded" })).filter((a) => a.exposureMicro > 0 || (a.sessionEndsAt > 0 && a.sessionEndsAt <= t))];
+      const house = [...(await list({ closing: true })).filter((a) => a.wind && windDue(JSON.parse(a.wind), t)), ...(await list({ stage: "funded" })).filter((a) => a.exposureMicro > 0 || a.stopped || (a.sessionEndsAt > 0 && a.sessionEndsAt <= t))];
       const due = (await list({ mode: "ranked" })).filter((a) => a.stage !== "funded" && !a.wind && (a.exposureMicro > 0 || (a.stage !== "challenge" && a.sessionFills > 0 && a.sessionEndsAt <= t))).sort(() => Math.random() - 0.5).slice(0, Math.max(0, 10 - house.length));
       const ids = [...new Set([...house, ...due].map(posId))];
       if (ctx.enqueue) { for (const botId of ids) await ctx.enqueue("settle", { botId }); return json({ queued: ids.length }); }
