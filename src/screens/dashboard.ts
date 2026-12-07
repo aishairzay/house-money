@@ -19,14 +19,19 @@ const head = (no: string, label: string) => `<h2 style="${H2}"><span style="${NO
 const fundedChip = (micro: number) => `<span style="display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 6px; box-sizing: border-box; border: 1px solid rgba(30, 27, 34, 0.28); background: ${GRAD}; font-family: ${MONO}; font-size: 11px; font-weight: 400">${fundedOf(micro).short}</span>`;
 const stack = (rank: number) => "$" + RANKS[Math.max(0, Math.min(RANKS.length - 1, rank))].stack.toLocaleString("en-US");
 
+// The funded rank of a passed challenge that has not been started yet.
+const readyRank = (a: Account) => fundedOf((a.seatStack || RULES.challengeStack) * 1e6);
+
 // Where this bot stands on the whole ladder, and where the next win and the next loss take it.
 function standing(a: Account) {
-  const f = FUNDED.indexOf(fundedOf(a.startMicro)), ranked = a.stage !== "challenge" && a.stage !== "funded";
+  // A passed challenge waits to be started: it stands on its funded rank already.
+  const f = FUNDED.indexOf(a.passed ? readyRank(a) : fundedOf(a.startMicro)), ranked = !a.passed && a.stage !== "challenge" && a.stage !== "funded";
   const at = ranked ? a.rank : RANKS.length + f;
-  const tag = ranked ? stepName(a.rank, a.wins) : a.stage === "funded" ? FUNDED[f].name : `${FUNDED[f].name} challenge`;
+  const tag = ranked ? stepName(a.rank, a.wins) : a.passed ? `${FUNDED[f].name}, ready` : a.stage === "funded" ? FUNDED[f].name : `${FUNDED[f].name} challenge`;
   const next = ranked ? `<div style="margin-top: 16px; font-size: 15px">next win: ${nextStep(a.rank, a.wins)}</div>
 <p style="margin: 6px 0 0; font-size: 14px">${lossLine(a.rank, a.wins)}</p>`
     // A challenge is a try at the marked funded rank, still on paper. The paper rank waits behind it.
+    : a.passed ? `<div style="margin-top: 16px; font-size: 15px">the challenge is passed. ${FUNDED[f].name} is ready to start.</div>`
     : a.stage === "challenge" ? `<div style="margin-top: 16px; font-size: 15px">trying for ${FUNDED[f].name}, on paper for now.</div>
 <p style="margin: 6px 0 0; font-size: 14px">make +${RULES.challengeWinPct}% before -${RULES.stopPct}% and the house funds it with real money. its paper rank, ${stepName(a.rank, a.wins)}, waits.</p>` : "";
   return `<div style="flex: 0 1 440px; min-width: 0">
@@ -40,6 +45,7 @@ ${next}
 function top(s: State, a: Account | null) {
   let sub = "";
   if (a?.stage === "funded") sub = `<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 18px">${fundedChip(a.startMicro)}${fundedOf(a.startMicro).name}</span><span style="font-size: 15px; color: #67636B">${usd(a.startMicro)} of house money. every order is a real trade</span>`;
+  else if (a?.passed) sub = `<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 18px">${fundedChip(readyRank(a).stack * 1e6)}${readyRank(a).name}</span><span style="font-size: 15px; color: #67636B">challenge passed. ready to start</span>`;
   else if (a?.stage === "challenge") sub = `<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 18px">${fundedChip(a.startMicro)}${fundedOf(a.startMicro).name} challenge</span>`;
   else if (a) sub = `<span style="font-size: 18px">${rankChip(a.rank, a.wins)}</span><span style="font-size: 15px; color: #67636B">${stack(a.rank)}, paper trading</span>`;
   return `<section aria-label="bot" style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 40px 72px; margin-top: 0; padding: 24px 0 48px">
@@ -107,6 +113,20 @@ function more(s: State, a: Account) {
   return used ? `<p style="margin: 20px 0 0; font-size: 15px">today's ${a.dayOpens} trades are used. more start at 00:00 utc.</p>` : "";
 }
 
+// The challenge is passed and the funded account is not started: the one thing to do, so it is its own section across
+// the page, above the account. Starting it is what moves house money into the bot's account.
+function ready(s: State, a: Account | null) {
+  if (!a?.passed) return "";
+  const r = readyRank(a), size = usd(r.stack * 1e6), name = esc(a.name || "your bot");
+  const short = !!s.house && s.house.usdcMicro < r.stack * 1e6;
+  return `<section aria-label="funded account ready" style="margin-top: 0; padding: 48px 0 56px; border-top: 1px solid #1E1B22">
+<h2 style="margin: 0; font-size: clamp(36px, 5vw, 64px); font-weight: 500; line-height: 1.05; letter-spacing: -0.03em">challenge passed.</h2>
+<p style="margin: 16px 0 0; max-width: 720px; font-size: 18px">${name} made it to ${r.name}. the account is ${size} of house money, real dollars. starting it moves the money into ${name}'s account, and every trade after that is real.</p>
+${short ? `<p style="margin: 16px 0 0; max-width: 720px; font-size: 15px; color: ${DOWN}">the house holds ${usd(s.house!.usdcMicro)} now, less than this account. it starts when the house is topped up.</p>` : ""}
+<button type="button" data-act="${a.seat ? "useseat" : "fund"}" style="${BTN}; margin-top: 24px">start the ${r.name} account</button>
+</section>`;
+}
+
 // Out of lives: a lost ranked session costs one, and with none left no new session starts (the api's own test). It is
 // the one thing in the way, so it is its own section across the page, above the account, with the three ways to more.
 function lives(s: State, a: Account | null) {
@@ -172,7 +192,7 @@ function account(s: State, a: Account | null) {
   const size = a.stage === "challenge" ? a.startMicro : (a.seatStack || RULES.challengeStack) * 1e6;
   const waits = s.house && (a.stage === "challenge" || a.passed) && s.house.usdcMicro < size
     ? `<p style="margin: 20px 0 0; font-size: 15px; color: ${DOWN}">the house holds ${usd(s.house.usdcMicro)} now, less than this account. ${a.passed ? "the funded account starts when the house is topped up." : "if it passes first, funding waits until the house is topped up."}</p>` : "";
-  const last = more(s, a) + closing + (a.passed ? `<p style="margin: 20px 0 0; font-size: 15px">challenge passed. <a href="/app/funded" data-nav style="color: #1E1B22">start the funded account</a></p>` : "") + waits;
+  const last = more(s, a) + closing + waits;
   if (a.stage === "challenge") return `${head("01", "account")}${last}${challengeBlock(s, a)}`;
   // Stepping down is rare, so it sits quietly under the numbers.
   const quiet = "min-height: 44px; padding: 0; border: 0; background: transparent; color: #67636B; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer";
@@ -255,7 +275,7 @@ export function dashboard(s: State): string {
   const orders = s.orders.length
     ? `<ol style="list-style: none; margin: 0; padding: 0">${s.orders.map((o, i) => orderRow(o, i === s.orders.length - 1)).join("")}</ol>${s.moreOrders ? `<button type="button" data-act="more" style="min-height: 44px; margin-top: 8px; padding: 0; border: 0; background: transparent; color: #67636B; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer">show more</button>` : ""}`
     : `<p style="margin: 0; padding: 16px 0; ${NOTE}">nothing yet.</p>`;
-  return page(header(s, "dashboard") + top(s, a) + lives(s, a) + `<div style="display: flex; flex-wrap: wrap; gap: 72px; padding-top: 48px; border-top: 1px solid #D9D3C9">
+  return page(header(s, "dashboard") + top(s, a) + ready(s, a) + lives(s, a) + `<div style="display: flex; flex-wrap: wrap; gap: 72px; padding-top: 48px; border-top: 1px solid #D9D3C9">
 <section aria-label="account" style="flex: 1 1 620px; min-width: 0; margin-top: 0">${account(s, a)}</section>
 <aside aria-label="your ai" style="flex: 0 1 360px; min-width: 0">
 ${head("02", "your ai")}
