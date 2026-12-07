@@ -713,6 +713,18 @@ async function useSeat(ctx: any, seatId: string): Promise<{ ok: boolean; text: s
   }
   const fresh = await ctx.bounded.get(`accounts/${botId}`);
   await ctx.bounded.setMany([...(mine ? [] : [{ path: `spent/${seatId}`, document: { botId, at: t } }]), ...freshWrites(botId, fresh, v.positions, { stage: "funded", seat: seatId, seatStack: stack, tier: seat.tier === "wide" ? "wide" : "", passed: false, ...(seat.fee > 0 ? {} : { wins: 0, losses: 0 }), earned: !(seat.fee > 0) }, t).map((w: any) => w.path === `accounts/${botId}` ? { ...w, document: { ...w.document, sessionEndsAt: t + windowOf(w.document) } } : w)]);
+  // The new account is made ready on Phoenix now: Phoenix's own sign-up, then its USDC posted as margin. Left to the
+  // first order, the two took it past ten seconds, its caller gave up, and the cut-off order held the account for 90
+  // seconds more. If either fails here, the first order still does it (chainLeg).
+  if (ctx.env.CHAIN === "solana_mainnet") {
+    const d = await desk(ctx, seatId);
+    let e = d.address ? await phoenixSignup(ctx, d.address) : "its address could not be read";
+    if (!e) {
+      await ctx.bounded.set(`spent/${seatId}`, { phoenix: true });
+      e = d.usdcMicro >= 1e6 ? await send(ctx, chainPath("margin", seatId), { dir: "in", amount: d.usdcMicro }) : "its usdc could not be read";
+    }
+    if (e) await flag(ctx, "phoenix", botId, `seat ${seatId} is funded but was not made ready on phoenix: ${e}. its first order does it instead.`);
+  }
   return { ok: true, text: `funded. ${usd(seat.stack)} of house money is in this bot's account. it closes at ${SETTINGS.stopPct}% down, and that line moves up a step with every ${SETTINGS.stepPct}% it makes. profit pays 80% to the owner's wallet.` };
 }
 
