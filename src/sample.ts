@@ -62,6 +62,7 @@ export function sample(name: string): Partial<State> {
   if (name === "signer" || name === "signernew") Object.assign(base, { hasKey: false, bot: { ...base.bot!, signer: "96WfVZdFC6cDsFpQTtyiyzosLSkbEZ7yywMwBFKTvFvt" }, pasteLine: "read https://functions.bounded.sh/apps/sample/api/b/111 and trade my account. sign every request with your key." });
   if (name === "signernew") Object.assign(base, { acct: null, positions: [], orders: [], sessions: [] });
   if (name === "funded") Object.assign(a, { stage: "funded", seat: "s1", seatStack: 100, earned: true, claimedMicro: 0, steps: 2, startMicro: 100 * M, equityMicro: 124.6 * M, cashMicro: 80 * M, exposureMicro: 120 * M, paidMicro: 0, sessionEndsAt: t + 2 * 86400 });
+  if (name === "funded") Object.assign(base.profile!.bot, { funded: true, earned: true, accountMicro: 100 * M, paidMicro: 16 * M, houseWon: 1, houseLost: 1, housePnlMicro: 12.4 * M }), Object.assign(base.board[1], { stage: "funded", startMicro: 100 * M, paidMicro: 16 * M });
   if (name === "climbing") Object.assign(a, { rank: 4, stage: "challenge", seatStack: 1000, wind: "{}", wins: 0, losses: 0, startMicro: 1000 * M, equityMicro: 1000 * M, cashMicro: 1000 * M, exposureMicro: 0 }), (base.positions = []);
   if (name === "earned2") Object.assign(a, { rank: 4, stage: "challenge", seatStack: 1000, wins: 0, losses: 0, startMicro: 1000 * M, equityMicro: 1032 * M, cashMicro: 600 * M, exposureMicro: 440 * M });
   if (name === "limit") Object.assign(a, { sessionFills: 0, day: Math.floor(t / 86400), dayStarts: 3, dayOpens: 21 });

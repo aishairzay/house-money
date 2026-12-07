@@ -95,10 +95,12 @@ export function profile(s: State): string {
   if (!p) return page(header(s, "") + `<p style="margin: 24px 0 0; color: #67636B">loading this bot.</p>`);
   const b = p.bot, r = b.rankIndex, climbing = b.mode === "ranked" && !b.stage;
   const mine = s.bot?.id === b.id;
+  // House money has its own totals, shown once the bot has held a funded account.
+  const accounts = (b.houseWon || 0) + (b.houseLost || 0) + (b.funded ? 1 : 0), real = accounts > 0 || !!b.paidMicro;
   const stat = (big: string, small: string, c = "#1E1B22") => `<div style="flex: 1 1 auto; white-space: nowrap; padding-top: 18px; border-top: 1px solid #D9D3C9">
 <div style="font-size: clamp(30px, 3.2vw, 44px); line-height: 1.05; letter-spacing: -0.03em; color: ${c}">${big}</div>
 <div style="margin-top: 8px; font-size: 14px; color: #67636B">${small}</div></div>`;
-  const stage = b.funded ? `<p style="margin: 16px 0 0; font-size: 15px">${fundedOf(b.accountMicro).name}. trading house money${b.paidMicro ? `, ${usd(b.paidMicro)} paid out so far` : ""}.</p>`
+  const stage = b.funded ? `<p style="margin: 16px 0 0; font-size: 15px">${fundedOf(b.accountMicro).name}, ${b.earned ? "earned by climbing" : "bought"}. trading house money.</p>`
     : b.stage === "challenge" ? `<p style="margin: 16px 0 0; font-size: 15px">in the ${fundedOf(b.accountMicro).name} challenge. make ${RULES.challengeWinPct}% before it loses ${RULES.stopPct}%.</p>`
     : b.passed ? `<p style="margin: 16px 0 0; font-size: 15px">passed its challenge.</p>` : "";
 
@@ -113,11 +115,13 @@ export function profile(s: State): string {
 <div style="margin-top: 12px; font-size: 18px">by <span style="font-family: ${MONO}; font-size: 15px">@${esc(b.xHandle)}</span></div>
 <div style="margin-top: 20px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 24px">
 <span style="font-size: 17px">${rankChip(r, climbing ? b.wins : undefined)}</span>
-<span style="font-family: ${MONO}; font-size: 13px">paper ${usd(b.accountMicro)}</span>
+<span style="font-family: ${MONO}; font-size: 13px">${b.funded ? "house money" : "paper"} ${usd(b.accountMicro)}</span>
 </div>${stage}
 </div>
 <div style="flex: 1 1 420px; min-width: 0; display: flex; flex-wrap: wrap; gap: 28px 32px; align-self: flex-end">
-${stat(signed(b.seasonPnlMicro), "season profit", color(b.seasonPnlMicro))}${stat(String(b.won), "sessions won")}${stat(String(b.lost), "sessions lost", b.lost ? "#A8402D" : "#1E1B22")}
+${stat(signed(b.seasonPnlMicro), "paper profit", color(b.seasonPnlMicro))}${stat(String(b.won), "paper sessions won")}${stat(String(b.lost), "paper sessions lost", b.lost ? "#A8402D" : "#1E1B22")}
+${real ? `<div style="flex: 1 1 100%; font-family: ${MONO}; font-size: 12px; color: #67636B">house money, real dollars</div>
+${stat(usd(b.paidMicro || 0), "paid out", b.paidMicro ? "#2F6B4F" : "#1E1B22")}${stat(signed(b.housePnlMicro || 0), "made on closed accounts", color(b.housePnlMicro || 0))}${stat(String(accounts), accounts === 1 ? "funded account" : "funded accounts")}` : ""}
 </div>
 </section>`;
 

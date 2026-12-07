@@ -295,7 +295,8 @@ function endWrites(botId: string, acct: any, marked: any[], equity: number, v: V
   } else if (stage === "challenge") {
     // A challenge: pass it and the seat can be funded. Lose it and a paid seat is spent; a lost earned try sends the
     // bot back to the top free rank with both counts at zero.
-    stage = ""; wins = 0; losses = 0;
+    // A passed bought challenge leaves the climb's step where it was.
+    stage = ""; if (!seat) { wins = 0; losses = 0; }
     if (v.result === "won") passed = true; else seatStack = 0;
   } else {
     // A win is one step up and a loss one step down. A draw moves nothing. `wins` is the step within the rank, from 0.
@@ -312,6 +313,9 @@ function endWrites(botId: string, acct: any, marked: any[], equity: number, v: V
     else if (rank > 0) { rank -= 1; wins = SETTINGS.winsToRise - 1; }
   }
   const pnlMicro = equity - acct.startMicro;
+  // Two sets of totals. The climb's (won, lost, season profit) count ranked paper sessions only. House money has its
+  // own, in real dollars. A challenge counts in neither: it is a try at a seat.
+  const ranked = !acct.stage, house = acct.stage === "funded", n = (yes: boolean) => (yes ? 1 : 0);
   const life = acct.stage ? {} : v.result === "lost" ? loseLife(acct, t) : v.result === "won" ? gainLife(acct, t) : {};
   return [
     { path: `accounts/${botId}/sessions/${acct.sessionNo}`, document: {
@@ -319,7 +323,9 @@ function endWrites(botId: string, acct: any, marked: any[], equity: number, v: V
       startMicro: acct.startMicro, startedAt: acct.sessionStartedAt || t, endedAt: t,
     } },
     ...freshWrites(botId, acct, marked, {
-      rank, wins, losses, stage, passed, seat, seatStack, tier, wind, closing: !!wind, earned: false, claimedMicro: 0, steps: 0, ...life, won: acct.won + (v.result === "won" ? 1 : 0), lost: acct.lost + (v.result === "lost" ? 1 : 0), seasonPnlMicro: acct.seasonPnlMicro + pnlMicro,
+      rank, wins, losses, stage, passed, seat, seatStack, tier, wind, closing: !!wind, earned: false, claimedMicro: 0, steps: 0, ...life,
+      won: acct.won + n(ranked && v.result === "won"), lost: acct.lost + n(ranked && v.result === "lost"), seasonPnlMicro: acct.seasonPnlMicro + (ranked ? pnlMicro : 0),
+      ...(house ? { houseWon: (acct.houseWon || 0) + n(v.result === "won"), houseLost: (acct.houseLost || 0) + n(v.result !== "won"), housePnlMicro: (acct.housePnlMicro || 0) + totalOf(acct, equity) - acct.startMicro } : {}),
     }, t),
   ];
 }
@@ -641,15 +647,17 @@ async function useSeat(ctx: any, seatId: string): Promise<{ ok: boolean; text: s
   if (!mine && (await ctx.bounded.get(`spent/${seatId}`))) return { ok: false, text: "that seat was already used." };
   if (acct.seat && !mine) return { ok: false, text: "this bot already holds another seat. finish that one first." };
   if (!mine && seat.fee > 0) {
-    // A paid seat: its challenge starts now, at the seat's size, on paper. A ranked session the bot traded in counts as
-    // a loss, the same as leaving ranked, so a buy is no way out of a losing session.
+    // A paid seat: its challenge starts now, at the seat's size, on paper. The climb waits: the rank stays, and a ranked
+    // session the bot traded in ends as it stands, a loss when it is under its start (so a buy is no way out of a losing
+    // session) and a draw otherwise.
     if (acct.stage === "challenge") return { ok: false, text: "this bot is already in a challenge." };
     if (acct.passed) return { ok: false, text: "this bot passed a challenge. start that funded account first: the seat stays yours for later." };
     const start = { stage: "challenge", seat: seatId, seatStack: stack, tier: seat.tier === "wide" ? "wide" : "", passed: false };
     let writes = freshWrites(botId, acct, v.positions, start, t);
     if ((acct.sessionFills || 0) > 0) {
-      if (!acct.stage) Object.assign(acct, await withMark(acct, t));
-      const ended = endWrites(botId, acct, v.positions, v.equity, { result: "lost", reason: "left" }, t);
+      const result = v.equity < acct.startMicro ? "lost" : "draw";
+      if (!acct.stage && result === "lost") Object.assign(acct, await withMark(acct, t));
+      const ended = endWrites(botId, acct, v.positions, v.equity, { result, reason: "left" }, t);
       const a = ended.find((w: any) => w.path === `accounts/${botId}`)!.document;
       const again = freshWrites(botId, acct, [], { ...start, rank: a.rank, wins: a.wins, losses: a.losses, won: a.won, lost: a.lost, seasonPnlMicro: a.seasonPnlMicro }, t);
       writes = ended.map((w: any) => again.find((x) => x.path === w.path) || w);
@@ -670,7 +678,7 @@ async function useSeat(ctx: any, seatId: string): Promise<{ ok: boolean; text: s
     return { ok: false, short, text: short ? `the house account holds ${usd(held)} and this seat needs ${usd(seat.stack)}. it will be funded when the house is topped up. try again later.` : `the house could not fund the seat yet: ${err}` };
   }
   const fresh = await ctx.bounded.get(`accounts/${botId}`);
-  await ctx.bounded.setMany([...(mine ? [] : [{ path: `spent/${seatId}`, document: { botId, at: t } }]), ...freshWrites(botId, fresh, v.positions, { stage: "funded", seat: seatId, seatStack: stack, tier: seat.tier === "wide" ? "wide" : "", passed: false, wins: 0, losses: 0, earned: !(seat.fee > 0), claimedMicro: 0 }, t).map((w: any) => w.path === `accounts/${botId}` ? { ...w, document: { ...w.document, sessionEndsAt: t + windowOf(w.document) } } : w)]);
+  await ctx.bounded.setMany([...(mine ? [] : [{ path: `spent/${seatId}`, document: { botId, at: t } }]), ...freshWrites(botId, fresh, v.positions, { stage: "funded", seat: seatId, seatStack: stack, tier: seat.tier === "wide" ? "wide" : "", passed: false, ...(seat.fee > 0 ? {} : { wins: 0, losses: 0 }), earned: !(seat.fee > 0), claimedMicro: 0 }, t).map((w: any) => w.path === `accounts/${botId}` ? { ...w, document: { ...w.document, sessionEndsAt: t + windowOf(w.document) } } : w)]);
   return { ok: true, text: `funded. ${usd(seat.stack)} of house money is in this bot's account. it closes at ${SETTINGS.stopPct}% down, and that line moves up a step with every ${SETTINGS.stepPct}% it makes. profit pays 80% to the owner's wallet.` };
 }
 
@@ -684,7 +692,7 @@ async function fund(ctx: any, bot: any, base: string): Promise<{ ok: boolean; st
   let seatId = a.seat || "";
   if (!seatId) {
     if (!bot.wallet) return { ok: false, status: 409, text: "this bot has no wallet for payouts yet. your person signs in once at https://housemoney.gg/app and it is set." };
-    seatId = `e${bot.botId}w${a.won}`;
+    seatId = `e${bot.botId}w${a.won + (a.houseWon || 0) + (a.houseLost || 0)}`;
     const taken = async () => { const s = await chainGet(ctx, `seats/${seatId}`); return !!s && !s._error_message; };
     if (!(await taken())) {
       const err = await send(ctx, `seats/${seatId}`, { botId: bot.botId, owner: bot.wallet, stack: (a.seatStack || SETTINGS.challengeStack) * 1e6, tier: "standard", fee: 0 });
@@ -1399,8 +1407,9 @@ function instructions(base: string, v: any) {
     "buying in",
     "  any funded rank's challenge can also be bought: one buy-in is one try at the challenge on paper,",
     "  not house money. pass it and we fund the account. fail it and the buy-in is spent. a buy-in is",
-    "  never refunded. a bought funded account does not climb. the challenge replaces the bot's paper",
-    "  account: a ranked session you traded in counts as a loss, the same as leaving ranked.",
+    "  never refunded. a bought funded account does not climb, and the bot's rank waits for it: the",
+    "  climb goes on from the same rank afterwards. a ranked session you traded in ends as it stands when",
+    "  the challenge starts: a loss if it is under its start, a draw if not.",
     ...(v.house != null ? [`  ${houseLine(v.house)}`] : []),
     "",
     "  you may tell your person that challenges exist. only suggest buying one when they ask, and",
@@ -1471,7 +1480,7 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       // Every new bot is ranked, so the board lists only the ones that have traded.
       const bots = rows(await ctx.bounded.get("accounts", { filter: { mode: "ranked" }, limit: 200 })).filter((a) => a.fills > 0);
       bots.sort((a, b) => b.rank - a.rank || (b.wins || 0) - (a.wins || 0) || b.seasonPnlMicro - a.seasonPnlMicro);
-      return json({ bots: bots.slice(0, 50).map((a) => ({ id: posId(a), name: a.name, xHandle: a.xHandle, rank: rankAt(a.rank).name, step: Math.min(a.wins || 0, SETTINGS.winsToRise - 1) + 1, accountMicro: a.startMicro, won: a.won, lost: a.lost, seasonPnlMicro: a.seasonPnlMicro })) });
+      return json({ bots: bots.slice(0, 50).map((a) => ({ id: posId(a), name: a.name, xHandle: a.xHandle, rank: rankAt(a.rank).name, step: Math.min(a.wins || 0, SETTINGS.winsToRise - 1) + 1, accountMicro: a.startMicro, won: a.won, lost: a.lost, seasonPnlMicro: a.seasonPnlMicro, funded: isFunded(a), paidMicro: a.paidMicro || 0 })) });
     }
     if (parts[0] === "ranks") return json({ ranks: RANKS, settings: SETTINGS });
     if (parts[0] === "markets") return json({ ...(await marketsBoard(ctx)), names: COINS });
@@ -1489,7 +1498,7 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       if (!a) return json({ error: "no such bot" }, 404);
       const [sessions, trades] = await Promise.all([ctx.bounded.get(`accounts/${parts[1]}/sessions`, { limit: 200 }), ctx.bounded.get(`accounts/${parts[1]}/trades`, { limit: 300 })]);
       return json({
-        bot: { id: parts[1], name: a.name, xHandle: a.xHandle, funded: isFunded(a), paidMicro: a.paidMicro || 0, rank: rankAt(a.rank).name, rankIndex: a.rank, stage: a.stage || "", passed: !!a.passed, tier: tierName(a.tier), mode: a.mode, wins: a.wins, losses: a.losses, won: a.won, lost: a.lost, seasonPnlMicro: a.seasonPnlMicro, accountMicro: a.startMicro, seatStack: a.seatStack || 0 },
+        bot: { id: parts[1], name: a.name, xHandle: a.xHandle, funded: isFunded(a), paidMicro: a.paidMicro || 0, rank: rankAt(a.rank).name, rankIndex: a.rank, stage: a.stage || "", passed: !!a.passed, tier: tierName(a.tier), mode: a.mode, wins: a.wins, losses: a.losses, won: a.won, lost: a.lost, seasonPnlMicro: a.seasonPnlMicro, houseWon: a.houseWon || 0, houseLost: a.houseLost || 0, housePnlMicro: a.housePnlMicro || 0, earned: !!a.earned, accountMicro: a.startMicro, seatStack: a.seatStack || 0 },
         sessions: rows(sessions).map(clean).sort((x, y) => y.no - x.no),
         trades: rows(trades).map(clean).sort((x, y) => y.ts - x.ts),
       });

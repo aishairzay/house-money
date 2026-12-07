@@ -18,8 +18,11 @@ A RANKED SESSION
   {stopPct}% down loses it on the spot, at every rank.
   the win is harder each rank: {winTable}. reach it and the session is won on the spot.
   if the {days} days run out in between: a draw at {drawRanks} (nothing moves), a loss at {lossRanks}.
-  leaving ranked, stepping down a rank, or starting a bought challenge after trading in a
-  session counts as a loss.
+  leaving ranked or stepping down a rank after trading in a session counts as a loss.
+  a bought challenge makes the climb wait: the rank stays, and a session the bot traded in ends as
+  it stands, a loss if it is under its start and a draw if not.
+  the bot's totals (sessions won, sessions lost, profit) count ranked sessions only. house money
+  has its own totals, in real dollars. a challenge counts in neither.
 
 
 THE LADDER
