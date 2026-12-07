@@ -540,7 +540,7 @@ function screen(): string {
 }
 
 // /rank/<move>?bot=<id> plays that rank change over the bot's page: the link its ai sends when the rank moves.
-// It plays once for each time the link is opened.
+// It plays once in a browser: after that the link opens the bot.
 let played = "";
 function playLast() {
   const slug = path().startsWith("/rank/") ? path().slice(6) : "", move = slug ? moveOf(slug) : null;
@@ -549,7 +549,13 @@ function playLast() {
   if (!linkBot()) return playMove(move.from, move.to, {});
   // On a bot's page the link names a session (s=), and the move plays only if that session really made it.
   const x = s.profile!.sessions.find((x) => x.no === Number(new URLSearchParams(location.search).get("s")));
-  if (x && sessionMove(x).to.some((to) => moveSlug(sessionMove(x).from, to) === slug)) playMove(move.from, move.to, { name: s.profile!.bot.name, href: `/bot/${encodeURIComponent(linkBot())}` });
+  const to = `/bot/${encodeURIComponent(linkBot())}`, seen = `hm:link:${linkBot()}:${x?.no}:${slug}`;
+  // The address becomes the bot's own, so a reload does not play it again, and a link this browser has opened before
+  // goes straight to the bot.
+  history.replaceState(null, "", to);
+  if (!x || localStorage.getItem(seen) || !sessionMove(x).to.some((to) => moveSlug(sessionMove(x).from, to) === slug)) return;
+  localStorage.setItem(seen, "1");
+  playMove(move.from, move.to, { name: s.profile!.bot.name, href: to });
 }
 
 // What an action answered, as a small note at the bottom of the screen. It leaves by itself, or on a click.
