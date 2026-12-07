@@ -1319,13 +1319,12 @@ async function view(ctx: any, bot: any) {
   if (lostLife(acct, over)) acct = await withMark(acct, t);
   let note = "";
   const up: any = over || busy(acct) ? {} : stepUp(acct, judged, t);
-  if (up.steps) {
-    try {
-      await ctx.bounded.set(`accounts/${bot.botId}`, { ...clean(acct), seq: acct.seq + 1, ...up, updatedAt: t }); acct = await ctx.bounded.get(`accounts/${bot.botId}`);
-      // The line moved up, so the stops move up with it.
-      const e = await moveStops(ctx, bot.botId, acct, m.marked, judged, t);
-      if (e) await flag(ctx, "stops", bot.botId, `seat ${acct.seat}: the closing line moved up and the stops could not follow. ${e}`);
-    } catch { /* another request got there first */ }
+  if (up.steps && await ctx.bounded.set(`accounts/${bot.botId}`, { ...clean(acct), seq: acct.seq + 1, ...up, updatedAt: t }).then(() => true, () => false)) { // false: another request got there first
+    acct = await ctx.bounded.get(`accounts/${bot.botId}`);
+    // The line moved up, so the stops move up with it. The step is saved now and will not come again, so a failure
+    // here is never silent.
+    const e = await moveStops(ctx, bot.botId, acct, m.marked, judged, t).catch((x: any) => String(x?.message || x).slice(0, 200));
+    if (e) await flag(ctx, "stops", bot.botId, `seat ${acct.seat}: the closing line moved up and the stops could not follow. ${e}`);
   }
   if (over || was) {
     // Nobody traded while it crossed a line: act on it now.
