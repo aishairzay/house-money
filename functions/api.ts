@@ -1048,7 +1048,7 @@ async function waitOrder(ctx: any, bot: any, q: URLSearchParams, base: string): 
   await ctx.bounded.set(`waiting/${id}`, w);
   await waitingRow(ctx, bot.botId, w, "set", tg.nonce);
   const own = isFunded(acct) && tg.isPerp && !tg.opens && !(tg.usdIn > 0);
-  return { ok: true, status: "waiting", text: `waiting: ${text}. it is ${now_} now. id ${id}.${own ? await syncOwn(ctx, bot.botId, w) : ""} see ${base}/waiting. cancel with ${base}/cancel?id=${id}&nonce=RANDOM` };
+  return { ok: true, status: "waiting", text: `waiting: ${text}. it is ${now_} now. id ${id}.${own ? await syncOwn(ctx, bot.botId, w) : ""}${await stopLoss(ctx, bot.botId, w)} see ${base}/waiting. cancel with ${base}/cancel?id=${id}&nonce=RANDOM` };
 }
 
 // Send every waiting order whose price has crossed. A venue that does not answer leaves the order waiting, up to three
@@ -1149,6 +1149,22 @@ async function syncOwn(ctx: any, botId: string, w?: any) {
   if (stop ? p.aiStop === level && Math.abs(p.stopTick - level * tick) <= 1 : p.aiTake === level && p.takeTick > 0) return " it is on phoenix too, so it fires at its price.";
   if (stop && p.stopTick > 0 && !err) return " a nearer stop is on phoenix already, so this one runs on the minute check.";
   return ` phoenix did not take it${err ? ` (${err})` : ""}, so it runs on the minute check only.`;
+}
+// What the account loses if a stop-loss on a perp fires: the move from the position's entry to where the stop fills,
+// and the cost of the close. On phoenix the ai's own stop fills at its execution price and pays phoenix's fee; one the
+// engine sends on the minute check fills near its level and pays the routing fee too; on paper it slips as a paper close.
+async function stopLoss(ctx: any, botId: string, w: any) {
+  const level = w.below || w.above, p = w.closes && (await openPositions(ctx, botId)).find((x) => x.kind === "perp" && keyOf(x) === w.key);
+  if (!p || exitOf(levelOf(w), p.side) !== "stop-loss") return "";
+  const m = (await perpMarkets(ctx)).find((x) => x.symbol === p.asset), usdIn = Number(new URLSearchParams(w.q).get("usd") || 0);
+  if (!m) return "";
+  const house = isFunded(await ctx.bounded.get(`accounts/${botId}`)), long = p.side === "long";
+  const qty = p.qty * (usdIn > 0 ? Math.min(1, usdIn / p.mark / p.qty) : 1);
+  const onPhoenix = house && !usdIn && p.aiStop === level && Math.abs(p.stopTick - level * m.tick) <= 1;
+  const fill = onPhoenix ? p.stopExec / m.tick : house ? level : level * (1 - ((long ? 1 : -1) * perpSlipPct(qty * level)) / 100);
+  const cost = Math.round(qty * fill * 1e6 * (m.takerFee + (house && !onPhoenix ? SETTINGS.routeFeePct / 100 : 0)));
+  const loss = Math.round(qty * (p.entry - fill) * (long ? 1 : -1) * 1e6) + cost;
+  return ` if it fires, the account ${loss >= 0 ? "loses" : "still makes"} about ${usd(Math.abs(loss))}: ${at(p.entry)} to a fill at ${at(fill)}, and ${usd(cost)} to close.`;
 }
 // A stop on Phoenix closes a position with nobody watching, so the record still shows it open. Phoenix says what the
 // seat really holds; a recorded perp it no longer lists was closed there. Its result is what the seat's real money
@@ -1707,7 +1723,7 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       await ctx.bounded.set(`waiting/${id}`, { above, below, text: moved });
       await waitingRow(ctx, bot.botId, { ...w, above, below, text: moved, who: bot.who || "" }, "moved", nonce);
       const on = await syncOwn(ctx, bot.botId, { ...w, above, below });
-      return text(`moved: ${moved}.${on} if the price is already past it, it is sent at the next check.`);
+      return text(`moved: ${moved}.${on}${await stopLoss(ctx, bot.botId, { ...w, above, below })} if the price is already past it, it is sent at the next check.`);
     }
     if (route === "fund") {
       const out = await fund(ctx, bot, base);
