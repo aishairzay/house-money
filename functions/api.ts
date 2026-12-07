@@ -1067,7 +1067,8 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
       const own = nextMarked.aiStop > 0 && Math.abs(stop!.trigger - nextMarked.aiStop * tick) <= 1;
       const away = (Math.abs(price - stop!.trigger / tick) / price) * 100;
       order.document.text = say = `${say}. ${own ? "your stop-loss" : "the house's stop"} on it is at ${at(stop!.trigger / tick)}, ${away.toFixed(2)}% away`;
-      if (!own && away < 49) stopNote = perps.length > 1 ? ` if every open perp falls to the house's stop, the account is down to about its closing line, ${usd(lineAt(account))}, and at that line it closes.` : ` if that stop fires, the account is at its closing line, ${usd(lineAt(account))}, and closes.`;
+      if (!own && away < 49) stopNote = perps.length > 1 ? ` if the house's stop on any perp fires, the account closes. the stops follow the whole account about once a minute: with every open perp at its stop the account is down to about its closing line, ${usd(lineAt(account))}.` : ` if that stop fires, the account is at its closing line, ${usd(lineAt(account))}, and closes.`;
+      else if (!own) stopNote = " if that stop fires, the account closes.";
     }
     // The order is written down before the trade is sent, and the account is held for it: a second order in the same
     // moment loses this write, and an order that dies half way leaves its mark.
@@ -1233,9 +1234,10 @@ async function dropWaiting(ctx: any, botId: string, p: any, filled: string) {
 
 // ---------- the house's stops ----------
 // Move every perp's stop to where the account's room now puts it: the ones that are too far, and with `exact` every
-// one that is not where it should be (a close left more room, or the ai set or took away its own stop-loss). Returns ""
-// when all are in place.
-async function moveStops(ctx: any, botId: string, acct: any, marked: any[], equity: number, t: number, exact = false) {
+// one that is not where it should be (a close left more room, or the ai set or took away its own stop-loss). The minute
+// check keeps them there as the account's value moves, leaving a stop that is off by under `slack` of its distance from
+// the price. Returns "" when all are in place.
+async function moveStops(ctx: any, botId: string, acct: any, marked: any[], equity: number, t: number, exact = false, slack = 0) {
   const perps = marked.filter((p) => p.kind === "perp");
   // A stop moves away from the price only on what the seat really holds, when that is less than the record says, and
   // not at all while the seat cannot be read.
@@ -1247,7 +1249,8 @@ async function moveStops(ctx: any, botId: string, acct: any, marked: any[], equi
   const list = await perpMarkets(ctx), plan = planStops(perps, equity - lineAt(acct), list);
   if (plan.why) return plan.why;
   for (const { p, s } of plan.stops) {
-    if (covers(p, s) && !(exact && p.stopTick !== s.trigger)) continue;
+    const tick = list.find((x) => x.symbol === p.asset)?.tick || 0;
+    if (exact ? Math.abs((p.stopTick || 0) - s.trigger) <= slack * Math.abs(p.mark * tick - s.trigger) : covers(p, s)) continue;
     const e = await send(ctx, chainPath("stops", acct.seat), { kind: "stop", market: p.ref, long: p.side === "long", trigger: s.trigger, exec: s.exec });
     if (e) return `${p.asset}: ${e}`;
     Object.assign(p, { stopTick: s.trigger, stopExec: s.exec });
@@ -1337,14 +1340,13 @@ async function stopped(ctx: any, botId: string, acct: any, marked: any[], t: num
   // Which of the three closed it: the ai's take-profit when it filled nearer that than the stop, the ai's own stop-loss
   // when that was the stop on Phoenix, else the house's stop.
   const by = (p: any) => { const tick = list.find((x) => x.symbol === p.asset)?.tick || 0, at = fillOf(p) * tick; return p.takeTick > 0 && Math.abs(at - p.takeTick) < Math.abs(at - (p.stopTick || 0)) ? "take-profit" : p.aiStop > 0 && Math.abs(p.stopTick - p.aiStop * tick) <= 1 ? "stop-loss" : "house stop"; };
-  // The house's stop sits where the account reaches its line. When it closes the last open perp there, the account
-  // ends, also when the fill was better than the trigger and left it a little above: within stopGapPct of what closed.
-  const atLine = !rest.some((p) => p.kind === "perp") && gone.some((p) => by(p) === "house stop") && equity - lineAt(acct, stepsOf(acct, equity)) <= (size * SETTINGS.stopGapPct) / 100;
+  // The house closing a trade on an account ends that account, wherever the fill left it and whatever else is open.
+  const housed = gone.some((p) => by(p) === "house stop");
   try {
     await ctx.bounded.setMany([
       // An account the stop left at or under its line is `stopped`: the rules take its real, low numbers then, and it
       // ends from them on this same check.
-      { path: `accounts/${botId}`, document: { ...clean(acct), seq: acct.seq + 1, cashMicro: Math.round(acct.cashMicro + pnl), equityMicro: equity, exposureMicro: rest.reduce((n, p) => n + Math.abs(p.valueMicro), 0), stopped: isDown(equity, acct) || atLine, updatedAt: t } },
+      { path: `accounts/${botId}`, document: { ...clean(acct), seq: acct.seq + 1, cashMicro: Math.round(acct.cashMicro + pnl), equityMicro: equity, exposureMicro: rest.reduce((n, p) => n + Math.abs(p.valueMicro), 0), stopped: isDown(equity, acct) || housed, updatedAt: t } },
       ...gone.flatMap((p, i) => {
         const part = share(p), fee = feeOf(p), price = fillOf(p);
         return [
@@ -1451,6 +1453,10 @@ async function view(ctx: any, bot: any) {
     // here is never silent.
     const e = await moveStops(ctx, bot.botId, acct, m.marked, judged, t).catch((x: any) => String(x?.message || x).slice(0, 200));
     if (e) await flag(ctx, "stops", bot.botId, `seat ${acct.seat}: the closing line moved up and the stops could not follow. ${e}`);
+  } else if (!over && !was && !busy(acct) && isFunded(acct) && m.marked.some((p: any) => p.kind === "perp")) {
+    // A house stop that fires ends the account, so each one follows the whole account: a gain on one perp moves the
+    // others' stops away, a loss brings them nearer.
+    await moveStops(ctx, bot.botId, acct, m.marked, judged, t, true, 0.2).catch(() => "");
   }
   if (over || was) {
     // Nobody traded while it crossed a line: act on it now.
@@ -1602,7 +1608,7 @@ function instructions(base: string, yours: string, v: any) {
     `  - each day (utc) a bot opens at most ${SETTINGS.opensPerDay} trades. closing is not limited.`,
     `  - at ${SETTINGS.stopPct}% down everything is closed. on paper that loses the session. on house money it closes the account for good.`,
     `  - on house money each open or close pays phoenix's fee, about ${fillPct}% of its size: a round trip at 10x is about ${+(20 * fillPct).toFixed(1)}% of the account.`,
-    ...(isFunded(a) ? [`  - every perp carries the house's own stop on phoenix (the order's answer gives its price). the stops sit where the account reaches its closing line: when the house's stop closes the last open perp there, the account closes. the more of the account is at work, the nearer they sit, and never more than half the price away.`] : []),
+    ...(isFunded(a) ? [`  - every perp carries the house's own stop on phoenix (the order's answer gives its price). the stops sit where the account reaches its closing line: when the house's stop closes a perp, the account closes. they follow the whole account about once a minute, so a gain on one perp moves the others' stops away. the more of the account is at work, the nearer they sit, and never more than half the price away.`] : []),
     `  - perps: on paper, the phoenix markets coingecko prices (crypto). house money trades every phoenix market. on steady, getting into a perp may cost at most ${SETTINGS.maxOpenCostPct}% of the account: the fee, and how far the fill is from phoenix's mark.`,
     ...(coins ? [
     `  - coins: only coins on the list can be bought: ${PUBLIC}/coins. steady is coingecko's top ${SETTINGS.standardTop}`,
