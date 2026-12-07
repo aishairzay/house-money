@@ -1333,7 +1333,11 @@ async function view(ctx: any, bot: any) {
       if (over) note = sessionLine(acct, over, bot.botId);
       if (over && isFunded(acct)) await runWind(ctx, bot.botId);
       acct = await ctx.bounded.get(`accounts/${bot.botId}`); positions = []; m = mark(acct.cashMicro, [], {});
-    } catch { /* another request got there first */ }
+    } catch (e: any) {
+      // Another request got there first, unless the account is just as it was: then the rules refused the end, which
+      // the next check would only try again.
+      if ((await ctx.bounded.get(`accounts/${bot.botId}`).catch(() => null))?.seq === acct.seq) await flag(ctx, "record", bot.botId, `${acct.seat ? `seat ${acct.seat}: ` : ""}the session is over (${over ? `${over.result}, ${over.reason}` : "a mode change"}) and its end could not be written: ${String(e?.message ?? e).slice(0, 300)}`, 600);
+    }
   }
   const orders = rows(await ctx.bounded.get(`accounts/${bot.botId}/orders`, { sort: { ts: -1 }, limit: 12 }));
   return { acct, botId: bot.botId, positions: m.marked, equity: m.equity, exposure: m.exposure, orders, note, judged };
