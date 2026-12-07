@@ -12,7 +12,8 @@ const moved = (x: Session) => (x.rankAfter > x.rank ? "up" : "down");
 let shown = { bot: "", no: 0 };
 export const showSession = (no: number) => { shown.no = no; };
 function chart(p: NonNullable<State["profile"]>) {
-  const b = p.bot, running = Math.max(0, ...p.sessions.map((x) => x.no)) + 1;
+  // Starting a funded account after a pass skips a session number, so the running one is the last with trades if that is later.
+  const b = p.bot, running = Math.max(Math.max(0, ...p.sessions.map((x) => x.no)) + 1, ...p.trades.map((t) => t.sessionNo));
   const nos = [...new Set([...p.trades.map((t) => t.sessionNo), running])].sort((x, y) => x - y);
   if (shown.bot !== b.id || !nos.includes(shown.no)) shown = { bot: b.id, no: running };
   const no = shown.no, at = nos.indexOf(no), past = p.sessions.find((x) => x.no === no);
