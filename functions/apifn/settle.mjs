@@ -1,1 +1,1 @@
-import{a as t}from"./part-2R3BHWA7.mjs";import"./part-HKTUN4BW.mjs";import"./part-F4ZP6QM5.mjs";import"./part-ZAAAO7UE.mjs";async function r(e,n){return t(n,String(e?.botId||""))}export{r as default};
+import{a as t}from"./part-B3GMAVPF.mjs";import"./part-HKTUN4BW.mjs";import"./part-F4ZP6QM5.mjs";import"./part-ZAAAO7UE.mjs";async function r(e,n){return t(n,String(e?.botId||""))}export{r as default};
