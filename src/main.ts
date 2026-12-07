@@ -56,6 +56,7 @@ const [pending, since, calls] = (localStorage.getItem("hm:approve") || "").split
 if (Date.now() - Number(since || 0) < 30 * 60000) { s.approve = pending; s.approveName = aiName(calls); } else localStorage.removeItem("hm:approve");
 function go(to: string) {
   if (s.bot && (s.setup === "connect" || s.setup === "connected")) s.setup = "";
+  s.menuOpen = false;
   history.pushState(null, "", to); window.scrollTo(0, 0); render();
 }
 window.addEventListener("popstate", () => render());
@@ -384,6 +385,7 @@ const actions: Record<string, (el: HTMLElement) => any> = {
     await refresh();
   }),
   // A press right after the hover that opened it (a tap does both) leaves it open.
+  menu: () => { s.menuOpen = !s.menuOpen; render(); },
   links: () => { if (Date.now() - linksHover < 600) return; s.linksOpen = !s.linksOpen; render(); },
   linkoff: (el) => act(async () => {
     if (!s.bot) return;

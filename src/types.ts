@@ -49,6 +49,7 @@ export type State = {
   setup: "" | "choose" | "connect" | "connected";  // which setup step is showing. "connected": an ai was just connected
   approveName: string;                 // the name that ai gave itself
   links: Link[];                       // the ais connected to the bot
+  menuOpen?: boolean;                  // on a phone, the top links are showing
   linksOpen: boolean;                  // the list of connected ais is showing
   approve: string;                     // the hash of a key an ai asked to connect (from /app/connect?key=), until the person decides
   hasKey: boolean;                     // this browser holds the bot's link, so it shows the prompt. false for a bot that holds its own key

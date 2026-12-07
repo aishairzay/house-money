@@ -146,3 +146,13 @@ body:has(#l-bar) #app { padding-bottom: 92px; background: #F3F0EA; }
 .pg-pt > i { left: 50%; width: 9px; height: 9px; margin: -5px 0 0 -5px; border-radius: 50%; background: #1E1B22; box-shadow: 0 0 0 3px #F3F0EA; }
 .pg-pt > div { z-index: 1; padding: 8px 10px; background: #1E1B22; color: #F3F0EA; font: 12px/1.5 'DM Mono', ui-monospace, monospace; white-space: nowrap; pointer-events: none; }
 .pg-pt > div span, .pg-pt > div b { filter: brightness(1.9) saturate(0.8); font-weight: 400; }
+
+/* The signed-in header. Wide: one row. On a phone: the name and a "menu" button, and the links open below as a list. */
+.hd-nav { display: contents; }
+.hd-btn { display: none; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: #1E1B22; font: 500 13px 'Funnel Display', system-ui, sans-serif; cursor: pointer; }
+@media (max-width: 760px) {
+  .hd-btn { display: flex; }
+  .hd-nav { display: none; flex: 0 0 100%; flex-direction: column; padding: 4px 0 16px; border-top: 1px solid #D9D3C9; }
+  .hd.open .hd-nav { display: flex; }
+  .hd-nav a { font-size: 16px !important; box-shadow: none !important; }
+}
