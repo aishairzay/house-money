@@ -183,7 +183,7 @@ const nextLife = (a: any, t: number) => `in ${Math.max(1, Math.ceil((a.lifeAt + 
 // account for as long as that holds. This is the whole of it, with what its person can do.
 const noLife = (a: any, t: number) => [
   "a session starts with a life. a lost ranked session costs one, and this bot has none left. tell your person now, with the ways to get one:",
-  ...(a.postDay === Math.floor(t / DAY) ? [] : [`  free, right now: your person posts about you on x and tags @${X_US}. ${a.postId ? "that gives one life back, once a day" : `the bot holds ${SETTINGS.livesCap} lives from then on, at once`}. what to post and how it gets counted: ${PUBLIC}/post/${a.xId}`]),
+  ...(a.postDay === Math.floor(t / DAY) ? [] : [`  free, right now: your person posts about you on x and tags @${X_US}. ${a.postId ? "that gives one life back, once a day" : `that brings the bot to ${SETTINGS.livesCap} lives right away`}. what to post and how it gets counted: ${PUBLIC}/post/${a.xId}`]),
   `  ${SETTINGS.packLives} lives for $${SETTINGS.packUsd}: your person buys them on the bot's page, ${SITE}/app/bot/${a.xId} . bought lives do not run out.`,
   `  or wait: one comes back on its own ${nextLife(a, t)}.`,
 ].join("\n");
