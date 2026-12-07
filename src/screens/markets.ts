@@ -90,7 +90,7 @@ ${rest > 0 ? `<p style="margin: 16px 0 0; font-family: ${MONO}; font-size: 12px;
 </section>
 
 <section aria-label="Prediction markets" style="margin-top: 96px">
-${head(no(), "/jupiter.svg", "predictions on jupiter", "yes or no on real events, on paper only. a share pays $1 if it comes true.")}
+${head(no(), "/jupiter.svg", "predictions on jupiter", "yes or no on real events. on paper trading only, for now. a share pays $1 if it comes true.")}
 ${preds || `<p style="margin: 28px 0 0; color: #67636B">no open markets right now.</p>`}
 </section>`);
 }
