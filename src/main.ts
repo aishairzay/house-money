@@ -16,6 +16,7 @@ import { moveOf, unseenMove, playMove } from "./rankfx";
 import { moves } from "./screens/moves";
 import { markets } from "./screens/markets";
 import { ranks } from "./screens/ranks";
+import { wallet } from "./screens/wallet";
 import { funded, FEE } from "./screens/funded";
 
 const APP_ID = "66083f57734a8e03028f0c5b";
@@ -41,7 +42,7 @@ let missing = false;                   // the bot profile asked for does not exi
 let loaded = "";                       // which markets or profile the current screen has asked for
 let houseAsked = false;                // the house is read once per page load, and again each time the funded screen opens
 const draft: Record<string, string> = {}; // what is typed in the form inputs, kept across redraws
-const INPUTS = ["botname", "signer", "postlink", "givehandle", "givecount"];
+const INPUTS = ["botname", "signer", "postlink", "givehandle", "givecount", "sendto", "sendamt"];
 
 const path = () => location.pathname.replace(/\/+$/, "") || "/";
 // A rank link, /rank/<move>?bot=<id>: the bot whose page it plays on.
@@ -205,11 +206,12 @@ async function loadMine() {
 
 async function loadScreen() {
   const p = path();
-  const want = p === "/app/markets" ? "markets" : p === "/app/funded" ? "funded" : p.startsWith("/bot/") ? p : linkBot() ? `/bot/${encodeURIComponent(linkBot())}` : "";
+  const want = p === "/app/markets" ? "markets" : p === "/app/funded" ? "funded" : p === "/app/wallet" || p === "/app" || p.startsWith("/app/bot/") ? "mine" : p.startsWith("/bot/") ? p : linkBot() ? `/bot/${encodeURIComponent(linkBot())}` : "";
   if (sampled || !want || want === loaded) return;
   loaded = want;
   try {
     if (want === "markets") s.markets = await (await fetch(`${API}/markets`)).json();
+    else if (want === "mine") await loadMine();
     else if (want === "funded") {
       s.pendingSeat = (s.bot && !s.acct?.seat && localStorage.getItem("seat:" + s.bot.id)) || "";
       await loadHouse();
@@ -269,6 +271,9 @@ const actions: Record<string, (el: HTMLElement) => any> = {
   useseat: () => act(() => useSeat(s.acct?.seat || s.pendingSeat)),
   runs: () => act(async () => {
     if (!s.bot || !s.user?.address) { s.msg = "sign in again so your wallet can pay."; return; }
+    // Not enough usdc: the wallet opens, where it can be added.
+    await loadMine();
+    if (!localStorage.getItem("runs:" + s.bot.id) && s.mine && s.mine.usdcMicro < RULES.packUsd * 1e6) { go("/app/wallet"); s.msg = `${RULES.packLives} lives cost $${RULES.packUsd} in usdc, and your wallet holds $${(s.mine.usdcMicro / 1e6).toFixed(2)}. add usdc here first.`; return; }
     // A payment that went through but was not counted yet is counted first, so a press never pays twice for it.
     const kept = "runs:" + s.bot.id;
     let id = localStorage.getItem(kept);
@@ -299,6 +304,23 @@ const actions: Record<string, (el: HTMLElement) => any> = {
     s.msg = r.text || "";
     if (r.ok) { await refresh(); loaded = ""; }
   }),
+  // Sends usdc out of the person's own wallet. Said back once before it goes: it cannot be undone.
+  send: () => {
+    const to = (draft.sendto || "").trim(), amount = Math.round(Number((draft.sendamt || "").trim()) * 1e6);
+    if (!s.user?.address) { s.msg = "sign in again to use your wallet."; return render(); }
+    if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(to) || to === s.user.address) { s.sendAsk = ""; s.msg = "that is not a solana address to send to."; return render(); }
+    if (!(amount >= 10000)) { s.sendAsk = ""; s.msg = "type an amount in usdc, like 25 or 12.50."; return render(); }
+    if (s.mine && amount > s.mine.usdcMicro) { s.sendAsk = ""; s.msg = `your wallet holds $${(s.mine.usdcMicro / 1e6).toFixed(2)}.`; return render(); }
+    const ask = `send $${(amount / 1e6).toFixed(2)} of usdc to ${to}?`;
+    if (s.sendAsk !== ask) { s.sendAsk = ask; s.msg = ""; return render(); }
+    s.sendAsk = "";
+    act(async () => {
+      await sdk.set(`sends/s${nonce()}`, { owner: s.user!.address, to, amount, at: Math.floor(Date.now() / 1000) }, { onchain: true });
+      draft.sendto = ""; draft.sendamt = "";
+      await loadMine();
+      s.msg = `sent $${(amount / 1e6).toFixed(2)} of usdc.`;
+    });
+  },
   fund: () => act(async () => { await call("fund", {}); loaded = ""; }),
   claim: () => act(async () => { await call("claim", {}); loaded = ""; }),
   chart: (el) => { if (el.dataset.no) { showSession(Number(el.dataset.no)); render(); } },
@@ -534,6 +556,7 @@ function screen(): string {
   if (wait !== null) return wait;
   if (p === "/app/ranks") return ranks(s);
   if (p === "/app/funded") return funded(s);
+  if (p === "/app/wallet") return wallet(s);
   // A bot's own page. /app, /app/bots and anything else is the list of bots to choose from.
   if (p.startsWith("/app/bot/") && decodeURIComponent(p.slice(9)) === s.bot?.id) return dashboard(s);
   return bots(s);

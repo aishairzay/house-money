@@ -560,9 +560,13 @@ async function usePost(ctx: any, botId: string, link: string): Promise<{ ok: boo
   if (!bot) return { ok: false, text: "there is no such bot." };
   const used = "today's post is already counted. one a day. the next counts from 00:00 utc.";
   // Asked first, so a repeat does not cost a call to x. The counted post again is a look at the name.
-  const before = await ctx.bounded.get(`accounts/${botId}`);
+  let before = await ctx.bounded.get(`accounts/${botId}`);
+  if (!before) return { ok: false, text: "that bot has no account yet." };
+  if (before.postId !== id && before.postDay === Math.floor(now() / 86400)) return { ok: false, text: used };
+  const look = await xLook(ctx, botId, before);
+  if (look.wait) return { ok: false, text: look.wait };
+  before = look.a;
   if (before?.postId === id) { const a = await markNow(ctx, botId, before); return { ok: !!a.boost, text: a.boost ? `${MARK} is in the name: ${SETTINGS.markPerDay} lives come back a day, up to ${SETTINGS.markLives}.` : `that post is counted. ${MARK} is not in the name on x right now.` }; }
-  if (before?.postDay === Math.floor(now() / 86400)) return { ok: false, text: used };
   const post = await readPost(id);
   if (post === "gone") return { ok: false, text: "x shows no post at that link. is it public?" };
   if (!post) return { ok: false, text: "x could not be read right now. nothing was counted. try again in a minute." };
@@ -587,6 +591,15 @@ async function usePost(ctx: any, botId: string, link: string): Promise<{ ok: boo
     catch { /* another write landed first: read again */ }
   }
   return { ok: false, text: "the post is fine but could not be counted right now. try again in a minute." };
+}
+
+// A person or an ai asking us to read X for a bot: at most 3 times in 10 minutes for one bot, whoever asks. Returns
+// the account as it is after the look is counted, or `wait` with what to say.
+async function xLook(ctx: any, botId: string, a: any): Promise<{ a: any; wait: string }> {
+  const t = now(), fresh = t - (a.checkAt || 0) >= 600, n = fresh ? 0 : a.checkN || 0;
+  if (n >= 3) return { a, wait: `x was just checked for this bot. try again in ${Math.max(1, Math.ceil((a.checkAt + 600 - t) / 60))} minutes.` };
+  try { await ctx.bounded.set(`accounts/${botId}`, { ...clean(a), seq: a.seq + 1, checkAt: fresh ? t : a.checkAt, checkN: n + 1 }); } catch { return { a, wait: "try again in a moment." }; }
+  return { a: await ctx.bounded.get(`accounts/${botId}`), wait: "" };
 }
 
 // Look at the name now and keep what changed.
@@ -1731,7 +1744,7 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
     }
     if (route === "post") {
       const link = url.searchParams.get("url") || "";
-      if (!link) { const a = await ctx.bounded.get(`accounts/${bot.botId}`); return text(a ? postOffer(await markNow(ctx, bot.botId, a), bot.botId, `${base}/post`) : "trade once first. then a post can give a life back."); }
+      if (!link) { const a = await ctx.bounded.get(`accounts/${bot.botId}`); const look = a?.postId ? await xLook(ctx, bot.botId, a) : null; return text(a ? postOffer(look && !look.wait ? await markNow(ctx, bot.botId, look.a) : a, bot.botId, `${base}/post`) : "trade once first. then a post can give a life back."); }
       const out = await usePost(ctx, bot.botId, link);
       return wantsJson ? json(out) : text(out.text);
     }

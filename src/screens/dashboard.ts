@@ -98,27 +98,47 @@ ${a.sessionEndsAt > 0 ? `<div style="${CELL}"><div style="${STAT}">${span(a.sess
 <div style="margin-top: 16px"><button type="button" data-act="quit" style="min-height: 44px; padding: 0; border: 0; background: transparent; color: #67636B; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer">${s.quitAsk ? "press again to quit" : "quit this account"}</button><span style="${NOTE}">${s.quitAsk ? ". this closes the account for good" : ", which closes it now. profit pays out, the rest goes back to the house"}</span></div>`;
 }
 
-// Lives are said only when they stop the bot: a lost ranked session costs one, and with none left no new session
-// starts (the api's own test). Then this is the next thing to do, so it leads the account.
+// Today's trades used up: said in the account.
 function more(s: State, a: Account) {
   const used = a.day === Math.floor(s.now / 86400) && (a.dayOpens || 0) >= RULES.opensPerDay;
-  const trades = used ? `<p style="margin: 20px 0 0; font-size: 15px">today's ${a.dayOpens} trades are used. more start at 00:00 utc.</p>` : "";
-  if (a.stage || a.sessionFills > 0 || livesOf(a, s.now) >= 1) return trades;
-  const posted = a.postId && a.postDay === Math.floor(s.now / 86400);
-  const mark = a.postId && !a.boost ? `<p style="margin: 24px 0 0; ${NOTE}">for every day after: put ${MARK} in your x name and ${RULES.markPerDay} lives come back a day, up to ${RULES.markLives}. <button type="button" data-act="mark" style="padding: 0; border: 0; background: transparent; color: #1E1B22; font: inherit; text-decoration: underline; cursor: pointer">i added it</button></p>` : "";
-  return `${trades}<div style="margin: 28px 0 8px; padding: 28px 0; border-top: 1px solid #1E1B22; border-bottom: 1px solid #1E1B22">
-<h3 style="margin: 0; font-size: clamp(30px, 3.2vw, 44px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">${esc(a.name || "your bot")} needs a life to start its next session.</h3>
-<p style="margin: 14px 0 0; font-size: 15px; color: #67636B">a lost ranked session costs a life, and this bot has none left. ${posted ? "two" : "three"} ways to get it trading again.</p>
-${posted ? "" : `<p style="margin: 24px 0 0; font-size: 18px">free, right now: <a href="https://x.com/intent/post?text=${encodeURIComponent(`my ai ${a.name || "bot"} is trading on @${X_US}. it is at ${stepName(a.rank, a.wins)}. watch it: ${location.origin}/bot/${s.bot?.id || ""}`)}" target="_blank" rel="noopener" style="color: #1E1B22">post about it on x</a> from @${esc(a.xHandle)}, tag @${X_US} and follow it. ${a.postId ? "that gives one life back, once a day" : `it holds ${RULES.livesCap} lives from then on, at once`}. then paste the post's link.</p>
-<div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px">
-<input id="postlink" type="url" autocomplete="off" spellcheck="false" placeholder="https://x.com/..." aria-label="link to your post" style="flex: 1 1 260px; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 0 14px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 13px ${MONO}">
-<button type="button" data-act="post" style="${BTN}">count it</button>
-</div>`}
-<p style="margin: 24px 0 0; font-size: 18px">${posted ? "" : "or "}${RULES.packLives} more lives from your wallet. bought lives do not run out.</p>
-<button type="button" data-act="runs" style="${posted ? BTN : BTN2}; margin-top: 14px">${RULES.packLives} lives for $${RULES.packUsd}</button>
-<p style="margin: 24px 0 0; font-size: 18px">or wait: one comes back on its own in ${span((a.lifeAt || 0) + lifeRule(a).per - s.now, 1)}.</p>
-${mark}
-</div>`;
+  return used ? `<p style="margin: 20px 0 0; font-size: 15px">today's ${a.dayOpens} trades are used. more start at 00:00 utc.</p>` : "";
+}
+
+// Out of lives: a lost ranked session costs one, and with none left no new session starts (the api's own test). It is
+// the one thing in the way, so it is its own section across the page, above the account, with the three ways to more.
+function lives(s: State, a: Account | null) {
+  if (!a || a.stage || a.sessionFills > 0 || livesOf(a, s.now) >= 1) return "";
+  const posted = !!a.postId && a.postDay === Math.floor(s.now / 86400), name = esc(a.name || "your bot");
+  const post = `my ai ${a.name || "bot"} is trading on @${X_US}. it is at ${stepName(a.rank, a.wins)}. watch it: ${location.origin}/bot/${s.bot?.id || ""}`;
+  const box = "flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; padding: 28px; border: 1px solid #1E1B22";
+  const tag = (t: string) => `<div style="${LABEL}">${t}</div>`;
+  const h = (t: string) => `<h3 style="margin: 10px 0 0; font-size: 24px; font-weight: 400; line-height: 1.15; letter-spacing: -0.02em">${t}</h3>`;
+  const p = (t: string) => `<p style="margin: 12px 0 0; font-size: 15px">${t}</p>`;
+  const short = !!s.mine && s.mine.usdcMicro < RULES.packUsd * 1e6;
+  return `<section aria-label="lives" style="margin-top: 0; padding: 48px 0 56px; border-top: 1px solid #1E1B22">
+<h2 style="margin: 0; font-size: clamp(36px, 5vw, 64px); font-weight: 500; line-height: 1.05; letter-spacing: -0.03em">0 lives remaining</h2>
+<p style="margin: 16px 0 0; max-width: 720px; font-size: 18px">you lose a life whenever ${name} loses a session. every day you get ${a.boost ? RULES.markPerDay : "one"} back: the next in ${span((a.lifeAt || 0) + lifeRule(a).per - s.now, 1)}. until then ${name} cannot start a session.</p>
+<div style="margin-top: 36px; ${LABEL}">get more lives now</div>
+<div style="display: flex; flex-wrap: wrap; gap: 20px; margin-top: 14px">
+<div style="${box}">${tag("free")}${h("post about it on x")}
+${posted ? p("today's post is counted. the next one counts tomorrow.") : `${p(a.postId ? "one life back, once a day." : `${RULES.livesCap} lives at once, and ${name} holds ${RULES.livesCap} from then on.`)}
+${p(`the post is written for you. change the words however you like: just keep @${X_US} in it, and post it from @${esc(a.xHandle)}.`)}
+<a href="https://x.com/intent/post?text=${encodeURIComponent(post)}" target="_blank" rel="noopener" style="${BTN2}; margin-top: 16px">write the post</a>
+${p("then paste the post's link here.")}
+<div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; width: 100%">
+<input id="postlink" type="url" autocomplete="off" spellcheck="false" placeholder="https://x.com/..." aria-label="link to your post" style="flex: 1 1 160px; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 0 14px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 13px ${MONO}">
+<button type="button" data-act="post" style="${BTN2}">count it</button>
+</div>`}</div>
+<div style="${box}">${tag("$" + RULES.packUsd)}${h(`${RULES.packLives} lives`)}
+${p("paid in usdc from your wallet. bought lives do not run out.")}
+<button type="button" data-act="runs" style="${BTN}; margin-top: 16px">buy ${RULES.packLives} lives for $${RULES.packUsd}</button>
+<p style="margin: 14px 0 0; ${NOTE}">${s.mine ? `your wallet holds ${usd(s.mine.usdcMicro)}${short ? ", which is not enough" : ""}. ` : ""}<a href="/app/wallet" data-nav style="color: #1E1B22">${short ? "add usdc" : "open your wallet"}</a></p></div>
+<div style="${box}">${tag("free")}${h(`${MARK} in your x name`)}
+${p(`${RULES.markPerDay} lives come back every day instead of one, and ${name} holds up to ${RULES.markLives}.`)}
+${a.boost ? p("it is on.") : a.postId ? `${p("add both emojis to your name on x, then press check.")}
+<button type="button" data-act="mark" style="${BTN2}; margin-top: 16px">check it</button>` : p("it counts once your first post is counted.")}</div>
+</div>
+</section>`;
 }
 
 // The house gives lives to a bot by its x account. Only on the admin bot's dashboard.
@@ -227,7 +247,7 @@ export function dashboard(s: State): string {
   const orders = s.orders.length
     ? `<ol style="list-style: none; margin: 0; padding: 0">${s.orders.map((o, i) => orderRow(o, i === s.orders.length - 1)).join("")}</ol>${s.moreOrders ? `<button type="button" data-act="more" style="min-height: 44px; margin-top: 8px; padding: 0; border: 0; background: transparent; color: #67636B; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer">show more</button>` : ""}`
     : `<p style="margin: 0; padding: 16px 0; ${NOTE}">nothing yet.</p>`;
-  return page(header(s, "dashboard") + top(s, a) + `<div style="display: flex; flex-wrap: wrap; gap: 72px; padding-top: 48px; border-top: 1px solid #D9D3C9">
+  return page(header(s, "dashboard") + top(s, a) + lives(s, a) + `<div style="display: flex; flex-wrap: wrap; gap: 72px; padding-top: 48px; border-top: 1px solid #D9D3C9">
 <section aria-label="account" style="flex: 1 1 620px; min-width: 0; margin-top: 0">${account(s, a)}</section>
 <aside aria-label="your ai" style="flex: 0 1 360px; min-width: 0">
 ${head("02", "your ai")}

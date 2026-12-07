@@ -134,6 +134,8 @@
       "dayStarts": "UInt?",
       "dayPacks": "UInt?",
       "postDay": "UInt?",
+      "checkAt": "UInt?",
+      "checkN": "UInt?",
       "steps": "UInt?",
       "lifeAt": "UInt?",
       "lives": "UInt?",
@@ -405,6 +407,11 @@
       "auth": "@user.id == @const.BOUNDED_PUBLIC_PRINCIPAL_API",
       "entry": "functions/waitsweep.ts",
       "timeout": 30
+    },
+    "sponsor": {
+      "auth": "false",
+      "entry": "functions/sponsor.ts",
+      "timeout": 10
     }
   },
   "constants": {
@@ -452,6 +459,28 @@
     "hooks": {
       "onchain": {
         "create": "@AccountPlugin.createAccount(\"house\") && @TokenPlugin.transfer(@user.address, \"house\", @TokenPlugin.USDC, @newData.fee)"
+      }
+    }
+  },
+  "sends/$id": {
+    "description": "A person sends USDC out of their own wallet to an address they name. Only the wallet's owner can ask, and only for that wallet's own USDC. Nothing is stored.",
+    "onchain": true,
+    "isPassthrough": true,
+    "fields": {
+      "owner": "Address!",
+      "to": "Address!",
+      "amount": "UInt!",
+      "at": "UInt!"
+    },
+    "rules": {
+      "read": "true",
+      "create": "@newData.owner == @user.address && @newData.to != @user.address && @newData.amount >= 10000 && @newData.at >= @time.now - 120 && @newData.at <= @time.now + 120",
+      "update": "false",
+      "delete": "false"
+    },
+    "hooks": {
+      "onchain": {
+        "create": "@TokenPlugin.transfer(@user.address, @newData.to, @TokenPlugin.USDC, @newData.amount)"
       }
     }
   },

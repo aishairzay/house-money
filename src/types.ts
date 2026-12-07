@@ -61,6 +61,7 @@ export type State = {
   pendingSeat: string; mine: { usdcMicro: number } | null;                 // a seat this browser paid for that the bot does not hold yet
   profile: Profile | null;             // the public profile being viewed, null while loading
   moreOrders?: boolean;                 // there are older orders than the ones shown
+  sendAsk?: string;                    // a send out of the wallet, said back once and waiting for the second press
   quitAsk?: boolean;                    // the quit button was pressed once and waits for the second press
   msg: string;                         // last result line from the backend, shown once
   busy: boolean;
