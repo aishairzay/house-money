@@ -89,7 +89,9 @@ export default async function chain(req: Request, ctx: any) {
     }
     return json({ error: "unknown op" }, 400);
   } catch (e: any) {
-    return json({ error: String(e?.message ?? e).split("\n")[0].slice(0, 200) || "the chain refused it" });
+    // The platform's own reason is in the response body: without it a refusal reads only "status code 422".
+    const why = e?.response?.data;
+    return json({ error: String((why && (why.message || why.error || JSON.stringify(why))) || e?.message || e).split("\n")[0].slice(0, 300) || "the chain refused it" });
   }
 }
 

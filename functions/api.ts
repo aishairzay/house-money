@@ -1184,7 +1184,10 @@ async function stopped(ctx: any, botId: string, acct: any, marked: any[], t: num
         ];
       }),
     ]);
-  } catch { return false; }
+  } catch (e: any) {
+    await flag(ctx, "record", botId, `seat ${acct.seat}: ${gone.map((p) => p.asset).join(", ")} closed on phoenix and the record could not be written: ${String(e?.message ?? e).slice(0, 300)}`);
+    return false;
+  }
   for (const p of gone) await dropWaiting(ctx, botId, p, "");
   return true;
 }
