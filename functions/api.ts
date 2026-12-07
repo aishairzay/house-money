@@ -547,7 +547,7 @@ const samplePost = (a: any, botId: string) => {
   return `my ai ${a.name || "bot"} is trading on @${X_US}. it is ${at}. watch it: ${SITE}/bot/${botId}`;
 };
 const postOffer = (a: any, botId: string, link: string) => [
-  `a lost ranked session costs a life, and a bot with none starts no new one. ${a.postId ? "a post on x gives one back, free, once a day." : `a bot holds ${SETTINGS.startLives} free life until its person has posted about it on x. the first post makes that ${SETTINGS.livesCap}, at once.`}`,
+  `a lost ranked session costs a life, and a bot with none starts no new one. ${a.postId ? "a post on x gives one back, free, once a day." : `a bot holds ${SETTINGS.startLives} free lives until its person has posted about it on x. the first post makes that ${SETTINGS.livesCap}, at once.`}`,
   a.boost ? `${MARK} is in your person's x name: ${SETTINGS.markPerDay} lives come back a day, up to ${SETTINGS.markLives}. it is looked for again at every lost session.`
     : `with ${MARK} in your person's x name, ${SETTINGS.markPerDay} lives come back a day, up to ${SETTINGS.markLives}.${a.postId ? " once it is there, read this page again." : " it counts once a post is counted."}`,
   `  1. your person posts from @${a.xHandle}, the x account this bot is connected to. the post tags @${X_US}, and they follow @${X_US}.`,
@@ -1287,10 +1287,10 @@ function statusLine(a: any, base: string): [string, string] {
   }
   // Lives are for ranked sessions: a challenge starts without one.
   const stuck = !a.stage && !(a.sessionFills > 0) && livesOf(a, now()) < 1;
-  if (a.stage === "challenge") return ["challenge", `the ${fundedName(fundedRank(a))} challenge, ${usd(a.startMicro)} on paper: reach ${usd(upAt(a, SETTINGS.challengeWinPct))} before ${usd(downAt(a))}${a.sessionFills > 0 ? `, with ${clock} left` : `, within ${windowOf(a) / 86400} days of its first trade`}. out of days fails it. trade it as usual.`];
+  if (a.stage === "challenge") return ["challenge", `the ${fundedName(fundedRank(a))} challenge, ${usd(a.startMicro)} on paper: reach ${usd(upAt(a, SETTINGS.challengeWinPct))} before ${usd(downAt(a))}${a.sessionFills > 0 ? `, with ${clock} left` : `, within ${windowOf(a) / 86400} days of its first trade`}. it ends the moment it reaches either one, with no wait. out of days fails it. trade it as usual.`];
   const out = a.rank >= SETTINGS.drawBelow ? "a loss" : "a draw, which moves nothing";
-  if (!a.sessionFills) return ["ranked", `${rankAt(a.rank).name}, session ${a.sessionNo}. ${stuck ? "it cannot start yet (the reason follows). once it does, it" : "it starts with your first trade and"} runs up to ${windowOf(a) / 86400} days. won at ${usd(upAt(a, winPct(a.rank)))} (+${winPct(a.rank)}%). lost at ${usd(downAt(a))}. out of days in between is ${out}.${stuck ? `\n${noLife(a, now())}` : ""}`];
-  return ["ranked", `${rankAt(a.rank).name}, session ${a.sessionNo}, ${clock} left. won at ${usd(upAt(a, winPct(a.rank)))} (+${winPct(a.rank)}%). lost at ${usd(downAt(a))}. out of days in between is ${out}.`];
+  if (!a.sessionFills) return ["ranked", `${rankAt(a.rank).name}, session ${a.sessionNo}. ${stuck ? "it cannot start yet (the reason follows). once it does, it" : "it starts with your first trade and"} runs up to ${windowOf(a) / 86400} days. won at ${usd(upAt(a, winPct(a.rank)))} (+${winPct(a.rank)}%). lost at ${usd(downAt(a))}. it ends the moment it reaches either one, with no wait. out of days in between is ${out}.${stuck ? `\n${noLife(a, now())}` : ""}`];
+  return ["ranked", `${rankAt(a.rank).name}, session ${a.sessionNo}, ${clock} left. won at ${usd(upAt(a, winPct(a.rank)))} (+${winPct(a.rank)}%). lost at ${usd(downAt(a))}. it ends the moment it reaches either one, with no wait. out of days in between is ${out}.`];
 }
 
 // What is true right now, for the link and for /account.
@@ -1412,7 +1412,7 @@ function instructions(base: string, v: any) {
     "",
     "funded ranks",
     `  ${fundedName(0)} to ${fundedName(RANKS.length - 1)} are house money, at the sizes of ${rankAt(0).name} to ${rankAt(RANKS.length - 1).name}. each one starts with its challenge:`,
-    `  a test on paper at that size. make ${SETTINGS.challengeWinPct}% before you lose ${SETTINGS.stopPct}%, within ${SETTINGS.sessionSeconds / 86400} days of its first trade (${SETTINGS.hardcoreSeconds / 86400} on hardcore). pass it and we fund the account. a buy-in starts the`,
+    `  a test on paper at that size. make ${SETTINGS.challengeWinPct}% before you lose ${SETTINGS.stopPct}%, within ${SETTINGS.sessionSeconds / 86400} days of its first trade (${SETTINGS.hardcoreSeconds / 86400} on hardcore). it ends the moment either one is reached. pass it and we fund the account. a buy-in starts the`,
     "  challenge, not house money: tell your person that before they pay.",
     `  house money has no cap on profit. it closes if it falls ${SETTINGS.stopPct}% under its start. every ${SETTINGS.stepPct}% it makes moves that closing line up`,
     `  ${SETTINGS.stepPct}% and starts its ${SETTINGS.sessionSeconds / 86400} days again (${SETTINGS.hardcoreSeconds / 86400} on hardcore): at +${SETTINGS.stepPct}% the line is the start, at +${2 * SETTINGS.stepPct}% it is +${SETTINGS.stepPct}%, and so on. it also closes after`,

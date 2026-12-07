@@ -447,7 +447,7 @@ function ladderRule(i: number) {
     ? row("challenge", `+${S.challengeWinPct}% before -${S.stopPct}%`) + row("free", i === F ? `clear ${RANKS[F - 1].name}` : `win ${LADDER[i - 1].name}`)
       + row("or buy a try", money((r.stack * FEE.steady) / 100)) + row("hardcore try", money((r.stack * FEE.hardcore) / 100))
       + row("stop", `${S.stopPct}% down, rises with profit`) + row("profit", "no cap") + row("your share", "80%")
-    : row("session", `up to ${S.days} days`) + row("won at", `+${S.winPcts[i]}%`) + row("lost at", `-${S.stopPct}%`)
+    : row("session", `up to ${S.days} days, over at once when won or lost`) + row("won at", `+${S.winPcts[i]}%`) + row("lost at", `-${S.stopPct}%`)
       + (i === F - 1 ? row("next", `the ${LADDER[F].name} challenge`) : "");
   pop.innerHTML = `<div style="display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 8px; border-bottom: 1px solid #1E1B22"><span style="font-size: 15px; font-weight: 500">${r.name}</span><span style="font-family: ${MONO}; font-size: 11px; color: #67636B">${funded ? "house money" : "paper"}</span></div>
 <div style="margin-top: 10px; font-size: 24px; line-height: 1.1; letter-spacing: -0.02em">${money(r.stack)}</div>${body}`;

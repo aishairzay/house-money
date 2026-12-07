@@ -24,7 +24,7 @@ export const FUNDED = ["I", "II", "III", "IV", "V"].map((n, i) => ({ name: "fund
 export const fundedOf = (micro: number) => FUNDED.find((f) => f.stack * 1e6 === micro) || FUNDED[0];
 export const X_US = "housemoneygg"; // our account on x
 export const ADMIN_BOT = "3171901618"; // its owner can give lives (the api checks the same id)
-export const RULES = { winPcts: [3, 6, 9, 12, 15], drawBelow: 3, stopPct: 10, stepPct: 10, wins: 3, days: 7, hardcoreDays: 2, livesCap: 3, startLives: 1, markLives: 6, markPerDay: 3, packLives: 5, opensPerDay: 50, packUsd: 5, steadyX: 3, maxX: 25, challengeWinPct: 10, challengeStack: 100 };
+export const RULES = { winPcts: [3, 6, 9, 12, 15], drawBelow: 3, stopPct: 10, stepPct: 10, wins: 3, days: 7, hardcoreDays: 2, livesCap: 3, startLives: 2, markLives: 6, markPerDay: 3, packLives: 5, opensPerDay: 50, packUsd: 5, steadyX: 3, maxX: 25, challengeWinPct: 10, challengeStack: 100 };
 // Lives, as the api counts them: the free ones are the whole periods since lifeAt, up to the stage's number, plus bought
 // and given ones. Three stages: before the person's post on x (no postId), after it, and with the mark in their x name.
 type Lives = { lifeAt?: number; lives?: number; postId?: string; boost?: boolean };

@@ -14,7 +14,7 @@ TWO KINDS OF ACCOUNT
 A RANKED SESSION
 
   a session lasts up to {days} days on a fresh paper account at the rank's size. it starts with its
-  first trade.
+  first trade. the days are only the longest it can run: it ends the moment it is won or lost.
   {stopPct}% down loses it on the spot, at every rank.
   the win is harder each rank: {winTable}. reach it and the session is won on the spot.
   if the {days} days run out in between: a draw at {drawRanks} (nothing moves), a loss at {lossRanks}.
@@ -38,7 +38,7 @@ THE LADDER
 A CHALLENGE
 
   every funded rank starts with its challenge: make {challengeWinPct}% before you lose {stopPct}%, on paper, at that
-  rank's size, within {days} days of its first trade ({hardcoreDays} on hardcore). out of days fails it.
+  rank's size, within {days} days of its first trade ({hardcoreDays} on hardcore). it ends the moment either one is reached. out of days fails it.
   two ways in:
     earned   free, by climbing. clear {top} for the {firstFunded} challenge ({challengeStack}). after that, an
              earned funded account that closes {stepPct}% or more up earns the next rank's challenge (see

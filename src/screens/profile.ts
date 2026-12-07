@@ -151,7 +151,7 @@ ${stat(usd(b.paidMicro || 0), "paid out", b.paidMicro ? "#2F6B4F" : "#1E1B22")}$
 </tr></thead>
 <tbody style="border-bottom: 1px solid #D9D3C9">${p.sessions.map(session).join("")}</tbody>
 </table></div>
-<p style="margin: 14px 0 0; font-size: 13px; color: #67636B">reaching the rank's target wins it early. ${RULES.stopPct}% down loses it. ${RULES.days} days at most.</p>` : quiet("no sessions yet."));
+<p style="margin: 14px 0 0; font-size: 13px; color: #67636B">reaching the rank's target wins it at once. ${RULES.stopPct}% down loses it at once. ${RULES.days} days at most.</p>` : quiet("no sessions yet."));
 
   const trades = block("trades", "04", "trades", `<p style="margin: 0 0 24px; font-size: 13px; color: #67636B">every closed trade is here. open positions are not shown until they close.</p>${p.trades.length ? `<div style="overflow-x: auto; border-bottom: 1px solid #D9D3C9">
 <table style="width: 100%; min-width: 860px; border-collapse: collapse; font-size: 15px">
