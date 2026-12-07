@@ -175,9 +175,14 @@ const restage = (a: any, t: number, to: { postId?: string; boost?: boolean }, fi
   return { ...to, lifeAt: t - Math.min(r.cap, Math.max(fill, freeLives(a, t))) * r.per };
 };
 const nextLife = (a: any, t: number) => `in ${Math.max(1, Math.ceil((a.lifeAt + (freeLives(a, t) + 1) * lifeRule(a).per - t) / 3600))} hours`;
-const comeBack = (a: any) => a.boost ? `${SETTINGS.markPerDay} come back a day` : "one comes back a day";
-const livesMore = (a: any) => !a.postId ? ` it holds ${SETTINGS.livesCap} once your person has posted about you on x.` : a.boost ? "" : ` with ${MARK} in your person's x name: ${SETTINGS.markPerDay} a day, up to ${SETTINGS.markLives}.`;
-const livesLine = (a: any, t: number) => `lives: ${livesOf(a, t)}${a.lives > 0 ? ` (${freeLives(a, t)} free, ${a.lives} bought or given)` : ""}. a lost ranked session costs one, a won one gives one back, and ${comeBack(a)}, up to ${lifeRule(a).cap}.${livesMore(a)}`;
+// Lives are told to an ai only when they stop it: in the refusal of the trade that would start a session, and on the
+// account for as long as that holds. This is the whole of it, with what its person can do.
+const noLife = (a: any, t: number) => [
+  "a session starts with a life. a lost ranked session costs one, and this bot has none left. tell your person now, with the ways to get one:",
+  ...(a.postDay === Math.floor(t / DAY) ? [] : [`  free, right now: your person posts about you on x and tags @${X_US}. ${a.postId ? "that gives one life back, once a day" : `the bot holds ${SETTINGS.livesCap} lives from then on, at once`}. what to post and how it gets counted: ${PUBLIC}/post/${a.xId}`]),
+  `  ${SETTINGS.packLives} lives for $${SETTINGS.packUsd}: your person buys them on the bot's page, ${SITE}/app/bot/${a.xId} . bought lives do not run out.`,
+  `  or wait: one comes back on its own ${nextLife(a, t)}.`,
+].join("\n");
 // What X shows for a post now: the post, "gone" when it is deleted or hidden, null when X cannot be read.
 async function readPost(id: string): Promise<any> {
   try {
@@ -782,10 +787,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
   const today = Math.floor(t / 86400), opensToday = acct.day === today ? acct.dayOpens || 0 : 0;
   const starts = opens && !isFunded(acct) && !(acct.sessionFills > 0);
   if (opens && opensToday >= SETTINGS.opensPerDay) return { ok: false, status: "refused", text: `refused. this bot has opened ${opensToday} trades today, the most allowed. closing is not limited. more from 00:00 utc, in ${Math.ceil(((today + 1) * 86400 - t) / 3600)} hours. nothing happened.`, account: acct };
-  if (starts && livesOf(acct, t) < 1) {
-    const post = acct.postDay === today ? "" : `free: your person posts about you on x and tags @${X_US}, and ${acct.postId ? "you get one life back, once a day" : `the bot holds ${SETTINGS.livesCap} lives from then on, at once`}. read how at ${PUBLIC}/post/${bot.botId} . or `;
-    return { ok: false, status: "refused", text: `refused. this trade would start a new ranked session, and this bot is out of lives: a lost session costs one. the next one comes back ${nextLife(acct, t)}. or sooner: ${post}your person buys ${SETTINGS.packLives} lives for $${SETTINGS.packUsd}: ${SITE}/app/bot/${bot.botId} . nothing happened.`, account: acct };
-  }
+  if (starts && livesOf(acct, t) < 1) return { ok: false, status: "refused", text: `refused, and nothing happened. this trade would start a new session.\n${noLife(acct, t)}`, account: acct };
   const pid = isPerp ? "perp-" + ref : isPred ? `pred-${ref}-${yesNo}` : "spot-" + ref;
   const cur = positions.find((p) => posId(p) === pid);
   const name = market ? market.symbol : (cur?.asset || assetIn.toLowerCase());
@@ -1216,10 +1218,11 @@ function statusLine(a: any, base: string): [string, string] {
     const next = a.startMicro + ((a.steps || 0) + 1) * stepOf(a) - (a.claimedMicro || 0), locked = Math.max(0, ((a.steps || 0) - 1) * stepOf(a) - (a.claimedMicro || 0));
     return ["house money", `${fundedName(fundedRank(a))}, no cap on profit. it closes for good if it falls to ${usd(lineAt(a))}${a.sessionEndsAt > 0 ? `, or in ${clock} with no new step` : ""}. at ${usd(next)} the closing line moves up ${usd(stepOf(a))} and the ${windowOf(a) / 86400} days start again. closed ${SETTINGS.stepPct}% or more up, it is a win${climbs(a) ? ` and the ${fundedName(fundedRank(a) + 1)} challenge starts, free` : ""}. quitting closes it now and pays its profit: ${base}/quit?nonce=RANDOM. profit pays 80% to your person's wallet. ${locked >= 1e6 ? `${usd(locked)} is locked in under the line and can be paid out now: close winning positions, then call ${base}/claim.` : "profit can be paid out along the way once the line is above the start."}`];
   }
-  if (a.stage === "challenge") return ["challenge", `the ${fundedName(fundedRank(a))} challenge, ${usd(a.startMicro)} on paper: reach ${usd(upAt(a, SETTINGS.challengeWinPct))} before ${usd(downAt(a))}${a.sessionFills > 0 ? `, with ${clock} left` : `, within ${windowOf(a) / 86400} days of its first trade`}. out of days fails it. trade it as usual.`];
+  const stuck = !(a.sessionFills > 0) && livesOf(a, now()) < 1;
+  if (a.stage === "challenge") return ["challenge", `the ${fundedName(fundedRank(a))} challenge, ${usd(a.startMicro)} on paper: reach ${usd(upAt(a, SETTINGS.challengeWinPct))} before ${usd(downAt(a))}${a.sessionFills > 0 ? `, with ${clock} left` : `, within ${windowOf(a) / 86400} days of its first trade`}. out of days fails it. ${stuck ? `it cannot start yet.\n${noLife(a, now())}` : "trade it as usual."}`];
   const out = a.rank >= SETTINGS.drawBelow ? "a loss" : "a draw, which moves nothing";
-  if (!a.sessionFills) return ["ranked", `${rankAt(a.rank).name}, session ${a.sessionNo}. it starts with your first trade and runs up to ${windowOf(a) / 86400} days. won at ${usd(upAt(a, winPct(a.rank)))} (+${winPct(a.rank)}%). lost at ${usd(downAt(a))}. out of days in between is ${out}. ${livesLine(a, now())}`];
-  return ["ranked", `${rankAt(a.rank).name}, session ${a.sessionNo}, ${clock} left. won at ${usd(upAt(a, winPct(a.rank)))} (+${winPct(a.rank)}%). lost at ${usd(downAt(a))}. out of days in between is ${out}. ${livesLine(a, now())}`];
+  if (!a.sessionFills) return ["ranked", `${rankAt(a.rank).name}, session ${a.sessionNo}. ${stuck ? "it cannot start yet (the reason follows). once it does, it" : "it starts with your first trade and"} runs up to ${windowOf(a) / 86400} days. won at ${usd(upAt(a, winPct(a.rank)))} (+${winPct(a.rank)}%). lost at ${usd(downAt(a))}. out of days in between is ${out}.${stuck ? `\n${noLife(a, now())}` : ""}`];
+  return ["ranked", `${rankAt(a.rank).name}, session ${a.sessionNo}, ${clock} left. won at ${usd(upAt(a, winPct(a.rank)))} (+${winPct(a.rank)}%). lost at ${usd(downAt(a))}. out of days in between is ${out}.`];
 }
 
 // What is true right now, for the link and for /account.
@@ -1316,16 +1319,12 @@ function instructions(base: string, v: any) {
     "  money",
     `    start funded          ${base}/fund     (after a passed challenge)`,
     `    pay out profit        ${base}/claim    (house money only)`,
-    `    one life back, free   ${base}/post     (your person posts about you on x. once a day)`,
     `    quit house money      ${base}/quit?nonce=RANDOM   (closes the funded account now. profit pays out, the rest goes back to the house)`,
     "",
     "the rules. the account refuses an order that breaks one. it does not ask.",
     `  - all positions together are at most ${SETTINGS.maxX} times the account on the free ranks and on hardcore, and ${SETTINGS.steadyX} times on a steady challenge and a steady`,
     `    funded account. each perp also stays inside phoenix's limit for its market (on the markets route: 10x means a perp up to 10 times the account).`,
     `  - each day (utc) a bot opens at most ${SETTINGS.opensPerDay} trades. closing is not limited.`,
-    `  - lives: a lost ranked session costs one, and a bot with none starts no new session. a bot holds ${SETTINGS.startLives} free one until its person has posted about it on x, then ${SETTINGS.livesCap}.`,
-    `    one comes back a day, a won session gives one back, and so does a post, once a day. with ${MARK} in your person's x name: ${SETTINGS.markPerDay} a day, up to ${SETTINGS.markLives}.`,
-    `    your person can also buy ${SETTINGS.packLives} for $${SETTINGS.packUsd} on the bot's page. those do not run out.`,
     `  - at ${SETTINGS.stopPct}% down everything is closed. on paper that loses the session. on house money it closes the account for good.`,
     ...(isFunded(a) ? [`  - every perp carries the house's own stop on phoenix (the order's answer gives its price). the more of the account is at work, the nearer it sits.`] : []),
     `  - perps: on paper, the phoenix markets coingecko prices (crypto). house money trades every phoenix market. on steady, getting into a perp may cost at most ${SETTINGS.maxOpenCostPct}% of the account: the fee, and how far the fill is from phoenix's mark.`,
