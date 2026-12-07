@@ -1336,7 +1336,7 @@ async function view(ctx: any, bot: any) {
     } catch { /* another request got there first */ }
   }
   const orders = rows(await ctx.bounded.get(`accounts/${bot.botId}/orders`, { sort: { ts: -1 }, limit: 12 }));
-  return { acct, botId: bot.botId, positions: m.marked, equity: m.equity, exposure: m.exposure, orders, note };
+  return { acct, botId: bot.botId, positions: m.marked, equity: m.equity, exposure: m.exposure, orders, note, judged };
 }
 
 // What one fill on house money costs, as a share of its size: phoenix's taker fee on most of its markets. For the ai's
@@ -1846,8 +1846,9 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       const v = await view(ctx, bot);
       if (!isFunded(v.acct)) return text("only a funded account can be quit.", 400);
       if (busy(v.acct)) return text("an order on this account is still going through. try again in a minute.", 409);
-      const over: Verdict = { result: fundedUp(v.acct, v.equity) ? "won" : "lost", reason: "quit" };
-      await ctx.bounded.setMany(endWrites(bot.botId, v.acct, v.positions, v.equity, over, now()));
+      // Judged as the minute check judges it: on the lower of the record and what the seat really holds.
+      const over: Verdict = { result: fundedUp(v.acct, v.judged) ? "won" : "lost", reason: "quit" };
+      await ctx.bounded.setMany(endWrites(bot.botId, v.acct, v.positions, v.judged, over, now()));
       await runWind(ctx, bot.botId);
       const msg = sessionLine(v.acct, over, bot.botId);
       return wantsJson ? json({ ok: true, text: msg }) : text(msg);
