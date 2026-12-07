@@ -215,6 +215,8 @@ async function loadScreen() {
   const p = path();
   const want = p === "/app/markets" ? "markets" : p === "/app/funded" ? "funded" : p === "/app/wallet" || p === "/app" || p.startsWith("/app/bot/") ? "mine" : p.startsWith("/bot/") ? p : linkBot() ? `/bot/${encodeURIComponent(linkBot())}` : "";
   if (sampled || !want || want === loaded) return;
+  // The wallet is read for the signed-in person, so these wait until it is known who that is.
+  if ((want === "mine" || want === "funded") && !s.known) return;
   loaded = want;
   try {
     if (want === "markets") s.markets = await (await fetch(`${API}/markets`)).json();
