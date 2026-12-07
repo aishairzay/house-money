@@ -201,8 +201,14 @@ async function loadHouse() {
   try { const r = await (await fetch(`${API}/house`)).json(); s.house = r.house?.address ? { ...r.house, out: r.out } : null; } catch { /* unknown */ }
 }
 
+// The person's usdc, read from the chain. The last number this browser saw shows at once while the read is out.
 async function loadMine() {
-  if (s.user?.address) s.mine = await (await fetch(`${API}/wallet/${s.user.address}`)).json();
+  const w = s.user?.address;
+  if (!w) return;
+  const key = "hm:usdc:" + w, last = localStorage.getItem(key);
+  if (!s.mine && last != null) { s.mine = { usdcMicro: Number(last) }; render(); }
+  s.mine = { usdcMicro: Number((await sdk.runQuery(`wallets/${w}`, "usdc", {})) ?? 0) };
+  localStorage.setItem(key, String(s.mine.usdcMicro));
 }
 
 async function loadScreen() {
@@ -443,9 +449,11 @@ function ladderRule(i: number) {
   const money = (n: number) => "$" + n.toLocaleString("en-US");
   const r = LADDER[i], S = RULES, funded = i >= F;
   const row = (k: string, v: string) => `<div style="display: flex; justify-content: space-between; gap: 12px; margin-top: 5px"><span style="color: #67636B">${k}</span><span style="text-align: right">${v}</span></div>`;
+  // The two buy-ins open the screen where a challenge is bought, on that rank and kind.
+  const buy = (label: string, tier: string) => `<a href="/app/funded?rank=funded-${i - F + 1}&tier=${tier}" data-nav style="color: #1E1B22; text-decoration: underline; text-decoration-color: #B4ADA2; text-underline-offset: 3px">${label} &rarr;</a>`;
   const body = funded
     ? row("challenge", `+${S.challengeWinPct}% before -${S.stopPct}%`) + row("free", i === F ? `clear ${RANKS[F - 1].name}` : `win ${LADDER[i - 1].name}`)
-      + row("or buy a try", money((r.stack * FEE.steady) / 100)) + row("hardcore try", money((r.stack * FEE.hardcore) / 100))
+      + row(buy("or buy a try", "steady"), money((r.stack * FEE.steady) / 100)) + row(buy("hardcore try", "hardcore"), money((r.stack * FEE.hardcore) / 100))
       + row("stop", `${S.stopPct}% down, rises with profit`) + row("profit", "no cap") + row("your share", "80%")
     : row("session", `up to ${S.days} days, over at once when won or lost`) + row("won at", `+${S.winPcts[i]}%`) + row("lost at", `-${S.stopPct}%`)
       + (i === F - 1 ? row("next", `the ${LADDER[F].name} challenge`) : "");
@@ -457,7 +465,8 @@ function ladderRule(i: number) {
   pop.style.left = Math.max(0, Math.min(box.width - 272, at.left + at.width / 2 - box.left - 136)) + "px";
 }
 const pickRank = (e: Event) => {
-  if (!$("l-pop")) return;
+  // The card holds links, so it stays open while the pointer is on it.
+  if (!$("l-pop") || (e.target as HTMLElement).closest?.("#l-pop")) return;
   const li = (e.target as HTMLElement).closest?.("[data-rk]") as HTMLElement | null;
   ladderRule(li ? Number(li.dataset.rk) : -1);
 };
