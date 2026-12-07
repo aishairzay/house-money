@@ -143,6 +143,7 @@ ${a.boost ? p("it is on.") : a.postId ? `${p("add both emojis to your name on x,
 
 // The house gives lives to a bot by its x account. Only on the admin bot's dashboard.
 const give = (s: State) => s.bot?.id !== ADMIN_BOT ? "" : `<div style="margin-top: 28px; padding-top: 16px; border-top: 1px solid #D9D3C9">
+<h2 style="margin: 0 0 20px; font-size: 22px; font-weight: 600; letter-spacing: -0.01em">admin controls</h2>
 <div style="${LABEL}">give lives</div>
 <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px">
 <input id="givehandle" type="text" autocomplete="off" spellcheck="false" placeholder="@handle" aria-label="x handle" style="flex: 1 1 180px; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 0 14px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 13px ${MONO}">
