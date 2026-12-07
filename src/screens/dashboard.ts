@@ -103,7 +103,7 @@ ${a.sessionEndsAt > 0 ? `<div style="${CELL}"><div style="${STAT}">${span(a.sess
 function more(s: State, a: Account) {
   const used = a.day === Math.floor(s.now / 86400) && (a.dayOpens || 0) >= RULES.opensPerDay;
   const trades = used ? `<p style="margin: 20px 0 0; font-size: 15px">today's ${a.dayOpens} trades are used. more start at 00:00 utc.</p>` : "";
-  if (a.stage === "funded" || a.sessionFills > 0 || livesOf(a, s.now) >= 1) return trades;
+  if (a.stage || a.sessionFills > 0 || livesOf(a, s.now) >= 1) return trades;
   const posted = a.postId && a.postDay === Math.floor(s.now / 86400);
   const mark = a.postId && !a.boost ? `<p style="margin: 24px 0 0; ${NOTE}">for every day after: put ${MARK} in your x name and ${RULES.markPerDay} lives come back a day, up to ${RULES.markLives}. <button type="button" data-act="mark" style="padding: 0; border: 0; background: transparent; color: #1E1B22; font: inherit; text-decoration: underline; cursor: pointer">i added it</button></p>` : "";
   return `${trades}<div style="margin: 28px 0 8px; padding: 28px 0; border-top: 1px solid #1E1B22; border-bottom: 1px solid #1E1B22">

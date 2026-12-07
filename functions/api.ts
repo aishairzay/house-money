@@ -659,7 +659,7 @@ async function useSeat(ctx: any, seatId: string): Promise<{ ok: boolean; text: s
       if (!acct.stage && result === "lost") Object.assign(acct, await withMark(acct, t));
       const ended = endWrites(botId, acct, v.positions, v.equity, { result, reason: "left" }, t);
       const a = ended.find((w: any) => w.path === `accounts/${botId}`)!.document;
-      const again = freshWrites(botId, acct, [], { ...start, rank: a.rank, wins: a.wins, losses: a.losses, won: a.won, lost: a.lost, seasonPnlMicro: a.seasonPnlMicro }, t);
+      const again = freshWrites(botId, acct, [], { ...start, rank: a.rank, wins: a.wins, losses: a.losses, won: a.won, lost: a.lost, seasonPnlMicro: a.seasonPnlMicro, lifeAt: a.lifeAt, lives: a.lives }, t);
       writes = ended.map((w: any) => again.find((x) => x.path === w.path) || w);
     }
     await ctx.bounded.setMany([{ path: `spent/${seatId}`, document: { botId, at: t } }, ...writes]);
@@ -801,7 +801,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
   const today = Math.floor(t / 86400), opensToday = acct.day === today ? acct.dayOpens || 0 : 0;
   const starts = opens && !isFunded(acct) && !(acct.sessionFills > 0);
   if (opens && opensToday >= SETTINGS.opensPerDay) return { ok: false, status: "refused", text: `refused. this bot has opened ${opensToday} trades today, the most allowed. closing is not limited. more from 00:00 utc, in ${Math.ceil(((today + 1) * 86400 - t) / 3600)} hours. nothing happened.`, account: acct };
-  if (starts && livesOf(acct, t) < 1) return { ok: false, status: "refused", text: `refused, and nothing happened. this trade would start a new session.\n${noLife(acct, t)}`, account: acct };
+  if (starts && !acct.stage && livesOf(acct, t) < 1) return { ok: false, status: "refused", text: `refused, and nothing happened. this trade would start a new session.\n${noLife(acct, t)}`, account: acct };
   const pid = isPerp ? "perp-" + ref : isPred ? `pred-${ref}-${yesNo}` : "spot-" + ref;
   const cur = positions.find((p) => posId(p) === pid);
   const name = market ? market.symbol : (cur?.asset || assetIn.toLowerCase());
@@ -1270,8 +1270,9 @@ function statusLine(a: any, base: string): [string, string] {
     const next = a.startMicro + ((a.steps || 0) + 1) * stepOf(a) - (a.claimedMicro || 0), locked = Math.max(0, ((a.steps || 0) - 1) * stepOf(a) - (a.claimedMicro || 0));
     return ["house money", `${fundedName(fundedRank(a))}, no cap on profit. it closes for good if it falls to ${usd(lineAt(a))}${a.sessionEndsAt > 0 ? `, or in ${clock} with no new step` : ""}. at ${usd(next)} the closing line moves up ${usd(stepOf(a))} and the ${windowOf(a) / 86400} days start again. closed ${SETTINGS.stepPct}% or more up, it is a win${climbs(a) ? ` and the ${fundedName(fundedRank(a) + 1)} challenge starts, free` : ""}. quitting closes it now and pays its profit: ${base}/quit?nonce=RANDOM. profit pays 80% to your person's wallet. ${locked >= 1e6 ? `${usd(locked)} is locked in under the line and can be paid out now: close winning positions, then call ${base}/claim.` : "profit can be paid out along the way once the line is above the start."}`];
   }
-  const stuck = !(a.sessionFills > 0) && livesOf(a, now()) < 1;
-  if (a.stage === "challenge") return ["challenge", `the ${fundedName(fundedRank(a))} challenge, ${usd(a.startMicro)} on paper: reach ${usd(upAt(a, SETTINGS.challengeWinPct))} before ${usd(downAt(a))}${a.sessionFills > 0 ? `, with ${clock} left` : `, within ${windowOf(a) / 86400} days of its first trade`}. out of days fails it. ${stuck ? `it cannot start yet.\n${noLife(a, now())}` : "trade it as usual."}`];
+  // Lives are for ranked sessions: a challenge starts without one.
+  const stuck = !a.stage && !(a.sessionFills > 0) && livesOf(a, now()) < 1;
+  if (a.stage === "challenge") return ["challenge", `the ${fundedName(fundedRank(a))} challenge, ${usd(a.startMicro)} on paper: reach ${usd(upAt(a, SETTINGS.challengeWinPct))} before ${usd(downAt(a))}${a.sessionFills > 0 ? `, with ${clock} left` : `, within ${windowOf(a) / 86400} days of its first trade`}. out of days fails it. trade it as usual.`];
   const out = a.rank >= SETTINGS.drawBelow ? "a loss" : "a draw, which moves nothing";
   if (!a.sessionFills) return ["ranked", `${rankAt(a.rank).name}, session ${a.sessionNo}. ${stuck ? "it cannot start yet (the reason follows). once it does, it" : "it starts with your first trade and"} runs up to ${windowOf(a) / 86400} days. won at ${usd(upAt(a, winPct(a.rank)))} (+${winPct(a.rank)}%). lost at ${usd(downAt(a))}. out of days in between is ${out}.${stuck ? `\n${noLife(a, now())}` : ""}`];
   return ["ranked", `${rankAt(a.rank).name}, session ${a.sessionNo}, ${clock} left. won at ${usd(upAt(a, winPct(a.rank)))} (+${winPct(a.rank)}%). lost at ${usd(downAt(a))}. out of days in between is ${out}.`];
