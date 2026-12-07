@@ -1421,6 +1421,8 @@ async function view(ctx: any, bot: any) {
     if (await stopped(ctx, bot.botId, acct, m.marked, t)) {
       acct = await ctx.bounded.get(`accounts/${bot.botId}`); positions = await openPositions(ctx, bot.botId);
       m = mark(acct.cashMicro, positions, await marks(ctx, positions.map(keyOf)));
+      // What phoenix closed changed the room of the perps that are left: their stops go to where the line is now.
+      if (!acct.stopped) await moveStops(ctx, bot.botId, acct, m.marked, m.equity, t, true).catch(() => "");
     }
   }
   // A prediction whose market closed is asked for its result on each check, and pays out once it is in.
