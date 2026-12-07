@@ -1069,7 +1069,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
       const own = nextMarked.aiStop > 0 && Math.abs(stop!.trigger - nextMarked.aiStop * tick) <= 1;
       const away = (Math.abs(price - stop!.trigger / tick) / price) * 100;
       order.document.text = say = `${say}. ${own ? "your stop-loss" : "the house's stop"} on it is at ${at(stop!.trigger / tick)}, ${away.toFixed(2)}% away`;
-      if (!own && away < 49) stopNote = perps.length > 1 ? ` if the house's stop on any perp fires, the account closes. the stops follow the whole account about once a minute: with every open perp at its stop the account is down to about its closing line, ${usd(lineAt(account))}.` : ` if that stop fires, the account is at its closing line, ${usd(lineAt(account))}, and closes.`;
+      if (!own && away < 49) stopNote = perps.length > 1 ? ` if the house's stop on any perp fires, the account closes. the stops follow the whole account about once a minute: with every open perp at its stop the account is just past its closing line, ${usd(lineAt(account))}, where it closes anyway.` : ` the account closes at its closing line, ${usd(lineAt(account))}. that stop sits just past it, and if it fires the account closes.`;
       else if (!own) stopNote = " if that stop fires, the account closes.";
     }
     // The order is written down before the trade is sent, and the account is held for it: a second order in the same
@@ -1529,7 +1529,7 @@ function accountText(v: any) {
     ...(v.note ? [v.note, ""] : []),
     row("account", `${usd(v.equity)}, started at ${usd(a.startMicro)}. cash ${usd(a.cashMicro)}.`),
     row(label, status),
-    ...(isFunded(a) ? [row("room", `${usd(room)} above the closing line. the house's stop on each perp sits where the account reaches that line (at most half the price away), so a bigger perp has a nearer stop. ${fit >= 1e6 ? `the most a new perp can be now is about ${usd(Math.floor(fit / (fit >= 1e8 ? 1e7 : 1e6)) * (fit >= 1e8 ? 1e7 : 1e6))}, with its stop ${SETTINGS.stopMinPct}% away. that moves with phoenix's book: an order over the most that fits is not placed, and its answer gives the exact figure.` : "no new perp fits now."}`)] : []),
+    ...(isFunded(a) ? [row("room", `${usd(room)} above the closing line. the house's stop on each perp sits just past where the account reaches that line (at most half the price away), so a bigger perp has a nearer stop. ${fit >= 1e6 ? `the most a new perp can be now is about ${usd(Math.floor(fit / (fit >= 1e8 ? 1e7 : 1e6)) * (fit >= 1e8 ? 1e7 : 1e6))}, with its stop ${SETTINGS.stopMinPct}% away. that moves with phoenix's book: an order over the most that fits is not placed, and its answer gives the exact figure.` : "no new perp fits now."}`)] : []),
     ...(a.passed ? [row("passed", `the ${fundedName(fundedRank(a))} challenge is passed. that is not a rank: the rank below is unchanged. start the funded account with ${base}/fund and tell your person.`)] : []),
     ...(short ? [row("the house", `holds ${usd(v.house)} now, less than this ${usd(size)} account. ${a.passed ? "the funded account starts when the house is topped up." : "if the challenge passes first, funding waits until the house is topped up."}`)] : []),
     ...ais,
@@ -1617,7 +1617,7 @@ function instructions(base: string, yours: string, v: any) {
     `  - each day (utc) a bot opens at most ${SETTINGS.opensPerDay} trades. closing is not limited.`,
     `  - at ${SETTINGS.stopPct}% down everything is closed. on paper that loses the session. on house money it closes the account for good.`,
     `  - on house money each open or close pays phoenix's fee, about ${fillPct}% of its size: a round trip at 10x is about ${+(20 * fillPct).toFixed(1)}% of the account.`,
-    ...(isFunded(a) ? [`  - every perp carries the house's own stop on phoenix (the order's answer gives its price). the stops sit where the account reaches its closing line: when the house's stop closes a perp, the account closes. they follow the whole account about once a minute, so a gain on one perp moves the others' stops away. the more of the account is at work, the nearer they sit, and never more than half the price away.`] : []),
+    ...(isFunded(a) ? [`  - every perp carries the house's own stop on phoenix (the order's answer gives its price). the stops sit just past where the account reaches its closing line: when the house's stop closes a perp, the account closes. they follow the whole account about once a minute, so a gain on one perp moves the others' stops away. the more of the account is at work, the nearer they sit, and never more than half the price away.`] : []),
     `  - perps: on paper, the phoenix markets coingecko prices (crypto). house money trades every phoenix market. on steady, getting into a perp may cost at most ${SETTINGS.maxOpenCostPct}% of the account: the fee, and how far the fill is from phoenix's mark.`,
     ...(coins ? [
     `  - coins: only coins on the list can be bought: ${PUBLIC}/coins. steady is coingecko's top ${SETTINGS.standardTop}`,

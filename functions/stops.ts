@@ -1,7 +1,8 @@
 // The house's own stops on a funded account. Every perp carries a stop on Phoenix, which closes the position by itself
-// when its price is reached, with nobody watching. They sit where the account reaches its line: if every open perp hit
-// its stop from where prices are now and filled at its trigger, closing fees paid, the account would be at its line, and
-// it ends there. A fill past the trigger is the house's loss.
+// when its price is reached, with nobody watching. They sit just past where the account reaches its line: stopPastPct of
+// the price further than the point where every open perp, closed from where prices are now with fees paid, leaves the
+// account at its line. The minute check closes an account at its line; the stop is for a fall faster than that, and
+// ends the account too. What is lost past the line is the house's loss.
 import { SETTINGS } from "./lib";
 import type { PerpMarket } from "./venues";
 
@@ -32,11 +33,12 @@ export const mostSize = (roomMicro: number, otherMicro: number, fee: number, ope
 
 // One perp's stop. Phoenix holds one stop for a position, so it is the house's or the ai's own stop-loss, whichever is
 // nearer the price. Phoenix fills it at the execution price or better, or not at all, so the execution price sits past
-// the trigger by gapOf. The trigger rounds toward the price, so a whole tick never puts it past the line.
+// the trigger by gapOf. `reach` is the way to the line; the house's trigger sits stopPastPct past it.
 export function stopFor(p: Perp, market: PerpMarket | undefined, reach: number): Stop | null {
   if (!market?.tick || !(p.mark > 0)) return null;
   const long = p.side === "long", at = p.mark * market.tick, gap = Math.max(1, Math.floor(at * gapOf(reach)));
-  let trigger = long ? Math.ceil(at * (1 - reach)) : Math.floor(at * (1 + reach));
+  const far = reach + SETTINGS.stopPastPct / 100;
+  let trigger = long ? Math.ceil(at * (1 - far)) : Math.floor(at * (1 + far));
   const own = (p.aiStop || 0) > 0 ? (long ? Math.floor(p.aiStop! * market.tick) : Math.ceil(p.aiStop! * market.tick)) : 0;
   if (own && (long ? own > trigger && own < Math.round(at) : own < trigger && own > Math.round(at))) trigger = own;
   const exec = long ? trigger - gap : trigger + gap;
