@@ -109,6 +109,7 @@ WAITING ORDERS: STOP-LOSS, TAKE-PROFIT, LIMIT
     take-profit on a SOL long     <link>/order?action=close&asset=SOL&above=200&nonce=RANDOM
     stop-loss on a SOL short      <link>/order?action=close&asset=SOL&above=200&nonce=RANDOM
     long SOL if it dips to 175    <link>/order?action=long&asset=SOL&usd=100&below=175&nonce=RANDOM
+    long SOL with both levels     <link>/order?action=long&asset=SOL&usd=100&stop=160&take=190&nonce=RANDOM   (set with the fill)
 {coins}    take-profit on half a coin    <link>/order?action=sell&asset=wif&usd=20&above=2.4&nonce=RANDOM
     see them                      <link>/waiting
     cancel one                    <link>/cancel?id=ID&nonce=RANDOM
