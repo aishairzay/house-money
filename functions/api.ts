@@ -81,15 +81,17 @@ async function signedBy(address: string, signed: string, url: URL, sig: string) 
 // Who is calling a bot, and which bot. Every bot route goes through here. Its ai calls with the bot's link key (in the
 // path, k/<key>/..., or the x-bot-key header) or, for a bot that holds its own key, signed with that key (b/<id>/...).
 // Its owner calls from the site through the `owner` function (functions/owner.ts), which names the bot it let in.
-type Caller = { bot: any; by: "ai" | "owner"; base: string; route: string };
+// `yours` is how a reply names the caller's link: "<your link>" when the key is in the path, so a reply that is logged
+// or relayed never carries the key. Only the instructions page spells the link out.
+type Caller = { bot: any; by: "ai" | "owner"; base: string; yours: string; route: string };
 async function whoCalls(ctx: any, req: Request, url: URL, parts: string[], ownerOf: string): Promise<Caller | Response> {
   const api = `https://functions.bounded.sh/apps/${ctx.appId}/api`;
   if (parts[0] === "b" || parts[0] === "o") {
     const botId = parts[1] || "", base = `${api}/${parts[0]}/${botId}`, route = parts[2] || "";
     const bot = /^[A-Za-z0-9_-]{1,40}$/.test(botId) ? await ctx.bounded.get(`bots/${botId}`) : null;
-    if (parts[0] === "b") return (await signedBy(bot?.signer || "", parts.join("/") + url.search, url, req.headers.get("x-sig") || "")) ? { bot: { ...bot, botId }, by: "ai", base, route } : text(HOW_TO_SIGN(base, botId), 401);
+    if (parts[0] === "b") return (await signedBy(bot?.signer || "", parts.join("/") + url.search, url, req.headers.get("x-sig") || "")) ? { bot: { ...bot, botId }, by: "ai", base, yours: base, route } : text(HOW_TO_SIGN(base, botId), 401);
     if (!bot || ownerOf !== botId) return text("that did not come from this bot's owner.", 401);
-    return { bot: { ...bot, botId }, by: "owner", base, route };
+    return { bot: { ...bot, botId }, by: "owner", base, yours: base, route };
   }
   const header = req.headers.get("x-bot-key") || "";
   const key = header || parts[1] || "";
@@ -108,7 +110,8 @@ async function whoCalls(ctx: any, req: Request, url: URL, parts: string[], owner
     return text(`this key is not connected to a bot yet. send your person this approve link (safe to send, it holds no secret): ${approve}\nthey open it, sign in, connect their x account and press connect. if they say the bot already has ${SETTINGS.maxAIs} ais, they turn one off on the bot's page first. then read this link again.`); // 200: many ai fetch tools drop the text of an error
   }
   if (!bot) return text(`that link is not a bot. get a key at ${api}/connect`, 401);
-  return { bot, by: "ai", base: `${api}/${header ? "k" : "k/" + key}`, route: (header && parts[1] !== header ? parts[1] : parts[2]) || "" };
+  const base = `${api}/${header ? "k" : "k/" + key}`;
+  return { bot, by: "ai", base, yours: header ? base : "<your link>", route: (header && parts[1] !== header ? parts[1] : parts[2]) || "" };
 }
 
 async function ensureAccount(ctx: any, bot: any) {
@@ -1507,7 +1510,7 @@ function houseLine(held: number) {
 }
 
 // The bot's link: what is true now, then what to do first, then the urls, then the rules. Buying a challenge comes last.
-function instructions(base: string, v: any) {
+function instructions(base: string, yours: string, v: any) {
   const a = v.acct, coins = coinsFor(a, v.botId);
   return [
     `house money: the account of bot "${a.name}" for @${a.xHandle}`,
@@ -1526,6 +1529,7 @@ function instructions(base: string, v: any) {
     "  every call is a GET to one of these urls. replies are plain text. add &format=json for json.",
     "  every order and every change needs nonce=RANDOM: a new random value each time. the same",
     "  nonce twice does nothing, so a retry is always safe.",
+    ...(yours === base ? [] : [`  a reply writes ${yours} for ${base} , so it never repeats your key.`]),
     "",
     "  look",
     `    the account           ${base}/account`,
@@ -1792,7 +1796,7 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
     }
     const who = await whoCalls(ctx, req, url, parts, ownerOf);
     if (who instanceof Response) return who;
-    const { bot, by, base, route } = who;
+    const { bot, by, base, yours, route } = who;
     const signedMode = parts[0] === "b";
     // Only the ai trades. The owner switches mode, steps down, starts the funded account and pays out.
     if (by === "owner" && (route === "order" || route === "cancel" || route === "move")) return text("only the ai trades this bot.", 403);
@@ -1810,7 +1814,7 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       const read = route === "account" && isFunded(v.acct) ? await desk(ctx, v.acct.seat) : null;
       const held = read?.address ? read : null; // no address means the chain read failed
       if (wantsJson) return json({ account: { ...clean(v.acct), equityMicro: v.equity, exposureMicro: v.exposure }, positions: v.positions.map(clean), orders: v.orders.map(clean), note: v.note, ...(held ? { onChain: { usdcMicro: held.usdcMicro, phoenixMicro: held.perpsMicro, address: held.address } } : {}) });
-      if (route === "") return text(instructions(base, v) + (signedMode ? "\n\n" + SIGNING + "\n\n" + OWN(ctx.appId, base.split("/b/")[0]) : ""));
+      if (route === "") return text(instructions(base, yours, v) + (signedMode ? "\n\n" + SIGNING + "\n\n" + OWN(ctx.appId, base.split("/b/")[0]) : ""));
       return text([
         accountText(v),
         ...(held ? [`on chain now: ${usd(held.usdcMicro)} usdc in the account and ${usd(held.perpsMicro)} on phoenix (${held.address}).`] : []),
@@ -1824,9 +1828,9 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       const page = rows(await ctx.bounded.get(`accounts/${bot.botId}/orders`, { ...(before > 0 ? { filter: { ts: { $lt: before } } } : {}), sort: { ts: -1 }, limit: 50 }));
       const full = page.length === 50, last = page[page.length - 1]?.ts;
       const shown = full && page.some((o) => o.ts !== last) ? page.filter((o) => o.ts !== last) : page;
-      const more = full ? `${base}/orders?before=${shown.length < page.length ? last + 1 : last}` : "";
-      if (wantsJson) return json({ orders: shown.map(clean), more });
-      return text([shown.length ? `orders, newest first:` : "no orders" + (before ? " before that." : " yet."), ...shown.map(orderLine), ...(more ? [`older: ${more}`] : [])].join("\n"));
+      const more = full ? `/orders?before=${shown.length < page.length ? last + 1 : last}` : "";
+      if (wantsJson) return json({ orders: shown.map(clean), more: more && base + more }); // a program follows this one
+      return text([shown.length ? `orders, newest first:` : "no orders" + (before ? " before that." : " yet."), ...shown.map(orderLine), ...(more ? [`older: ${yours}${more}`] : [])].join("\n"));
     }
     if (route === "markets") {
       const b = await marketsBoard(ctx);
@@ -1861,21 +1865,21 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       const q = new URLSearchParams(url.searchParams);
       if (req.method === "POST") { try { const b = JSON.parse(await req.text()); for (const k of Object.keys(b || {})) q.set(k, String(b[k])); } catch { /* query only */ } }
       let out: Out;
-      try { out = q.get("above") || q.get("below") ? await waitOrder(ctx, bot, q, base) : await placeOrder(ctx, bot, q, 0, undefined, base); }
+      try { out = q.get("above") || q.get("below") ? await waitOrder(ctx, bot, q, yours) : await placeOrder(ctx, bot, q, 0, undefined, yours); }
       catch (e: any) { out = { ok: false, status: "error", text: `a venue did not answer (${String(e?.message || e).slice(0, 120)}). nothing happened. try again with a new nonce.` }; }
       return wantsJson ? json(out, out.status === "error" ? 400 : 200) : text(out.text, out.status === "error" ? 400 : 200);
     }
     if (route === "waiting") {
       const list = (await waitingOf(ctx, bot.botId)).sort((x, y) => x.at - y.at);
       if (wantsJson) return json({ waiting: list.map((w) => ({ id: posId(w), text: w.text, at: w.at })) });
-      return text(list.length ? ["waiting orders:", ...list.map((w) => `  ${posId(w)}  ${w.text}  (set ${when(w.at)})`), `cancel one: ${base}/cancel?id=ID&nonce=RANDOM`].join("\n") : "no waiting orders.");
+      return text(list.length ? ["waiting orders:", ...list.map((w) => `  ${posId(w)}  ${w.text}  (set ${when(w.at)})`), `cancel one: ${yours}/cancel?id=ID&nonce=RANDOM`].join("\n") : "no waiting orders.");
     }
     if (route === "cancel") {
       const id = url.searchParams.get("id") || "", nonce = url.searchParams.get("nonce") || "";
       if (!/^[A-Za-z0-9_-]{1,40}$/.test(nonce)) return text("add nonce=<a new random value>.", 400);
       try { await ctx.bounded.set(`accounts/${bot.botId}/nonces/${nonce}`, { ts: now() }); } catch { return text("this nonce was already used, so nothing new happened."); }
       const w = /^w[0-9]{1,30}$/.test(id) ? await ctx.bounded.get(`waiting/${id}`) : null;
-      if (!w || w.botId !== bot.botId) return text(`no waiting order ${id}. see ${base}/waiting`, 404);
+      if (!w || w.botId !== bot.botId) return text(`no waiting order ${id}. see ${yours}/waiting`, 404);
       await ctx.bounded.delete(`waiting/${id}`);
       await waitingRow(ctx, bot.botId, { ...w, who: bot.who || "" }, "cancelled", nonce);
       await syncOwn(ctx, bot.botId);
@@ -1888,7 +1892,7 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       if ((above > 0) === (below > 0)) return text("use one of above=<price> or below=<price>.", 400);
       try { await ctx.bounded.set(`accounts/${bot.botId}/nonces/${nonce}`, { ts: now() }); } catch { return text("this nonce was already used, so nothing new happened."); }
       const w = /^w[0-9]{1,30}$/.test(id) ? await ctx.bounded.get(`waiting/${id}`) : null;
-      if (!w || w.botId !== bot.botId) return text(`no waiting order ${id}. see ${base}/waiting`, 404);
+      if (!w || w.botId !== bot.botId) return text(`no waiting order ${id}. see ${yours}/waiting`, 404);
       const moved = w.text.replace(/at or (below|above) \S+$/, `at or ${below > 0 ? "below " + below : "above " + above}`);
       await ctx.bounded.set(`waiting/${id}`, { above, below, text: moved });
       await waitingRow(ctx, bot.botId, { ...w, above, below, text: moved, who: bot.who || "" }, "moved", nonce);
@@ -1896,7 +1900,7 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       return text(`moved: ${moved}.${on}${await stopLoss(ctx, bot.botId, { ...w, above, below })} if the price is already past it, it is sent at the next check.`);
     }
     if (route === "fund") {
-      const out = await fund(ctx, bot, base);
+      const out = await fund(ctx, bot, yours);
       return wantsJson ? json(out, out.status) : text(out.text, out.status);
     }
     if (route === "name") {
@@ -1905,14 +1909,14 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       if (bot.link === "first") return text("you are this bot's first ai, from before ais had names. to get a name, get a new key at " + base.split("/k")[0] + "/connect?name=YOUR_NAME and send your person its link.");
       if (bot.who) return text(`you are "${bot.who}" on this bot. the name stays.`);
       const name = aiName(url.searchParams.get("name"));
-      if (!name) return text(`give a short name your person will know you by: ${base}/name?name=claude (letters, digits and dashes).`, 400);
+      if (!name) return text(`give a short name your person will know you by: ${yours}/name?name=claude (letters, digits and dashes).`, 400);
       const mine = freeName(name, (await linksOf(ctx, bot.botId)).filter((l) => hashOf(l) !== bot.link));
       await ctx.bounded.set(`links/${bot.link}`, { name: mine });
       return text(`you are "${mine}" on this bot. everything you do here shows that name.`);
     }
     if (route === "post") {
       const link = url.searchParams.get("url") || "";
-      if (!link) { const a = await ctx.bounded.get(`accounts/${bot.botId}`); const look = a?.postId ? await xLook(ctx, bot.botId, a) : null; return text(a ? postOffer(look && !look.wait ? await markNow(ctx, bot.botId, look.a) : a, bot.botId, `${base}/post`) : "trade once first. then a post can give a life back."); }
+      if (!link) { const a = await ctx.bounded.get(`accounts/${bot.botId}`); const look = a?.postId ? await xLook(ctx, bot.botId, a) : null; return text(a ? postOffer(look && !look.wait ? await markNow(ctx, bot.botId, look.a) : a, bot.botId, `${yours}/post`) : "trade once first. then a post can give a life back."); }
       const out = await usePost(ctx, bot.botId, link);
       return wantsJson ? json(out) : text(out.text);
     }
@@ -1972,7 +1976,7 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       const msg = `stepped down to ${rankAt(next.rank).name}. session ${next.sessionNo} has started, ${usd(next.startMicro)} paper.${gaveUp ? " the session you left counts as a loss." : ""}`;
       return wantsJson ? json({ ok: true, text: msg, account: clean(next) }) : text(msg);
     }
-    return text("unknown route. open " + base + " for the instructions.", 404);
+    return text("unknown route. open " + yours + " for the instructions.", 404);
   } catch (e: any) {
     return json({ error: String(e?.message || e).slice(0, 300) }, 500);
   }
