@@ -420,7 +420,7 @@
     "OWNER_DESK": "7kf6yKHeaUiXf8K9SLiqz4uzDT8iisrpparUiG51nAHn"
   },
   "seats/$seatId": {
-    "description": "No seat can be named house: a seat's account is named after it, and house is the house account. A person's wallet takes a seat for one bot: it pays the entry fee into the house account and becomes the only wallet that seat's profits can be paid to. standard (shown as steady) costs 4% of the account, wide (shown as hardcore) 8%. A seat with no fee is an earned seat: the person's wallet can take the funded I one, the engine takes any of them for the person, and the engine funds it only after the bot passed that rank's challenge.",
+    "description": "No seat can be named house: a seat's account is named after it, and house is the house account. A person's wallet takes a seat for one bot: it pays the entry fee into the house account and becomes the only wallet that seat's profits can be paid to. standard (shown as steady) costs 8% of the account, wide (shown as hardcore) 15%. A seat with no fee is an earned seat: the person's wallet can take the funded I one, the engine takes any of them for the person, and the engine funds it only after the bot passed that rank's challenge.",
     "onchain": true,
     "fields": {
       "botId": "String!",
@@ -432,7 +432,7 @@
     },
     "rules": {
       "read": "true",
-      "create": "$seatId != \"house\" && (@newData.owner == @user.address || (@user.address == @const.ENGINE && @newData.fee == 0)) && (@newData.stack == 100000000 || @newData.stack == 1000000000 || @newData.stack == 5000000000 || @newData.stack == 25000000000 || @newData.stack == 50000000000) && ((@newData.tier == \"standard\" && @newData.fee * 100 == @newData.stack * 4) || (@newData.tier == \"wide\" && @newData.fee * 100 == @newData.stack * 8) || (@newData.tier == \"standard\" && @newData.fee == 0 && (@newData.stack == 100000000 || @user.address == @const.ENGINE))) && @newData.at >= @time.now - 120 && @newData.at <= @time.now + 120",
+      "create": "$seatId != \"house\" && (@newData.owner == @user.address || (@user.address == @const.ENGINE && @newData.fee == 0)) && (@newData.stack == 100000000 || @newData.stack == 1000000000 || @newData.stack == 5000000000 || @newData.stack == 25000000000 || @newData.stack == 50000000000) && ((@newData.tier == \"standard\" && @newData.fee * 100 == @newData.stack * 8) || (@newData.tier == \"wide\" && @newData.fee * 100 == @newData.stack * 15) || (@newData.tier == \"standard\" && @newData.fee == 0 && (@newData.stack == 100000000 || @user.address == @const.ENGINE))) && @newData.at >= @time.now - 120 && @newData.at <= @time.now + 120",
       "update": "false",
       "delete": "false"
     },
