@@ -141,7 +141,8 @@
       "lives": "UInt?",
       "postId": "String?",
       "boost": "Bool?",
-      "coins": "Bool?"
+      "coins": "Bool?",
+      "testPass": "Bool?"
     },
     "indexes": [
       "xId",

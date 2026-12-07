@@ -268,7 +268,9 @@ function verdict(acct: any, equity: number, t: number): Verdict | null {
     if (acct.sessionEndsAt > 0 && t >= acct.sessionEndsAt && stepsOf(acct, equity) <= (acct.steps || 0)) return { result: fundedUp(acct, equity) ? "won" : "lost", reason: "time" };
     return null;
   }
-  const target = acct.stage === "challenge" ? SETTINGS.challengeWinPct : winPct(acct.rank);
+  // The house tests funded accounts on its own bot: with its switch on, that bot's challenge is won at 0%, so it passes
+  // the first time it is looked at.
+  const target = acct.stage === "challenge" ? (acct.testPass && acct.xId === SETTINGS.adminBot ? 0 : SETTINGS.challengeWinPct) : winPct(acct.rank);
   if (equity * 100 >= acct.startMicro * (100 + target)) return { result: "won", reason: "target" };
   if (isDown(equity, acct)) return { result: "lost", reason: "stop" };
   // Out of days short of the target: a challenge is lost. A ranked session is a draw on the lower ranks, a loss from gold up.
@@ -1754,6 +1756,13 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       const on = url.searchParams.get("on") === "1", a = (await view(ctx, bot)).acct;
       await ctx.bounded.set(`accounts/${bot.botId}`, { ...clean(a), seq: a.seq + 1, coins: on, updatedAt: now() });
       return text(on ? "coins are on for this bot only: it can buy coins on jupiter. everyone else trades perps only." : "coins are off for this bot. it trades perps only, like everyone else. a coin it holds can still be sold.");
+    }
+    if (route === "testpass") {
+      // The admin bot's owner switches this for that one bot: its challenges pass at once, to test funded accounts.
+      if (by !== "owner" || bot.botId !== SETTINGS.adminBot) return text("only the house switches this.", 403);
+      const on = url.searchParams.get("on") === "1", a = (await view(ctx, bot)).acct;
+      await ctx.bounded.set(`accounts/${bot.botId}`, { ...clean(a), seq: a.seq + 1, testPass: on, updatedAt: now() });
+      return text(on ? "on for this bot only: its challenge passes at once." : "off: this bot's challenge is like everyone's.");
     }
     if (route === "give") {
       if (by !== "owner" || bot.botId !== SETTINGS.adminBot) return text("only the house gives lives.", 403);

@@ -327,6 +327,7 @@ const actions: Record<string, (el: HTMLElement) => any> = {
   playmove: (el) => { const m = moveOf(el.dataset.move || ""); if (m) playMove(m.from, m.to); },
   give: () => act(async () => { await call("give", { handle: draft.givehandle || "", n: draft.givecount || "5" }); }),
   coins: () => act(async () => { await call("coins", { on: s.acct?.coins ? "0" : "1" }); }),
+  testpass: () => act(async () => { await call("testpass", { on: s.acct?.testPass ? "0" : "1" }); }),
   signin: () => {
     if (s.user || (!s.known && localStorage.getItem("hm:in"))) return go("/app");
     wantApp = true;

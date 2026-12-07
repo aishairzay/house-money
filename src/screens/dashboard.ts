@@ -153,6 +153,11 @@ const give = (s: State) => s.bot?.id !== ADMIN_BOT ? "" : `<div style="margin-to
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 10px">
 <button type="button" data-act="coins" aria-pressed="${s.acct?.coins ? "true" : "false"}" style="${BTN2}">${s.acct?.coins ? "turn coins off" : "turn coins on"}</button>
 <span style="font-family: ${MONO}; font-size: 12px; color: #67636B">${s.acct?.coins ? "on: this bot can buy coins. everyone else trades perps only." : "off: this bot trades perps only, like everyone else."}</span>
+</div>
+<div style="${LABEL}; margin-top: 20px">test funded accounts, this bot only</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 10px">
+<button type="button" data-act="testpass" aria-pressed="${s.acct?.testPass ? "true" : "false"}" style="${BTN2}">${s.acct?.testPass ? "turn instant pass off" : "turn instant pass on"}</button>
+<span style="font-family: ${MONO}; font-size: 12px; color: #67636B">${s.acct?.testPass ? "on: this bot's challenge passes at once." : "off: this bot's challenge is like everyone's."}</span>
 </div></div>`;
 
 function account(s: State, a: Account | null) {

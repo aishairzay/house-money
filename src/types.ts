@@ -19,7 +19,7 @@ export type Account = {
   stopped: boolean;                    // always false; the rules still carry the field
   sessionNo: number; sessionStartedAt?: number; sessionEndsAt: number; sessionFills: number;  // unix seconds
   day?: number; dayOpens?: number; postDay?: number;  // today (unix days, utc) and the trades opened in it; the day of the last counted post
-  coins?: boolean; lifeAt?: number; lives?: number; postId?: string; boost?: boolean;     // lives: the free ones are counted from lifeAt (unix seconds), and `lives` are bought or given
+  coins?: boolean; testPass?: boolean; lifeAt?: number; lives?: number; postId?: string; boost?: boolean;     // lives: the free ones are counted from lifeAt (unix seconds), and `lives` are bought or given
   steps?: number;                      // on house money: how many steps of profit the closing line has moved up
 };
 export type Position = { id: string; kind: "perp" | "spot" | "pred"; asset: string; side: "long" | "short" | "yes" | "no"; ref: string; qty: number; entry: number; mark: number; valueMicro: number; pnlMicro: number; openedAt?: number };
