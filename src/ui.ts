@@ -22,7 +22,9 @@ export const RANKS = [
 export const FUNDED = ["I", "II", "III", "IV", "V"].map((n, i) => ({ name: "funded " + n, short: n, stack: RANKS[i].stack }));
 // The funded rank of a challenge or funded account, by its size.
 export const fundedOf = (micro: number) => FUNDED.find((f) => f.stack * 1e6 === micro) || FUNDED[0];
-export const X_US = "housemoneygg"; // our account on x
+export const X_US = "housemoneydotgg"; // our account on x
+// The small x mark at the bottom of every page: it opens our account.
+export const xLink = () => `<a href="https://x.com/${X_US}" target="_blank" rel="noopener" aria-label="house money on x" style="display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin: -14px; color: #67636B"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>`;
 export const ADMIN_BOT = "3171901618"; // its owner can give lives (the api checks the same id)
 export const RULES = { winPcts: [3, 6, 9, 12, 15], drawBelow: 3, stopPct: 10, stepPct: 10, wins: 3, days: 7, hardcoreDays: 2, livesCap: 3, startLives: 2, markLives: 6, markPerDay: 3, packLives: 5, opensPerDay: 50, packUsd: 5, steadyX: 3, maxX: 25, challengeWinPct: 10, challengeStack: 100 };
 // Lives, as the api counts them: the free ones are the whole periods since lifeAt, up to the stage's number, plus bought
@@ -133,7 +135,7 @@ export function header(s: State, here: string) {
 }
 
 // Wraps a screen in the page ground and the 1200px container.
-export const page = (inner: string) => `<div style="min-height: 100vh; box-sizing: border-box; background: #F3F0EA; color: #1E1B22; font-family: 'Funnel Display', system-ui, sans-serif; font-weight: 300; font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums"><div style="max-width: 1200px; margin: 0 auto; padding: 0 24px 96px">${inner}</div></div>`;
+export const page = (inner: string) => `<div style="min-height: 100vh; box-sizing: border-box; background: #F3F0EA; color: #1E1B22; font-family: 'Funnel Display', system-ui, sans-serif; font-weight: 300; font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums"><div style="max-width: 1200px; margin: 0 auto; padding: 0 24px 40px">${inner}<footer style="display: flex; align-items: center; justify-content: space-between; margin-top: 96px; padding-top: 18px; border-top: 1px solid #D9D3C9; font-size: 12px; color: #67636B"><span>house money</span>${xLink()}</footer></div></div>`;
 
 // The landing's section pattern: a small label column on the left, content on the right.
 export const section = (no: string, label: string, content: string) => `<section style="display: flex; flex-wrap: wrap; gap: 24px 48px; margin-top: 88px"><div style="flex: 0 0 240px; font-size: 14px; font-weight: 500"><span style="font-family: ${MONO}; font-weight: 400; color: #67636B; margin-right: 10px">${no}</span>${label}</div><div style="flex: 1 1 560px; min-width: 0">${content}</div></section>`;

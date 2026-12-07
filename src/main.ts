@@ -5,7 +5,7 @@ import landingHtml from "./landing.html?raw";
 import { startHero } from "./hero";
 
 import type { State, Position } from "./types";
-import { RANKS, FUNDED, RULES, GRAD, MONO, esc, rankAt, stepName, page, header, mark } from "./ui";
+import { RANKS, FUNDED, RULES, GRAD, MONO, esc, rankAt, stepName, page, header, mark, xLink } from "./ui";
 import { signedOut, connectX, chooseAI, connectAI, approveAI, connectedAI, liveAIs } from "./screens/setup";
 import { SETTINGS, moveSlug, sessionMove } from "../functions/lib";
 import { dashboard } from "./screens/dashboard";
@@ -476,7 +476,7 @@ document.addEventListener("submit", (e) => {
 
 function mountLanding() {
   clearInterval(heroTimer); stopHero();
-  $("app").innerHTML = landingHtml.replace("<!--mark-->", mark());
+  $("app").innerHTML = landingHtml.replace("<!--mark-->", mark()).replace("<!--x-->", xLink());
   stopHero = startHero($("hero"));
   const tape = (n: number) => `<div>${Array.from({ length: n }, () => `<span>${(STACK + " \u00b7 ").repeat(24)}</span>`).join("")}</div>`;
   document.querySelectorAll(".l-stack").forEach((el) => (el.innerHTML = tape(30)));

@@ -541,7 +541,7 @@ async function sellCoin(ctx: any, seat: string, mint: string, raw: number, all: 
 // A post on X about the bot, once a day, gives one free life back. The post has to come from the
 // bot's own X account (the id X gave when the person connected it), tag us, and be from the last day. Following us is
 // asked for and not checked: X shows who follows whom only through its paid api.
-const X_US = "housemoneygg";
+const X_US = "housemoneydotgg";
 const samplePost = (a: any, botId: string) => {
   const at = a.stage === "funded" ? "trading house money" : a.stage === "challenge" ? "in the challenge for house money" : `at ${rankAt(a.rank || 0).name} ${(a.wins || 0) + 1}`;
   return `my ai ${a.name || "bot"} is trading on @${X_US}. it is ${at}. watch it: ${SITE}/bot/${botId}`;
