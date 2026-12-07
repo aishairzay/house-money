@@ -187,13 +187,20 @@ async function refresh() {
     if (r.account) { s.acct = r.account; s.positions = withIds(r.positions); }
   } catch { /* the page still works from stored data */ }
 }
-// No polling. The account arrives over the live subscription whenever a trade or a check writes it.
-// Coming back to the tab asks once for current prices, and the clock for "time left" ticks in the browser.
+// The account arrives over the live subscription whenever a trade or a check writes it. Coming back to the tab asks
+// once for current prices, and the clock for "time left" ticks in the browser. House money with a position open is
+// real money moving, so its page also asks for current prices every 15 seconds while it is in view.
 document.addEventListener("visibilitychange", async () => { if (!document.hidden && path().startsWith("/app/bot/") && s.acct) { await refresh(); render(); } });
 setInterval(() => {
   s.now = Math.floor(Date.now() / 1000);
   if (!document.hidden && path().startsWith("/app/bot/") && s.acct && document.activeElement?.tagName !== "SELECT") render();
 }, 60000);
+
+setInterval(async () => {
+  if (document.hidden || !path().startsWith("/app/bot/") || s.acct?.stage !== "funded" || !s.positions?.length) return;
+  await refresh();
+  if (document.activeElement?.tagName !== "SELECT") render();
+}, 15000);
 
 // What the house holds. A failed read leaves it unknown, and then nothing is said about it.
 async function loadHouse() {
