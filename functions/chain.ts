@@ -1,5 +1,6 @@
 // Calls the chain function (the engine's wallet). See chain-src/chain.ts.
 import chainFn from "../chain-src/chain";
+import { phoenixValue } from "./venues";
 const URL_ = "https://housemoney-api.bounded.page/chain";
 const at = () => Math.floor(Date.now() / 1000);
 
@@ -34,7 +35,10 @@ export const chainGet = async (ctx: any, path: string): Promise<any> => (await c
 // ok is false when a read failed: the amounts are then not zeros to act on.
 export async function desk(ctx: any, acct: string) {
   const [usdc, address] = await Promise.all([chainNumber(ctx, `desk/${acct}`, "usdc"), chainQuery(ctx, `desk/${acct}`, "address")]);
-  const perps = address ? await chainNumber(ctx, "perpsval/x", "usd", { addr: String(address) }) : null;
+  let perps = address ? await chainNumber(ctx, "perpsval/x", "usd", { addr: String(address) }) : null;
+  // perpsval answers 0, not an error, when Phoenix is down or turns the engine away. A seat's 0 is taken only when
+  // Phoenix's own answer agrees (under a dollar there); anything else is a failed read. The house trades nothing there.
+  if (perps === 0 && acct !== "house") { const v = await phoenixValue(String(address)); perps = v != null && v < 1e6 ? v : null; }
   return { ok: usdc != null && perps != null, usdcMicro: usdc ?? 0, perpsMicro: perps ?? 0, address: String(address ?? "") };
 }
 

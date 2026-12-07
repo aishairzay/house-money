@@ -366,8 +366,9 @@ const chainPath = (c: string, seat: string) => `${c}/${seat}/${c[0]}/${tag()}`;
 
 // Something in the engine failed and a person or the app's agent should look. It is written to `alarms`, and the
 // `alarm` function is queued: that function fails on purpose, which is what the platform counts and shows the agent.
-async function flag(ctx: any, kind: string, botId: string, text: string) {
-  const t = now(), id = `${t}-${kind}-${botId || "app"}`.slice(0, 80);
+// With `every`, one alarm of a kind per account in that many seconds: a second one has the same id, which the rules refuse.
+async function flag(ctx: any, kind: string, botId: string, text: string, every = 1) {
+  const t = now(), id = `${t - (t % every)}-${kind}-${botId || "app"}`.slice(0, 80);
   try {
     await ctx.bounded.set(`alarms/${id}`, { kind, botId: botId || "", text: text.slice(0, 600), at: t });
     await ctx.enqueue?.("alarm", { id, kind, text: text.slice(0, 300) });
@@ -1258,6 +1259,7 @@ async function view(ctx: any, bot: any) {
     let onChain = await real();
     if (onChain != null && isDown(onChain, acct) && !isDown(m.equity, acct)) { await new Promise((r) => setTimeout(r, 1500)); const again = await real(); onChain = again == null ? null : Math.max(onChain, again); }
     if (onChain != null) judged = Math.min(judged, onChain);
+    else await flag(ctx, "read", bot.botId, `seat ${acct.seat}: its balances could not be read on chain (phoenix may be down or limiting the engine), so it is judged on its record until they can. this repeats at most every 10 minutes while it lasts.`, 600);
   }
   const over = was || busy(acct) ? null : verdict(acct, judged, t);
   if (lostLife(acct, over)) acct = await withMark(acct, t);

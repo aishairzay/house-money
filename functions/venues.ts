@@ -54,6 +54,17 @@ export async function phoenixPositions(authority: string): Promise<Record<string
   } catch { return null; }
 }
 
+// What an address is worth on Phoenix by Phoenix's own answer, in millionths: 0 when it holds no account there, null
+// when Phoenix could not be read. The second source for a perpsval 0 (see desk).
+export async function phoenixValue(authority: string): Promise<number | null> {
+  try {
+    const s = await getJson(`${PHX}/trader/state/${authority}?traderPdaIndex=0`);
+    const sub = (s?.snapshot?.subaccounts || []).find((x: any) => Number(x.subaccountIndex) === 0);
+    const v = Number(sub ? sub.margin?.portfolioValue?.value ?? sub.collateral : 0);
+    return Number.isFinite(v) ? v : null;
+  } catch { return null; }
+}
+
 export async function perpBook(symbol: string): Promise<{ bids: [number, number][]; asks: [number, number][] }> {
   return getJson(`${PHX}/view/orderbook/${symbol}`);
 }
