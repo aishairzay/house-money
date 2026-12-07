@@ -823,9 +823,11 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
     if (levels && action !== "close" && acct.tier !== "wide" && cost * 100 > acct.equityMicro * SETTINGS.maxOpenCostPct) return refuse(`getting into that on phoenix's ${name} book would cost ${usd(cost)} right now (the fee, and how far the fill is from phoenix's mark), over ${SETTINGS.maxOpenCostPct}% of the account. try a smaller size.`);
     price = filled;
     sizeMicro = Math.round(qty * price * 1e6);
-    const fee = Math.round(sizeMicro * market.takerFee);
-    real = { venue: "phoenix", ref, lots: lots(qty), feeMicro: fee };
-    cash -= fee;
+    // What the fill cost. House money: phoenix's fee and the routing fee, both taken from the account. Paper: the fee
+    // and the slip, which is already in the price.
+    const fee = Math.round(sizeMicro * market.takerFee), route = levels ? Math.round((sizeMicro * SETTINGS.routeFeePct) / 100) : 0;
+    real = { venue: "phoenix", ref, lots: lots(qty), feeMicro: fee + route + (levels ? 0 : Math.round(Math.abs(filled - top) * qty * 1e6)) };
+    cash -= fee + route;
     if (action === "close") {
       pnlMicro = Math.round(qty * (price - cur.entry) * (cur.side === "short" ? -1 : 1) * 1e6);
       cash += pnlMicro;
@@ -919,6 +921,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
   const nextMarked = next.open ? m.marked[m.marked.length - 1] : { ...next, qty: 0, valueMicro: 0, pnlMicro: 0, mark: price };
   // An order that opens says how leveraged its position now is. A swap holds the coin itself, so it is 1x.
   if (opens) say += `, ${market ? levX(nextMarked.valueMicro, m.equity) : "1x"}`;
+  if (market) say += `, cost ${usd(real.feeMicro)}`;
   const order = { path: `accounts/${bot.botId}/orders/${t}-${nonce}`, document: { ts: t, by: "ai", ...whoOf(bot), action, asset: next.asset, usdMicro: sizeMicro, price, status: "filled", reason: "", pnlMicro, text: say, ...real } };
   const account = { ...clean(acct), seq: acct.seq + 1, cashMicro: cash, equityMicro: m.equity, exposureMicro: opens ? m.exposure : Math.min(m.exposure, acct.exposureMicro), pending: "", fills: acct.fills + 1, sessionFills: (acct.sessionFills || 0) + 1, updatedAt: t,
     day: today, dayOpens: opensToday + (opens ? 1 : 0),
@@ -1177,10 +1180,12 @@ async function stopped(ctx: any, botId: string, acct: any, marked: any[], t: num
       { path: `accounts/${botId}`, document: { ...clean(acct), seq: acct.seq + 1, cashMicro: Math.round(acct.cashMicro + pnl), equityMicro: Math.round(acct.cashMicro + pnl) + rest.reduce((n, p) => n + (p.kind === "perp" ? p.pnlMicro : p.valueMicro), 0), exposureMicro: rest.reduce((n, p) => n + Math.abs(p.valueMicro), 0), updatedAt: t } },
       ...gone.flatMap((p, i) => {
         const part = Math.round((pnl * Math.abs(p.valueMicro)) / size), price = p.entry + (part / 1e6 / p.qty) * (p.side === "short" ? -1 : 1);
+        // A stop or take-profit that fires on phoenix pays phoenix's fee only. It is already in the result read from the seat.
+        const fee = Math.round(Math.abs(p.valueMicro) * (list.find((x) => x.symbol === p.asset)?.takerFee || 0));
         return [
           { path: `accounts/${botId}/positions/${posId(p)}`, document: { ...clean(p), ...NO_STOPS, open: false, qty: 0, lots: 0, valueMicro: 0, updatedAt: t } },
           tradeWrite(botId, `${t}-stop${i}`, p, Math.abs(p.valueMicro), price, part, by(p, part), acct.sessionNo, t),
-          { path: `accounts/${botId}/orders/${t}-stop${i}`, document: { ts: t, by: by(p, part) === "house stop" ? "house" : "ai", action: "close", asset: p.asset, usdMicro: Math.abs(p.valueMicro), price, status: "filled", reason: "", pnlMicro: part, text: `${by(p, part) === "house stop" ? "the house's stop" : `your ${by(p, part)}`} on phoenix closed ${p.asset} perp ${usd(Math.abs(p.valueMicro))}` } },
+          { path: `accounts/${botId}/orders/${t}-stop${i}`, document: { ts: t, by: by(p, part) === "house stop" ? "house" : "ai", action: "close", asset: p.asset, usdMicro: Math.abs(p.valueMicro), price, status: "filled", reason: "", pnlMicro: part, feeMicro: fee, text: `${by(p, part) === "house stop" ? "the house's stop" : `your ${by(p, part)}`} on phoenix closed ${p.asset} perp ${usd(Math.abs(p.valueMicro))}, cost about ${usd(fee)}` } },
         ];
       }),
     ]);

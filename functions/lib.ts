@@ -32,6 +32,7 @@ export const SETTINGS = {
   standardTop: 100,        // the steady coins are CoinGecko's top coins by market cap, all chains, that live on solana. ranked bots trade these
   stocksTop: 60,          // the steady coins also take CoinGecko's top tokenized stocks by market cap that live on solana
   hardcoreMemes: 50,       // the hardcore coins add CoinGecko's top solana memes by market cap. no other coin can be bought
+  routeFeePct: 0.1,        // on house money, every open or close the engine sends also pays this share of its size on top of phoenix's fee: a builder fee from phoenix's routing of the platform's market orders, measured on the first live trade ($0.95 on a $949 HYPE short). a stop or take-profit that fires on phoenix pays phoenix's fee only. 0 if it is ever removed
   maxOpenCostPct: 1,       // on house money, getting into a perp may cost at most this share of the account: phoenix's fee plus how far the fill is from phoenix's mark
   paperPerpGapPct: 2,      // on paper, a perp follows the coingecko coin of its symbol, if that coin is within this of phoenix's price
   paperPerpKeepPct: 5,     // a match made before stays while it is within this, so a noisy day does not drop a perp with open positions
