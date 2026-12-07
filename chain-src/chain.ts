@@ -6,11 +6,6 @@ import { init, createWalletClient } from "@bounded-sh/server";
 import { Keypair, PublicKey, TransactionInstruction, TransactionMessage, VersionedTransaction } from "@solana/web3.js";
 import { Buffer } from "buffer";
 
-// The signing library is built for browsers and refuses to sign unless the page says it is a secure context. A
-// function is not a page and says nothing, so the engine's every signature was refused. It runs on the platform's
-// own servers over https: say so.
-(globalThis as any).isSecureContext = true;
-
 let wallet: any = null;
 async function engine(ctx: any) {
   if (!wallet) {
