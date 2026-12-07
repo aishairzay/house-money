@@ -15,7 +15,7 @@ export type Account = {
   won: number; lost: number;           // sessions over the whole season
   seasonPnlMicro: number;
   startMicro: number; cashMicro: number; equityMicro: number; exposureMicro: number;
-  stopped: boolean;                    // always false; the rules still carry the field
+  stopped: boolean;                    // true only between a stop on phoenix leaving a funded account at its line and that account ending
   sessionNo: number; sessionStartedAt?: number; sessionEndsAt: number; sessionFills: number;  // unix seconds
   day?: number; dayOpens?: number; postDay?: number;  // today (unix days, utc) and the trades opened in it; the day of the last counted post
   coins?: boolean; testPass?: boolean; lifeAt?: number; lives?: number; postId?: string; boost?: boolean;     // lives: the free ones are counted from lifeAt (unix seconds), and `lives` are bought or given

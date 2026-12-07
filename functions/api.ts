@@ -1260,9 +1260,12 @@ async function stopped(ctx: any, botId: string, acct: any, marked: any[], t: num
   const by = (p: any, part: number) => { const tick = list.find((x) => x.symbol === p.asset)?.tick || 0; return p.takeTick && part > 0 ? "take-profit" : p.aiStop > 0 && Math.abs(p.stopTick - p.aiStop * tick) <= 1 ? "stop-loss" : "house stop"; };
   let pnl = cash - acct.cashMicro;
   if (pnl < worst) { await flag(ctx, "stops", botId, `seat ${acct.seat}: positions closed on phoenix and the seat reads ${usd(pnl)} on them, worse than their stops allow (${usd(worst)}). the record uses ${usd(worst)}: check the seat.`); pnl = worst; }
+  const equity = Math.round(acct.cashMicro + pnl) + rest.reduce((n, p) => n + (p.kind === "perp" ? p.pnlMicro : p.valueMicro), 0);
   try {
     await ctx.bounded.setMany([
-      { path: `accounts/${botId}`, document: { ...clean(acct), seq: acct.seq + 1, cashMicro: Math.round(acct.cashMicro + pnl), equityMicro: Math.round(acct.cashMicro + pnl) + rest.reduce((n, p) => n + (p.kind === "perp" ? p.pnlMicro : p.valueMicro), 0), exposureMicro: rest.reduce((n, p) => n + Math.abs(p.valueMicro), 0), updatedAt: t } },
+      // An account the stop left at or under its line is `stopped`: the rules take its real, low numbers then, and it
+      // ends from them on this same check.
+      { path: `accounts/${botId}`, document: { ...clean(acct), seq: acct.seq + 1, cashMicro: Math.round(acct.cashMicro + pnl), equityMicro: equity, exposureMicro: rest.reduce((n, p) => n + Math.abs(p.valueMicro), 0), stopped: isDown(equity, acct), updatedAt: t } },
       ...gone.flatMap((p, i) => {
         const part = Math.round((pnl * Math.abs(p.valueMicro)) / size), price = p.entry + (part / 1e6 / p.qty) * (p.side === "short" ? -1 : 1);
         // Phoenix's fee on the close. It is already in the result read from the seat.
