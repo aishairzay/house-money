@@ -237,8 +237,8 @@ ${s.linksOpen ? `<ul style="list-style: none; margin: 10px 0 0; padding: 0; max-
 }
 
 function positionRow(p: Position, last: boolean, equityMicro: number) {
-  const what = p.kind === "perp" ? `${esc(p.side)} ${esc(p.asset)} perp` : p.kind === "pred" ? `${esc(p.asset)} ${esc(p.side)}` : esc(p.asset);
-  const lev = p.kind === "perp" ? levX(p.valueMicro, equityMicro) : "1x";
+  const what = p.kind === "perp" ? `${esc(p.side)} ${esc(p.asset)} perp` : p.kind === "pred" ? `${esc(p.side)} on "${esc(p.asset)}"` : esc(p.asset);
+  const lev = p.kind === "perp" ? levX(p.valueMicro, equityMicro) : p.kind === "pred" ? "" : "1x";
   const at = p.kind === "pred" ? `at ${cents(p.entry)}, now ${cents(p.mark)}` : `at ${price(p.entry)}, now ${price(p.mark)}`;
   const m = `font-family: ${MONO}; font-size: 13px`;
   return `<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px; padding: 14px 0; border-top: 1px solid #D9D3C9${last ? "; border-bottom: 1px solid #D9D3C9" : ""}">
@@ -263,7 +263,7 @@ function orderRow(o: Order, last: boolean) {
   return `<li style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding: 14px 0; border-top: 1px solid #D9D3C9${last ? "; border-bottom: 1px solid #D9D3C9" : ""}">
 <span style="flex: 0 0 44px; font-family: ${MONO}; font-size: 12px; color: #67636B">${clock(o.ts)}</span>
 <span style="flex: 0 0 auto; min-width: 40px"><span style="display: inline-block; ${who}; font-family: ${MONO}; font-size: 11px">${esc(o.who || o.by)}</span></span>
-<span style="flex: 1 1 220px; min-width: 0; font-size: 16px; overflow-wrap: anywhere">${esc(o.text.replace(/^waiting order: /, ""))}</span>
+<span style="flex: 1 1 220px; min-width: 0; font-size: 16px; overflow-wrap: anywhere">${esc(o.text.replace(o.by === "settled" ? /^settled: / : /^waiting order: /, ""))}</span>
 <span style="font-family: ${MONO}; font-size: 12px">${result}</span>
 </li>`;
 }

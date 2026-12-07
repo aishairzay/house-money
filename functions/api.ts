@@ -2,7 +2,7 @@
 // Every write goes through the app's rules: the size limit and the stop are in policy.json, not here.
 import { SETTINGS, OPEN, coinsOpen, RANKS, CLIPS, moveSlug, sessionMove, rankAt, winPct, fundedName, tierName, capX, windowOf, levX, now, rows, usd } from "./lib";
 import { chainGet, chainNumber, chainQuery, desk, engineAddress, engineState, perpsValue, phoenixSignup, send } from "./chain";
-import { COINS, USDC, coin, isPredId, jupQuote, listed, marketsBoard, marks, mintOf, perpBook, perpMarkets, perpCoins, phoenixPositions, predMarket, walk } from "./venues";
+import { COINS, USDC, coin, isPredId, jupQuote, listed, marketsBoard, marks, mintOf, perpBook, perpMarkets, perpCoins, phoenixPositions, predFee, predMarket, predTitle, walk } from "./venues";
 import { covers, mostSize, planStops, takeFor, type Stop } from "./stops";
 
 const CORS = {
@@ -786,7 +786,8 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
   const tg = await target(ctx, q, isFunded(was), coinsFor(was, bot.botId));
   if ("error" in tg) return { ok: false, status: "error", text: tg.error };
   const { action, assetIn, nonce, usdIn, isPerp, opens, market, isPred, yesNo, ref } = tg;
-  // An open perp can carry the ai's stop-loss and take-profit. They are set as its waiting closes once it fills.
+  // An open perp or prediction can carry the ai's stop-loss and take-profit. They are set as its waiting closes once it
+  // fills.
   const stopIn = Number(q.get("stop") || 0), takeIn = Number(q.get("take") || 0);
 
   if (attempt === 0) {
@@ -808,8 +809,8 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
   if (starts && !acct.stage && livesOf(acct, t) < 1) return { ok: false, status: "refused", text: `refused, and nothing happened. this trade would start a new session.\n${noLife(acct, t)}`, account: acct };
   const pid = isPerp ? "perp-" + ref : isPred ? `pred-${ref}-${yesNo}` : "spot-" + ref;
   const cur = positions.find((p) => posId(p) === pid);
-  const name = market ? market.symbol : (cur?.asset || assetIn.toLowerCase());
-  let cash = acct.cashMicro, pnlMicro = 0, sizeMicro = Math.round(usdIn * 1e6), price = 0, next: any = null, say = "", real: any = {}, opening = 0;
+  const name = market ? market.symbol : (cur?.asset || (isPred ? assetIn : assetIn.toLowerCase()));
+  let cash = acct.cashMicro, pnlMicro = 0, sizeMicro = Math.round(usdIn * 1e6), price = 0, next: any = null, say = "", real: any = {}, opening = 0, settledSale = false;
   // "not placed" is an order too big for the room left, an answer the ai acts on. The site shows it quietly.
   const refuse = async (reason: string, status = "refused"): Promise<Out> => {
     await ctx.bounded.set(`accounts/${bot.botId}/orders/${t}-${nonce}`, { ts: t, by: "ai", ...whoOf(bot), action, asset: name, usdMicro: sizeMicro, price, status, reason, pnlMicro: 0, text: `${action} ${name} ${usd(sizeMicro)}` });
@@ -862,22 +863,43 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
       next = { asset: name, kind: "perp", side: action, ref, priceKey, mark: price, qty: total, lots: lots(total), entry: ((cur?.qty || 0) * (cur?.entry || 0) + qty * price) / total, open: true, ...stopsOf(cur) };
       say = `${action} ${name} perp ${usd(sizeMicro)} at ${at(price)}`;
     }
-  } else if (isPred && action === "buy") {
-    return refuse("prediction markets are coming soon, on world.xyz.");
+  } else if (isPred && isFunded(acct)) {
+    return refuse("prediction markets are paper only, so a funded account cannot trade them.");
   } else if (isPred) {
-    // Prediction markets are coming soon on world.xyz. A paper position bought before can still be sold at its live price.
+    // A prediction fills at jupiter's live price for its side and pays jupiter's fee on top (predFee). A share pays $1 if
+    // it comes true. A settled market pays out with no fee, by itself (settlePreds) or when it is sold.
     const pm = await predMarket(ref);
-    if (!pm) return refuse("that prediction market was not found.");
-    if (!cur) return refuse(`you hold no ${yesNo} on that market.`);
-    price = pm.sell[yesNo];
-    const frac = usdIn > 0 && price > 0 ? Math.min(1, usdIn / price / cur.qty) : 1;
-    const qty = cur.qty * frac;
-    sizeMicro = Math.round(qty * price * 1e6);
-    pnlMicro = Math.round(qty * (price - cur.entry) * 1e6);
-    cash += sizeMicro;
-    real = { venue: "jupiter prediction", ref };
-    next = { ...clean(cur), qty: cur.qty - qty, open: frac < 1 };
-    say = `sold ${yesNo} on "${pm.title}" for ${usd(sizeMicro)} at ${Math.round(price * 100)}c`;
+    if (!pm) return refuse("jupiter did not answer for that market. check its id on the markets route, or try again in a minute.");
+    const cents = (x: number) => `${+(x * 100).toFixed(1)}c`;
+    if (action === "buy") {
+      if (!pm.open || (pm.closesAt > 0 && t >= pm.closesAt - SETTINGS.predLastBuySeconds)) return refuse("that market takes no new buys: it is closed or closes within a minute.");
+      price = pm.buy[yesNo];
+      const bid = pm.sell[yesNo];
+      if (!(price > 0 && price < 1)) return refuse(yesNo === "no" && !pm.buy.no && !pm.sell.no ? "that market trades yes only. its other outcome has its own id on the markets route." : `there is no ${yesNo} price on that market right now.`);
+      // A thin book is easy to push, and a paper position on one could be marked up for free.
+      if (!(bid > 0) || price - bid > SETTINGS.predSpreadMax + 1e-9) return refuse(`${yesNo} costs ${cents(price)} and sells back for ${cents(bid)} right now. a prediction needs the two within ${cents(SETTINGS.predSpreadMax)}.`);
+      if (usdIn < SETTINGS.predMinUsd) return refuse(`the smallest prediction buy is $${SETTINGS.predMinUsd}, as on jupiter.`);
+      if ((stopIn > 0 && !(stopIn < bid)) || (takeIn > 0 && !(takeIn > bid && takeIn < 1))) return refuse(`on a prediction, stop= goes under its sell price and take= over it, between 0 and 1. ${yesNo} sells at ${bid} now.`);
+      const qty = usdIn / price, total = (cur?.qty || 0) + qty, fee = predFee(qty, price);
+      cash -= sizeMicro + fee;
+      real = { venue: "jupiter prediction", ref, feeMicro: fee };
+      next = { asset: (await predTitle(ctx, pm)).slice(0, 80), kind: "pred", side: yesNo, ref, mark: bid, qty: total, entry: ((cur?.qty || 0) * (cur?.entry || 0) + qty * price) / total, open: true, closesAt: pm.closesAt };
+      say = `bought ${yesNo} on "${next.asset}" for ${usd(sizeMicro)} at ${cents(price)}`;
+    } else {
+      if (!cur) return refuse(`you hold no ${yesNo} on that market.`);
+      if (!pm.settled && (!pm.open || (pm.closesAt > 0 && t >= pm.closesAt))) return refuse("that market has closed and its result is not in yet. it pays out by itself when it is, usually within minutes.");
+      price = pm.sell[yesNo];
+      if (!pm.settled && !(price > 0)) return refuse(`nobody is buying ${yesNo} on that market right now.`);
+      const frac = usdIn > 0 && price > 0 ? Math.min(1, usdIn / price / cur.qty) : 1;
+      const qty = cur.qty * frac, fee = pm.settled ? 0 : predFee(qty, price);
+      sizeMicro = Math.round(qty * price * 1e6);
+      pnlMicro = Math.round(qty * (price - cur.entry) * 1e6);
+      cash += sizeMicro - fee;
+      real = { venue: "jupiter prediction", ref, feeMicro: fee };
+      next = { ...clean(cur), qty: cur.qty - qty, open: frac < 1 };
+      settledSale = pm.settled;
+      say = pm.settled ? `${yesNo} on "${cur.asset}" ${price ? "came true" : "did not come true"}, paid ${usd(sizeMicro)}` : `sold ${yesNo} on "${cur.asset}" for ${usd(sizeMicro)} at ${cents(price)}`;
+    }
   } else if (action === "buy") {
     // A swap fills at what Jupiter would really give for this exact amount on house money, and at CoinGecko's price less
     // a guessed cost on paper.
@@ -928,7 +950,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
   }
   if (cash < 0) return refuse(`not enough cash. you have ${usd(acct.cashMicro)}.`);
   if (opens) next.openedAt = cur?.openedAt || t;
-  const exit = opens ? "" : exitOf(via.level, cur?.side);
+  const exit = opens ? "" : settledSale ? "settled" : exitOf(via.level, cur?.side);
   if (exit) say = `${exit}: ${say}`;
 
   const after = [...positions.filter((p) => posId(p) !== pid).map((p) => ({ ...clean(p), _id: posId(p) })), ...(next.open ? [{ ...next, _id: pid }] : [])];
@@ -941,10 +963,21 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
     const margin = m.marked.reduce((sum: number, p: any) => sum + (p.kind === "perp" ? Math.abs(p.valueMicro) / lev[p.asset] : 0), 0);
     if (margin > m.equity) return refuse(`phoenix allows ${name} at most ${lev[name]}x. your perps would need ${usd(margin)} of margin, over the account's ${usd(m.equity)}.`);
   }
+  if (isPred && opens) {
+    // A prediction can lose all it cost. What the account holds in predictions fits above its closing line, so if every
+    // one paid nothing the account would still be open. The most that fits leaves a cent for the fee's rounding.
+    const held = m.marked.reduce((n: number, p: any) => n + (p.kind === "pred" ? p.valueMicro : 0), 0), room = m.equity - held - downAt(acct) + sizeMicro + real.feeMicro;
+    if (room - sizeMicro - real.feeMicro <= 0) {
+      const most = Math.floor((room - 1e4) / (1 + 0.07 * (1 - price)) / 1e4) * 1e4;
+      if (most >= SETTINGS.predMinUsd * 1e6) return refuse(`a prediction can lose all it cost, so the account holds them only above its closing line: ${usd(room)} of room is left there. the most that fits now is ${usd(most)}, plus its fee. ask for that or less.`, "not placed");
+      return refuse(`a prediction can lose all it cost, so the account holds them only above its closing line, and ${usd(Math.max(0, room))} of room is left there. no prediction fits now: sell one, or let one settle.`, "not placed");
+    }
+  }
   const nextMarked = next.open ? m.marked[m.marked.length - 1] : { ...next, qty: 0, valueMicro: 0, pnlMicro: 0, mark: price };
-  // An order that opens says how leveraged its position now is. A swap holds the coin itself, so it is 1x.
-  if (opens) say += `, ${market ? levX(nextMarked.valueMicro, m.equity) : "1x"}`;
-  if (market) say += `, cost ${usd(real.feeMicro)}`;
+  // An order that opens says how leveraged its position now is. A swap holds the coin itself, so it is 1x. A prediction
+  // has no leverage to say.
+  if (opens && !isPred) say += `, ${market ? levX(nextMarked.valueMicro, m.equity) : "1x"}`;
+  if (market || (isPred && !settledSale)) say += `, cost ${usd(real.feeMicro)}`;
   const order = { path: `accounts/${bot.botId}/orders/${t}-${nonce}`, document: { ts: t, by: "ai", ...whoOf(bot), action, asset: next.asset, usdMicro: sizeMicro, price, status: "filled", reason: "", pnlMicro, text: say, ...real } };
   const account = { ...clean(acct), seq: acct.seq + 1, cashMicro: cash, equityMicro: m.equity, exposureMicro: opens ? m.exposure : Math.min(m.exposure, acct.exposureMicro), pending: "", fills: acct.fills + 1, sessionFills: (acct.sessionFills || 0) + 1, updatedAt: t,
     day: today, dayOpens: opensToday + (opens ? 1 : 0),
@@ -967,8 +1000,12 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
   // phoenix is brought in line once both are written.
   const setLevels = async () => {
     let out = "";
-    for (const [k, v] of [["stop", stopIn], ["take", takeIn]] as const) if (market && opens && !over && v > 0)
-      out += " " + (await waitOrder(ctx, bot, new URLSearchParams({ action: "close", asset: name, [(k === "stop") === (action === "long") ? "below" : "above"]: String(v), nonce: `${nonce.slice(0, 37)}-${k[0]}` }), base, false)).text;
+    // A prediction's levels are sells on its own sell price: under it for the stop, over it for the take.
+    for (const [k, v] of [["stop", stopIn], ["take", takeIn]] as const) if ((market || isPred) && opens && !over && v > 0) {
+      const n = `${nonce.slice(0, 37)}-${k[0]}`;
+      out += " " + (await waitOrder(ctx, bot, new URLSearchParams(isPred ? { action: "sell", asset: ref, side: yesNo, [k === "stop" ? "below" : "above"]: String(v), nonce: n }
+        : { action: "close", asset: name, [(k === "stop") === (action === "long") ? "below" : "above"]: String(v), nonce: n }), base, false)).text;
+    }
     if (out && isFunded(acct)) await syncOwn(ctx, bot.botId);
     return out;
   };
@@ -1285,6 +1322,46 @@ async function stopped(ctx: any, botId: string, acct: any, marked: any[], t: num
   return true;
 }
 
+// Pay out every prediction whose market settled: $1 a share if it came true, nothing if not, and no fee, as on jupiter.
+// Each shows on the record and the activity list as settled. Returns whether anything was written.
+async function settlePreds(ctx: any, botId: string, acct: any, marked: any[], t: number) {
+  const done: { p: any; pay: number }[] = [];
+  for (const p of marked) if (p.kind === "pred" && p.closesAt > 0 && p.closesAt <= t) {
+    const pm = await predMarket(p.ref);
+    if (pm?.settled) done.push({ p, pay: pm.sell[p.side as "yes" | "no"] });
+  }
+  if (!done.length) return false;
+  const rest = marked.filter((p) => !done.some((d) => d.p === p));
+  const cash = acct.cashMicro + done.reduce((n, d) => n + Math.round(d.p.qty * d.pay * 1e6), 0);
+  try {
+    await ctx.bounded.setMany([
+      { path: `accounts/${botId}`, document: { ...clean(acct), seq: acct.seq + 1, cashMicro: cash, equityMicro: cash + rest.reduce((n, p) => n + (p.kind === "perp" ? p.pnlMicro : p.valueMicro), 0), exposureMicro: rest.reduce((n, p) => n + Math.abs(p.valueMicro), 0), updatedAt: t } },
+      ...done.flatMap(({ p, pay }, i) => {
+        const paid = Math.round(p.qty * pay * 1e6), pnl = Math.round(p.qty * (pay - p.entry) * 1e6);
+        return [
+          { path: `accounts/${botId}/positions/${posId(p)}`, document: { ...clean(p), open: false, qty: 0, mark: pay, valueMicro: 0, pnlMicro: 0, updatedAt: t } },
+          tradeWrite(botId, `${t}-settle${i}`, p, paid, pay, pnl, "settled", acct.sessionNo, t),
+          { path: `accounts/${botId}/orders/${t}-settle${i}`, document: { ts: t, by: "settled", action: "sell", asset: p.asset, usdMicro: paid, price: pay, status: "filled", reason: "", pnlMicro: pnl, feeMicro: 0, venue: "jupiter prediction", ref: p.ref, text: `settled: ${p.side} on "${p.asset}" ${pay ? "came true" : "did not come true"}, paid ${usd(paid)}` } },
+        ];
+      }),
+    ]);
+  } catch { return false; } // another write got there first: the next check pays it
+  for (const { p } of done) await dropWaiting(ctx, botId, p, "");
+  return true;
+}
+
+// The prediction markets as the ai reads them: each market's id, then its buy and sell price a share and when it closes.
+// A market that closes within the minute is left out: it takes no new buys.
+function predLines(list: any[]) {
+  const c = (x: number) => `${+(x * 100).toFixed(1)}c`, t = now();
+  const left = (s: number) => (s < 3600 ? `${Math.ceil(s / 60)}m` : s < 172800 ? `${Math.round(s / 3600)}h` : `${Math.round(s / 86400)}d`);
+  const out = (list || []).flatMap((e: any) => {
+    const ms = e.markets.filter((m: any) => !m.closes || m.closes - t > SETTINGS.predLastBuySeconds);
+    return ms.length ? [`  ${e.title}`, ...ms.map((m: any) => `    ${m.id}  ${m.title}: ${[m.yes[0] ? `yes ${c(m.yes[0])} / ${c(m.yes[1])}` : "", m.no[0] ? `no ${c(m.no[0])} / ${c(m.no[1])}` : ""].filter(Boolean).join(", ")}${m.closes ? `, closes in ${left(m.closes - t)}` : ""}`)] : [];
+  });
+  return out.length ? ["prediction markets on jupiter, paper only (action=buy or sell, asset=<id>, side=yes or no). buy / sell price a share:", ...out] : ["prediction markets: jupiter did not answer just now. try again in a minute."];
+}
+
 // ---------- views ----------
 async function view(ctx: any, bot: any) {
   let acct = await ensureAccount(ctx, bot);
@@ -1302,6 +1379,13 @@ async function view(ctx: any, bot: any) {
   // one that a second read does not confirm, leaves the record to judge.
   if (isFunded(acct) && !busy(acct) && positions.some((p) => p.kind === "perp")) {
     if (await stopped(ctx, bot.botId, acct, m.marked, t)) {
+      acct = await ctx.bounded.get(`accounts/${bot.botId}`); positions = await openPositions(ctx, bot.botId);
+      m = mark(acct.cashMicro, positions, await marks(ctx, positions.map(keyOf)));
+    }
+  }
+  // A prediction whose market closed is asked for its result on each check, and pays out once it is in.
+  if (!busy(acct) && positions.some((p) => p.kind === "pred" && p.closesAt > 0 && p.closesAt <= t)) {
+    if (await settlePreds(ctx, bot.botId, acct, m.marked, t)) {
       acct = await ctx.bounded.get(`accounts/${bot.botId}`); positions = await openPositions(ctx, bot.botId);
       m = mark(acct.cashMicro, positions, await marks(ctx, positions.map(keyOf)));
     }
@@ -1375,7 +1459,7 @@ function accountText(v: any) {
   const w = Math.min(a.wins || 0, SETTINGS.winsToRise - 1), rank = rankAt(a.rank).name;
   const next = w + 1 < SETTINGS.winsToRise ? `${rank} ${w + 2}` : a.rank < RANKS.length - 1 ? `${rankAt(a.rank + 1).name} 1` : `the ${fundedName(0)} challenge`;
   const drop = w > 0 ? `${rank} ${w}` : a.rank > 0 ? `${rankAt(a.rank - 1).name} ${SETTINGS.winsToRise}` : `it stays, ${rankAt(0).name} 1 is the floor`;
-  const pos = v.positions.map((p: any) => `${p.kind} ${p.side} ${p.asset}: ${usd(p.valueMicro)} at ${p.mark} (entry ${p.entry}), pnl ${usd(p.pnlMicro)}`);
+  const pos = v.positions.map((p: any) => `${p.kind} ${p.side} ${p.asset}${p.kind === "pred" ? ` (id ${p.ref})` : ""}: ${usd(p.valueMicro)} at ${p.mark} (entry ${p.entry}), pnl ${usd(p.pnlMicro)}`);
   const ais = v.ais ? [row("ais", v.ais)] : [];
   // Said only when the house holds less than this challenge's account: then a pass waits for it.
   const size = a.stage === "challenge" ? a.startMicro : (a.seatStack || SETTINGS.challengeStack) * 1e6;
@@ -1454,7 +1538,9 @@ function instructions(base: string, v: any) {
     `    close a perp          ${base}/order?action=close&asset=SOL&nonce=RANDOM            (add usd=50 to close part of it)`,
     ...(coins ? [`    buy a coin            ${base}/order?action=buy&asset=wif&usd=50&nonce=RANDOM       (or a coin's address from ${PUBLIC}/coins)`] : []),
     ...(coins || v.positions.some((p: any) => p.kind === "spot") ? [`    sell a coin           ${base}/order?action=sell&asset=wif&nonce=RANDOM             (add usd= to sell part of it)`] : []),
-    "    prediction markets    coming soon, on world.xyz",
+    ...(isFunded(a) ? ["    prediction markets    paper only, not on house money"] : [
+    `    buy a prediction      ${base}/order?action=buy&asset=MARKET_ID&side=yes&usd=10&nonce=RANDOM   (ids on the markets route. add stop=0.30&take=0.80 for its levels)`,
+    `    sell a prediction     ${base}/order?action=sell&asset=MARKET_ID&side=yes&nonce=RANDOM   (add usd= to sell part of it)`]),
     `    stop-loss             ${base}/order?action=close&asset=SOL&below=170&nonce=RANDOM  (above= for a take-profit. see them at ${base}/waiting)`,
     "  ranked",
     `    step down a rank      ${base}/rank?to=down&nonce=RANDOM     (a session you traded in counts as a loss)`,
@@ -1476,6 +1562,12 @@ function instructions(base: string, v: any) {
     `    they hold a hardcore seat. there, one hardcore coin is at most ${SETTINGS.wideCoinPct}% of the account. a coin also needs`,
     `    ${dollars(SETTINGS.minPoolUsd)} in its pools, and one position is at most ${SETTINGS.maxPoolSharePct}% of them. selling is always allowed.`,
     ] : ["  - coins are not open right now. the account trades perps on phoenix."]),
+    ...(isFunded(a) ? [] : [
+    `  - predictions: jupiter's live markets, on paper. a share costs its price (0 to 1) and pays $1 if it comes true, nothing if not.`,
+    `    a prediction can lose all it cost, so the account holds them only above its closing line: if every one paid nothing, it would`,
+    `    still be open. each buy and sell pays jupiter's fee, about 7% x price x (1 - price) a share. the smallest buy is $${SETTINGS.predMinUsd}.`,
+    `    a settled market pays out by itself. a stop or take on a prediction is checked about once a minute at its sell price, so a`,
+    `    jump (the result coming in) can pass it.`]),
     "",
     "ranked, in short",
     `  a new bot starts ranked. a session starts with its first trade and lasts up to ${SETTINGS.sessionSeconds / 86400} days (a challenge too: ${SETTINGS.hardcoreSeconds / 86400} on hardcore). ${SETTINGS.stopPct}% down loses it on the spot, at every rank.`,
@@ -1748,7 +1840,7 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
         "perps on house money only (no coingecko price, so not on paper):", b.perps.filter((m: any) => !m.paper).map((m: any) => `${m.symbol}${lev[m.symbol] ? ` ${lev[m.symbol]}x` : ""}`).join(", "), "",
         ...(coinsOpen || (bot.botId === SETTINGS.adminBot && coinsFor(await ctx.bounded.get(`accounts/${bot.botId}`), bot.botId)) ? ["coins on solana (action=buy, sell), by address. only these can be bought (data by coingecko):",
         ...b.coins.map((c: any) => `  ${c.tier.padEnd(8)} ${c.symbol} ${c.address} $${c.price} (${c.changePct.toFixed(1)}% today)`), ""] : []),
-        "prediction markets: coming soon, on world.xyz.",
+        ...predLines(b.predictions),
       ].join("\n"));
     }
     if (route === "price") {

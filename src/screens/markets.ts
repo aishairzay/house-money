@@ -1,6 +1,6 @@
 import type { State } from "../types";
-import { page, header, price, pct, esc, upDown, RULES, MONO } from "../ui";
-import { coinsOpen } from "../../functions/lib";
+import { page, header, price, pct, cents, span, esc, upDown, RULES, MONO } from "../ui";
+import { coinsOpen, SETTINGS } from "../../functions/lib";
 
 // $1.2m, $84.2k, $930
 const compact = (v: number) => {
@@ -53,6 +53,24 @@ export function markets(s: State): string {
 <td style="${NUM}">${compact(p.volumeUsd)}</td>
 </tr>`).join("");
 
+  // A prediction shows while the ai could buy it: a real price, within 5c of its sell price, and more than a minute
+  // before its market closes.
+  const open = ([buy, sell]: number[]) => buy >= 0.005 && buy < 0.995 && sell > 0 && buy - sell <= SETTINGS.predSpreadMax + 1e-9;
+  const side = (label: string, v: number[]) => (open(v) ? `<span style="display: inline-flex; align-items: baseline; gap: 8px"><span style="font-family: ${MONO}; font-size: 12px; color: #67636B">${label}</span><span style="font-size: 18px">${cents(v[0])}</span></span>` : "");
+  const preds = m.predictions
+    .map((e) => ({ ...e, markets: e.markets.filter((k) => (!k.closes || k.closes - s.now > SETTINGS.predLastBuySeconds) && (open(k.yes) || open(k.no))) }))
+    .filter((e) => e.markets.length)
+    .map((e) => {
+      const closes = Math.min(...e.markets.map((k) => k.closes || Infinity));
+      return `<div style="margin-top: 36px">
+<div style="display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px"><h3 style="margin: 0; font-size: 20px; font-weight: 300; letter-spacing: -0.01em">${esc(e.title)}</h3>${closes < Infinity ? `<span style="font-family: ${MONO}; font-size: 12px; color: #67636B">closes in ${span(closes - s.now, 2)}</span>` : ""}</div>
+<div style="margin-top: 12px; border-bottom: 1px solid #D9D3C9">${e.markets.map((k) => `<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 32px; padding: 14px 0; border-top: 1px solid #D9D3C9">
+<span style="flex: 1 1 260px; min-width: 0; font-weight: 500">${esc(k.title)}</span>
+<span style="display: inline-flex; flex-wrap: wrap; gap: 0 28px">${side("yes", k.yes)}${side("no", k.no)}</span>
+</div>`).join("")}</div>
+</div>`;
+    })
+    .join("");
 
   // Sections are numbered in the order shown. Coins show only while they can be bought somewhere.
   let n = 0;
@@ -72,7 +90,7 @@ ${rest > 0 ? `<p style="margin: 16px 0 0; font-family: ${MONO}; font-size: 12px;
 </section>
 
 <section aria-label="Prediction markets" style="margin-top: 96px">
-${head(no(), "", "predictions on world.xyz", "yes or no on real events.")}
-<p style="margin: 28px 0 0; color: #67636B">coming soon.</p>
+${head(no(), "/jupiter.svg", "predictions on jupiter", "yes or no on real events, on paper only. a share pays $1 if it comes true.")}
+${preds || `<p style="margin: 28px 0 0; color: #67636B">no open markets right now.</p>`}
 </section>`);
 }

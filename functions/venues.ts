@@ -20,8 +20,8 @@ export const COINS: Record<string, string> = {
 };
 export const mintOf = (asset: string) => COINS[asset.toLowerCase()] || (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(asset) ? asset : null);
 
-async function getJson(url: string, headers: Record<string, string> = {}) {
-  const r = await fetch(url, { headers });
+async function getJson(url: string, headers: Record<string, string> = {}, ms = 0) {
+  const r = await fetch(url, ms ? { headers, signal: AbortSignal.timeout(ms) } : { headers });
   if (!r.ok) throw new Error(`${new URL(url).hostname} answered ${r.status}`);
   return r.json();
 }
@@ -137,20 +137,67 @@ export async function jupQuote(inMint: string, outMint: string, amount: number):
 
 // ---------- prediction markets ----------
 const JUP_PRED = "https://api.jup.ag/prediction/v1";
-export type Pred = { id: string; title: string; open: boolean; buy: { yes: number; no: number }; sell: { yes: number; no: number } };
+// Jupiter's prediction api is in beta. A call to it is given up after 5 seconds, so an order, an account that holds a
+// prediction or the markets list never waits on it longer.
+const predJson = (path: string) => getJson(`${JUP_PRED}${path}`, {}, 5000);
+// settled: the result is in and a share pays 1 or 0. closesAt: when it stops trading (unix seconds, 0 if not given).
+export type Pred = { id: string; title: string; eventId: string; open: boolean; settled: boolean; closesAt: number; buy: { yes: number; no: number }; sell: { yes: number; no: number } };
 
 // One yes or no market. Prices are dollars per share, between 0 and 1. A settled market pays 1 or 0.
 export async function predMarket(id: string): Promise<Pred | null> {
   try {
-    const m = await getJson(`${JUP_PRED}/markets/${id}`);
+    const m = await predJson(`/markets/${id}`);
     const p = m.pricing || {};
     const won = String(m.result || "").toLowerCase();
+    const base = { id, title: String(m.title || ""), eventId: String(m.eventId || ""), closesAt: Number(m.closeTime) || 0 };
     if (won === "yes" || won === "no") {
       const pay = { yes: won === "yes" ? 1 : 0, no: won === "no" ? 1 : 0 };
-      return { id, title: m.title, open: false, buy: pay, sell: pay };
+      return { ...base, open: false, settled: true, buy: pay, sell: pay };
     }
-    return { id, title: m.title, open: m.status === "open", buy: { yes: p.buyYesPriceUsd / 1e6, no: p.buyNoPriceUsd / 1e6 }, sell: { yes: p.sellYesPriceUsd / 1e6, no: p.sellNoPriceUsd / 1e6 } };
+    return { ...base, open: m.status === "open", settled: false, buy: { yes: p.buyYesPriceUsd / 1e6, no: p.buyNoPriceUsd / 1e6 }, sell: { yes: p.sellYesPriceUsd / 1e6, no: p.sellNoPriceUsd / 1e6 } };
   } catch { return null; }
+}
+// Jupiter's fee on one buy or sell of `qty` shares at `price`, in micro dollars: 7% of the price times one less the
+// price, a share, rounded up to the cent. It gives every row of jupiter's fee table. A settled market pays no fee.
+export const predFee = (qty: number, price: number) => Math.ceil(7 * qty * price * (1 - price) - 1e-9) * 1e4;
+// A market as a person reads it, its event and its own title ("Bitcoin Up or Down - ...: Up"), from the board when it
+// is there, else from jupiter.
+export async function predTitle(ctx: any, pm: Pred) {
+  const doc = await ctx.bounded.get("prices/predictions");
+  let event = "";
+  try { event = (doc?.json ? JSON.parse(doc.json) : []).find((e: any) => e.markets.some((m: any) => m.id === pm.id))?.title || ""; } catch { /* asked below */ }
+  if (!event && pm.eventId) event = (await predJson(`/events/${pm.eventId}`).catch(() => null))?.metadata?.title || "";
+  return event && event !== pm.title ? `${event}: ${pm.title}` : pm.title;
+}
+// The prediction markets on the board: the ones being played now, then the most traded. Crypto rounds (will btc be up
+// in 15 minutes) come first, soonest to close. Each market has its buy and sell price a share for yes and for no (0
+// where that side does not trade). Rounds open and close every few minutes, so the list is kept for one minute.
+export async function predBoard(ctx: any) {
+  const doc = await ctx.bounded.get("prices/predictions");
+  if (doc?.json && now() - doc.ts < 60) return JSON.parse(doc.json);
+  const [live, trending] = await Promise.all([
+    predJson(`/events?filter=live&includeMarkets=true&start=0&end=40`).catch(() => null),
+    predJson(`/events?filter=trending&includeMarkets=true&start=0&end=20`).catch(() => null),
+  ]);
+  if (!live && !trending) return doc?.json ? JSON.parse(doc.json) : [];
+  const seen = new Set<string>(), px = (v: any) => (Number(v) || 0) / 1e6, t = now();
+  // Jupiter leaves some markets "open" days after they close: a market is listed only while it still takes buys.
+  const buyable = (m: any) => m.status === "open" && !(Number(m.closeTime) > 0 && Number(m.closeTime) - t <= SETTINGS.predLastBuySeconds);
+  const soon = (e: any) => Math.min(...e.markets.map((m: any) => m.closes || 9e9)), crypto = (e: any) => (e.category === "crypto" ? 0 : 1);
+  const list = [...(live?.data || []), ...(trending?.data || [])]
+    .filter((e: any) => !seen.has(e.eventId) && !!seen.add(e.eventId))
+    .map((e: any) => ({
+      title: String(e.metadata?.title || ""), category: String(e.category || ""),
+      markets: (e.markets || []).filter(buyable).slice(0, 6).map((m: any) => ({
+        id: String(m.marketId), title: String(m.title || ""), closes: Number(m.closeTime) || 0,
+        yes: [px(m.pricing?.buyYesPriceUsd), px(m.pricing?.sellYesPriceUsd)], no: [px(m.pricing?.buyNoPriceUsd), px(m.pricing?.sellNoPriceUsd)],
+      })),
+    }))
+    .filter((e: any) => e.markets.length)
+    .sort((a: any, b: any) => crypto(a) - crypto(b) || soon(a) - soon(b))
+    .slice(0, 24);
+  await ctx.bounded.set("prices/predictions", { json: JSON.stringify(list), ts: now(), source: "jupiter" });
+  return list;
 }
 export const isPredId = (asset: string) => /^[A-Z]{2,12}-[A-Za-z0-9-]{1,40}$/.test(asset);
 
@@ -188,8 +235,9 @@ export async function perpCoins(ctx: any): Promise<Record<string, [string, numbe
 
 // ---------- the markets screen: what there is to trade, refreshed every five minutes ----------
 export async function marketsBoard(ctx: any) {
+  const predictions = predBoard(ctx).catch(() => []);
   const doc = await ctx.bounded.get("prices/markets");
-  if (doc?.json && now() - doc.ts < 300) return JSON.parse(doc.json);
+  if (doc?.json && now() - doc.ts < 300) return { ...JSON.parse(doc.json), predictions: await predictions };
   const [stats, coins, paper] = await Promise.all([
     getJson(`${PHX}/markets/stats/latest`).catch(() => null),
     listed(ctx).catch(() => [] as Listed[]),
@@ -202,7 +250,7 @@ export async function marketsBoard(ctx: any) {
     coins,
   };
   await ctx.bounded.set("prices/markets", { json: JSON.stringify(board), ts: now(), source: "phoenix + coingecko" });
-  return board;
+  return { ...board, predictions: await predictions };
 }
 
 // ---------- marks: what open positions are worth right now ----------
@@ -231,8 +279,9 @@ export async function marks(ctx: any, keys: string[]): Promise<Record<string, nu
     ids.length ? getJson(`${CGAPI}/simple/price?ids=${ids.join(",")}&vs_currencies=usd`, { "x-cg-pro-api-key": ctx.env.COINGECKO_API_KEY }) : null,
   ]);
   for (const s of followed) { const [id, per] = follows[s]; if (Number(simple?.[id]?.usd) > 0) map["g:" + s] = [Number(simple[id].usd) * per, t]; }
-  // A prediction position is worth what it would sell for right now.
-  for (const m of preds) if (m) { map[`m:${m.id}:yes`] = [m.sell.yes, t]; map[`m:${m.id}:no`] = [m.sell.no, t]; }
+  // A prediction position is worth what it would sell for right now. From its close until its result (about a minute)
+  // jupiter shows no buyers, so it keeps its last price. Settled, it is worth what it pays.
+  for (const m of preds) if (m && (m.settled || (m.open && (!m.closesAt || t < m.closesAt)))) { map[`m:${m.id}:yes`] = [m.sell.yes, t]; map[`m:${m.id}:no`] = [m.sell.no, t]; }
   for (const m of perps?.markets || []) if (m.mark_price > 0) map["p:" + m.symbol] = [m.mark_price, t];
   const prices = coins?.data?.attributes?.token_prices || {};
   for (const mint of Object.keys(prices)) if (Number(prices[mint]) > 0) map["s:" + mint] = [Number(prices[mint]), t];

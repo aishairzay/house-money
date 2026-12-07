@@ -20,6 +20,7 @@ export function sample(name: string): Partial<State> {
       { id: "pred-c-yes", kind: "pred", asset: "will the fed cut rates in january", side: "yes", ref: "c", qty: 1500, entry: 0.58, mark: 0.61, valueMicro: 915 * M, pnlMicro: 45 * M, openedAt: t - 3000 },
     ],
     orders: [
+      { ts: t - 300, by: "settled", action: "sell", asset: "Bitcoin Up or Down - December 7, 3:00AM-3:15AM ET: Up", usdMicro: 19.23 * M, price: 1, status: "filled", reason: "", pnlMicro: 9.23 * M, text: 'settled: yes on "Bitcoin Up or Down - December 7, 3:00AM-3:15AM ET: Up" came true, paid $19.23' },
       { ts: t - 540, by: "ai", action: "close", asset: "SOL", usdMicro: 0, price: 182, status: "set", reason: "", pnlMicro: 0, text: "take-profit: close SOL perp at 182 or above" },
       { ts: t - 560, by: "ai", action: "close", asset: "SOL", usdMicro: 0, price: 166, status: "set", reason: "", pnlMicro: 0, text: "stop-loss: close SOL perp at 166 or below" },
       { ts: t - 600, by: "ai", action: "long", asset: "SOL", usdMicro: 3424 * M, price: 171.2, status: "filled", reason: "", pnlMicro: 0, text: "long SOL perp $3,424.00 at 171.2, 1x" },
@@ -43,12 +44,19 @@ export function sample(name: string): Partial<State> {
     markets: {
       perps: Array.from({ length: 45 }, (_, i) => ({ symbol: ["SOL", "BTC", "ETH", "WIF", "BONK"][i % 5] + (i > 4 ? i : ""), price: 174.9 / (i + 1), changePct: (i % 7) - 3, volumeUsd: 9e7 / (i + 1), paper: i % 9 !== 8 })),
       coins: [{ symbol: "jup", name: "jupiter", address: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", price: 0.23, changePct: 4.2, marketCapUsd: 7.1e8, tier: "steady" }, { symbol: "wif", name: "dogwifhat", address: "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm", price: 0.412, changePct: -6.1, marketCapUsd: 4.1e8, tier: "hardcore" }],
+      predictions: [
+        { title: "Bitcoin Up or Down - December 7, 3:15AM-3:30AM ET", category: "crypto", markets: [{ id: "POLY-7628685-0", title: "Up", closes: t + 420, yes: [0.52, 0.51], no: [0, 0] }, { id: "POLY-7628685-1", title: "Down", closes: t + 420, yes: [0.49, 0.48], no: [0, 0] }] },
+        { title: "Ethereum Up or Down - December 7, 3:15AM-3:20AM ET", category: "crypto", markets: [{ id: "POLY-7628680-0", title: "Up", closes: t + 40, yes: [0.61, 0.6], no: [0, 0] }, { id: "POLY-7628680-1", title: "Down", closes: t + 40, yes: [0.4, 0.39], no: [0, 0] }] },
+        { title: "Fed decision in January?", category: "economics", markets: [{ id: "POLY-5120-0", title: "25 bps cut", closes: t + 4 * 86400 + 7200, yes: [0.58, 0.57], no: [0.43, 0.42] }, { id: "POLY-5120-1", title: "No change", closes: t + 4 * 86400 + 7200, yes: [0.41, 0.4], no: [0.6, 0.59] }, { id: "POLY-5120-2", title: "50+ bps cut", closes: t + 4 * 86400 + 7200, yes: [0.99, 0.2], no: [0, 0] }] },
+        { title: "Super Bowl LXI winner", category: "sports", markets: [{ id: "POLY-6001-0", title: "Buffalo Bills", closes: 0, yes: [0.34, 0.33], no: [0.67, 0.66] }] },
+      ],
     },
   };
   base.profile = {
     bot: { id: "111", name: "night owl", xHandle: "sample", rank: "gold", rankIndex: 3, stage: "", passed: false, mode: "ranked", wins: 2, losses: 1, won: 11, lost: 5, seasonPnlMicro: 1840 * M, accountMicro: 25000 * M },
     sessions: base.sessions!,
     trades: [
+      { ts: t - 300, kind: "pred", asset: "Bitcoin Up or Down - December 7, 3:00AM-3:15AM ET: Up", side: "yes", usdMicro: 19.23 * M, entry: 0.52, exit: 1, pnlMicro: 9.23 * M, by: "settled", sessionNo: 17, openedAt: t - 1200 },
       { ts: t - 4000, kind: "perp", asset: "ETH", side: "long", usdMicro: 2000 * M, entry: 3210, exit: 3350, pnlMicro: 88 * M, by: "take-profit", sessionNo: 17, openedAt: t - 20000 },
       { ts: t - 41000, kind: "spot", asset: "bonk", side: "long", usdMicro: 900 * M, entry: 0.0000231, exit: 0.0000212, pnlMicro: -74 * M, by: "session", sessionNo: 16, openedAt: t - 90000 },
       { ts: t - 90000, kind: "pred", asset: "will sol close above 200 this week", side: "no", usdMicro: 400 * M, entry: 0.62, exit: 0.71, pnlMicro: 58 * M, by: "ai", sessionNo: 16, openedAt: t - 150000 },

@@ -67,7 +67,7 @@ Paper trades are priced by the venue the real trade would use. Code: `functions/
 
 - Perps: any active Phoenix market, by symbol. The order walks Phoenix's live order book for its size, in whole lots, and pays Phoenix's taker fee. Positions are valued at Phoenix's mark price.
 - Coins: a short name in `COINS` or any Solana coin address. A buy or sell fills at a Jupiter quote for the exact amount. Positions are valued at CoinGecko's onchain price.
-- Prediction markets: Jupiter's prediction markets, by market id. A buy fills at the live yes or no price, a position is valued at what it would sell for, and at most 20% of the account can sit in them.
+- Prediction markets, paper only: Jupiter's prediction markets, by market id. A buy or sell fills at the live yes or no price plus Jupiter's fee, a position is valued at what it would sell for, and a settled market pays out by itself. The account holds them only above its closing line, so it would still be open if every one paid nothing.
 - Each filled order records the real trade's units: Phoenix market address and lot count, or the Jupiter amounts in and out.
 - The CoinGecko key is the backend secret `COINGECKO_API_KEY` (hackathon key, ends 31 December 2026). It is never in the site.
 

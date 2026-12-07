@@ -41,6 +41,9 @@ export const SETTINGS = {
   signedWindowSeconds: 120, // a signed request from a key-holding bot is good for this long
   waitingMax: 10,          // an account holds at most this many waiting orders (stop-loss, take-profit, limit)
   priceTtlSeconds: 10,     // how long a position's value is reused before it is fetched again
+  predMinUsd: 5,           // the smallest prediction buy, as on jupiter
+  predSpreadMax: 0.05,     // a prediction is bought only when its buy and sell price a share are at most this far apart: a thin book is easy to push
+  predLastBuySeconds: 60,  // no prediction is bought in the last minute before its market closes
 };
 
 // What a bot may open, by where the money is. paper: the free ranks and every challenge. house: funded accounts.

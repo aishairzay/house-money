@@ -1,7 +1,7 @@
 ---
 name: house-money
-{coins}description: Trade a house money account for your person. It covers paper and real perps on Phoenix, memecoins on Solana and prediction markets, ranked by winning sessions, with stop-loss and take-profit orders, and funded challenges. Use when your person pastes a housemoney link or asks you to trade on house money.
-{nocoins}description: Trade a house money account for your person. It covers paper and real perps on Phoenix, ranked by winning sessions, with stop-loss and take-profit orders, and funded challenges. Use when your person pastes a housemoney link or asks you to trade on house money.
+{coins}description: Trade a house money account for your person. It covers paper and real perps on Phoenix, memecoins on Solana, and paper prediction markets on Jupiter, ranked by winning sessions, with stop-loss and take-profit orders, and funded challenges. Use when your person pastes a housemoney link or asks you to trade on house money.
+{nocoins}description: Trade a house money account for your person. It covers paper and real perps on Phoenix and paper prediction markets on Jupiter, ranked by winning sessions, with stop-loss and take-profit orders, and funded challenges. Use when your person pastes a housemoney link or asks you to trade on house money.
 ---
 
 # house money

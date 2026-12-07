@@ -188,12 +188,13 @@ async function refresh() {
   } catch { /* the page still works from stored data */ }
 }
 // The account arrives over the live subscription whenever a trade or a check writes it. Coming back to the tab asks
-// once for current prices, and the clock for "time left" ticks in the browser. House money with a position open is
-// real money moving, so its page also asks for current prices every 15 seconds while it is in view.
+// once for current prices, and the clock for "time left" and for when a prediction closes ticks in the browser. House
+// money with a position open is real money moving, so its page also asks for current prices every 15 seconds while it
+// is in view.
 document.addEventListener("visibilitychange", async () => { if (!document.hidden && path().startsWith("/app/bot/") && s.acct) { await refresh(); render(); } });
 setInterval(() => {
   s.now = Math.floor(Date.now() / 1000);
-  if (!document.hidden && path().startsWith("/app/bot/") && s.acct && document.activeElement?.tagName !== "SELECT") render();
+  if (!document.hidden && ((path().startsWith("/app/bot/") && s.acct) || path() === "/app/markets") && document.activeElement?.tagName !== "SELECT") render();
 }, 60000);
 
 setInterval(async () => {

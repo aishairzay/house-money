@@ -22,9 +22,9 @@ export type Account = {
   steps?: number;                      // on house money: how many steps of profit the closing line has moved up
 };
 export type Position = { id: string; kind: "perp" | "spot" | "pred"; asset: string; side: "long" | "short" | "yes" | "no"; ref: string; qty: number; entry: number; mark: number; valueMicro: number; pnlMicro: number; openedAt?: number };
-export type Order = { ts: number; who?: string; by: "ai" | "you" | "stop" | "start"; action: string; asset: string; usdMicro: number; price: number; status: "filled" | "refused" | "set" | "moved" | "cancelled" | "started"; reason: string; pnlMicro: number; text: string };
+export type Order = { ts: number; who?: string; by: "ai" | "you" | "stop" | "start" | "settled"; action: string; asset: string; usdMicro: number; price: number; status: "filled" | "refused" | "set" | "moved" | "cancelled" | "started"; reason: string; pnlMicro: number; text: string };
 export type Session = { no: number; kind?: "session" | "challenge" | "funded"; rank: number; rankAfter: number; step?: number; stepAfter?: number; result: "won" | "lost" | "draw"; reason: "target" | "stop" | "time" | "left"; pnlMicro: number; pnlBps: number; startMicro: number; startedAt: number; endedAt: number };
-export type Trade = { ts: number; who?: string; kind: "perp" | "spot" | "pred"; asset: string; side: string; usdMicro: number; entry: number; exit: number; pnlMicro: number; by: "ai" | "you" | "stop" | "session" | "stop-loss" | "take-profit"; sessionNo: number; openedAt: number };
+export type Trade = { ts: number; who?: string; kind: "perp" | "spot" | "pred"; asset: string; side: string; usdMicro: number; entry: number; exit: number; pnlMicro: number; by: "ai" | "you" | "stop" | "session" | "stop-loss" | "take-profit" | "settled"; sessionNo: number; openedAt: number };
 // One connected ai: the hash of the key it holds, the name it gave itself, and whether the owner turned it off.
 // "first" stands for the one link of a bot connected before a bot could have several.
 export type Link = { hash: string; name: string; off: boolean; createdAt: number };
@@ -33,6 +33,8 @@ export type BoardRow = { id: string; name: string; xHandle: string; rank: number
 export type Markets = {
   perps: { symbol: string; price: number; changePct: number; volumeUsd: number; paper: boolean }[];
   coins: { symbol: string; name: string; address: string; price: number; changePct: number; marketCapUsd: number; tier: "steady" | "hardcore" }[];
+  // jupiter's prediction markets. yes and no are [buy, sell] in dollars a share, 0 where that side does not trade. closes: unix seconds, 0 if unknown
+  predictions: { title: string; category: string; markets: { id: string; title: string; closes: number; yes: [number, number]; no: [number, number] }[] }[];
 };
 export type Profile = {
   bot: { id: string; name: string; xHandle: string; funded?: boolean; paidMicro?: number; rank: string; rankIndex: number; stage: string; passed: boolean; mode: string; wins: number; losses: number; won: number; lost: number; seasonPnlMicro: number; houseWon?: number; houseLost?: number; housePnlMicro?: number; earned?: boolean; accountMicro: number; seatStack?: number };

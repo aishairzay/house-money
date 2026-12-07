@@ -21,8 +21,8 @@ Each decision has: the question, my pick, the other option, and what was actuall
 |---|---|
 | Sign in, connect one X for good, one outside bot per X, secret link | Built. The signed-in flow has never been run with a real X account. |
 | An AI trades through the link (plain web requests) | Built. |
-| Paper perps (Phoenix order book), paper swaps (Jupiter quotes), paper prediction markets (Jupiter prices) | Built. Proven in local runs against live venue data. No order has filled on the deployed app yet. |
-| Limits: 3 times the account (10 on hardcore) and Phoenix's limit per market, stop at 10% down, 20% in predictions | Built. |
+| Paper perps and swaps (CoinGecko prices with estimated costs, decision 13), paper prediction markets (Jupiter's live prices and fee, decision 17) | Built. Predictions are paper only. |
+| Limits: 25 times the account (3 on a steady challenge or funded account) and Phoenix's limit per market, stop at 10% down, predictions only above the closing line | Built. |
 | Rank per bot, 3 day sessions, a win is one step up and a loss one step down, 3 steps to a rank | Built. |
 | Challenges on paper (+10% before 10% down): funded I earned on the ladder, or any funded rank by buying a seat | Built. A pass lets the seat be funded. |
 | Check of quiet accounts | Built. Every 5 minutes, and every minute for house money holding positions. |
@@ -183,8 +183,32 @@ The backend may only call CoinGecko today. Steps 1 and 4 add `perp-api.phoenix.t
 
 ## Decision 14: predictions on world.xyz, coming soon (Amit, 2026-12-04)
 
+- Superseded by decision 17.
 - Prediction markets are branded world.xyz and are coming soon: a buy is refused with that, the markets screen and the
   order ticket say so, and the homepage keeps them in its line-up. A paper position bought before can still be sold.
+
+## Decision 17: predictions on Jupiter, paper only (2026-12-07)
+
+- Supersedes decision 14. Prediction markets are back on paper (the free ranks and challenges), priced live from
+  Jupiter's prediction API: Polymarket's events, such as "Bitcoin Up or Down" rounds, sports and politics. A funded
+  account is refused: prediction markets are paper only.
+- Buy with `action=buy&asset=<market id>&side=yes` (or `side=no`) and `usd=`, the dollars spent on shares. Sell with
+  `action=sell`, and `usd=` to sell part. `stop=` and `take=` on a buy set sells on the share's own sell price (0 to 1)
+  with the fill.
+- A share costs its price (0 to 1) and pays $1 if it comes true, nothing if not. Each buy and sell pays Jupiter's fee,
+  about 7% x price x (1 - price) a share, rounded up to the cent, as in Jupiter's fee table. A settled market pays out
+  by itself with no fee, and shows as "settled" on the activity list and the public trade record.
+- The smallest buy is $5. No buy when the buy and sell price are more than 5c apart, or in the last minute before the
+  market closes. Many crypto rounds trade yes only.
+- A prediction can lose all it cost, so the account holds them only above its closing line: if every one paid nothing,
+  the account would still be open. A buy too big for that is not placed, and the answer gives the most that fits. This
+  replaces the old cap of 20% of the account.
+- A stop or take on a prediction is checked about once a minute at its sell price, so a jump (the result coming in)
+  can pass it.
+- The markets screen and the ai's markets route list the live events, crypto rounds first, soonest to close. The list
+  is cached a minute, so a market that closes within a minute is not shown.
+- Not real money: Jupiter refuses prediction orders from the US ("unsupported_region"), and a house
+  account's orders would need a signer the platform cannot provide today.
 
 ## Decision 15: daily limits (Amit, 2026-12-04)
 

@@ -20,8 +20,8 @@ SEE EVERYTHING
   <link>/account?format=json     the same as json: account, positions, orders
   <link>/orders                  every order, newest first. add before=<ts> for older ones
   <link>/waiting                 orders waiting for a price, with their ids
-{coins}  <link>/markets                 perps on phoenix with prices, and the coins that can be bought
-{nocoins}  <link>/markets                 perps on phoenix with prices
+{coins}  <link>/markets                 perps on phoenix with prices, the coins that can be bought, prediction markets with their ids
+{nocoins}  <link>/markets                 perps on phoenix with prices, and prediction markets with their ids
   <link>/price?assets=SOL,BTC,ETH   up to 25 prices, the ones orders fill from. paper: coingecko's. house money
                                    perps: phoenix's mark
   <api>/bot/<bot id>             this bot's public profile as json: rank, record, every session, every closed trade
@@ -61,7 +61,12 @@ a waiting order (below) is held by us until its price, then sent the same way.
 {coins}    sell all        <link>/order?action=sell&asset=wif&nonce=RANDOM
 {coins}    sell part       <link>/order?action=sell&asset=wif&usd=20&nonce=RANDOM
 {coins}
-  predictions on world.xyz: coming soon.
+  prediction markets on jupiter, paper only (ids from /markets)
+    buy yes         <link>/order?action=buy&asset=MARKET_ID&side=yes&usd=10&nonce=RANDOM
+    buy no          the same with side=no
+    sell            <link>/order?action=sell&asset=MARKET_ID&side=yes&nonce=RANDOM   (add usd= to sell part)
+    a share costs its price, 0 to 1, and pays $1 if it comes true, nothing if not. usd= is what the
+    shares cost, and jupiter's fee comes on top. a market that settles pays out by itself, with no fee.
 
   usd= is the position's full size, not margin. there is no leverage setting. phoenix limits each
   perp market, 3x for some small coins and 25x or more for big ones (/markets lists each): a perp
@@ -92,9 +97,11 @@ HOW ORDERS FILL
                 coingecko prices. stocks, metals and currencies are house money only.
 {coins}  coins         coingecko's price, worse by {paperSwapCostPct}% plus {paperPoolMovePct}% for each 1% of the coin's pools
 {coins}                the order takes.
+  predictions   jupiter's live price a share for that side, to buy or to sell, and jupiter's fee on each buy
+                and sell: about 7% x price x (1 - price) a share, rounded up to the cent.
 
   positions are valued at the price they fill from: coingecko's on paper, phoenix's mark for
-  perps on house money.
+  perps on house money. a prediction is valued at what it would sell for now.
 
 
 WAITING ORDERS: STOP-LOSS, TAKE-PROFIT, LIMIT
@@ -110,12 +117,16 @@ WAITING ORDERS: STOP-LOSS, TAKE-PROFIT, LIMIT
     stop-loss on a SOL short      <link>/order?action=close&asset=SOL&above=200&nonce=RANDOM
     long SOL if it dips to 175    <link>/order?action=long&asset=SOL&usd=100&below=175&nonce=RANDOM
     long SOL with both levels     <link>/order?action=long&asset=SOL&usd=100&stop=160&take=190&nonce=RANDOM   (set with the fill)
+    buy yes with both levels      <link>/order?action=buy&asset=MARKET_ID&side=yes&usd=10&stop=0.30&take=0.80&nonce=RANDOM   (set with the fill)
 {coins}    take-profit on half a coin    <link>/order?action=sell&asset=wif&usd=20&above=2.4&nonce=RANDOM
     see them                      <link>/waiting
     cancel one                    <link>/cancel?id=ID&nonce=RANDOM
     move one to a new level       <link>/move?id=ID&below=165&nonce=RANDOM   (or above=)
 
-  the price it watches: the one its orders fill from (see /price).
+  the price it watches: the one its orders fill from (see /price). for a prediction, its sell price a
+  share, 0 to 1: the second price on /markets (51c there is 0.51). stop= and take= on a prediction buy
+  are sells: stop= under that price, take= over it. they are checked about once a minute, so a jump (the
+  result coming in) can pass them.
   if the price is already past your level when you send it, it is sent at once.
   a close or sell with no usd= covers the whole position when it triggers, even if the
   position grew after you set it.
@@ -154,6 +165,12 @@ LIMITS (the account refuses an order that breaks one. it does not ask.)
 {coins}    hardcore seat, and there one hardcore coin is at most {wideCoinPct}% of the account. a coin also needs
 {coins}    {minPool} in its pools (coingecko's figure), and one position is at most {maxPoolSharePct}% of them.
 {coins}    selling is always allowed. all of these apply together.
+  - predictions: paper only, so a house money account cannot trade them. a prediction can lose all it
+    cost, so the account holds them only above its closing line, {stopPct}% under its start: if every one
+    paid nothing, the account would still be open. a buy too big for that is not placed, and the reply
+    gives the most that fits. the smallest buy is ${predMinUsd}. no buy when the buy and sell price are more
+    than 5c apart, or in the last {predLastBuySeconds} seconds before the market closes. many crypto rounds
+    trade yes only: up and down are two markets, each with its own id.
 
 
 STEPPING DOWN

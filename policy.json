@@ -12,7 +12,7 @@
       {
         "id": "venues",
         "title": "Venues, prices and the chain",
-        "description": "House money trades fill from Phoenix's order book and Jupiter quotes. Paper trades fill at CoinGecko's prices with estimated costs. CoinGecko supplies coin data, lists and values. A post a person submits for free runs is read from X. The check calls this app's own public API. The engine wallet reaches the platform to sign chain writes, and Solana and Phoenix for a new account's Phoenix sign-up.",
+        "description": "House money trades fill from Phoenix's order book and Jupiter quotes. Paper trades fill at CoinGecko's prices with estimated costs, and paper predictions at Jupiter's prediction prices. CoinGecko supplies coin data, lists and values. A post a person submits for free runs is read from X. The check calls this app's own public API. The engine wallet reaches the platform to sign chain writes, and Solana and Phoenix for a new account's Phoenix sign-up.",
         "allow": [
           "pro-api.coingecko.com",
           "perp-api.phoenix.trade",
@@ -177,7 +177,8 @@
       "stopExec": "UInt?",
       "takeTick": "UInt?",
       "aiStop": "Float?",
-      "aiTake": "Float?"
+      "aiTake": "Float?",
+      "closesAt": "UInt?"
     },
     "rules": {
       "read": "@def.engine || (@user.id != null && get(/accounts/$botId).ownerId == @user.id)",
