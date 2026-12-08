@@ -170,10 +170,10 @@ async function watchBot() {
   await refresh(); // the first call through the link also makes the account
   const on = (p: string, fn: (v: any) => void, opts: any = {}) => sdk.subscribe(p, { ...opts, onData: (v: any) => { fn(v); render(); }, onError: () => {} });
   stops.push(await on(`accounts/${id}`, (v) => {
-    if (v && !s.acct && !key()) refresh().then(render); // the owner without the link: current prices once the account is known
     // A write with no new fill (same seq) carries the balance from the last fill: the one at current prices stays.
     const was = s.acct;
     if (v) s.acct = { ...was, ...v, ...(was && was.seq === v.seq ? { equityMicro: was.equityMicro, exposureMicro: was.exposureMicro } : {}) };
+    if (v && !was && !key()) refresh().then(render); // the owner without the link: current prices once the account is known
     if (v && (v.stage === "challenge" || v.passed) && !houseAsked) loadHouse().then(render); // a pass may wait for the house
   }));
   // A stored position is marked at its last write, so one already marked at current prices keeps those until the next ask.
