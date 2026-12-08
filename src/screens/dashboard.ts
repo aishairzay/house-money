@@ -1,5 +1,5 @@
 // A bot's own page: its rank, the account, the prompt line, positions and orders. Only its ai trades it.
-import type { State, Account, Position, Order } from "../types";
+import type { State, Account, Position, Order, Trade } from "../types";
 import { SETTINGS } from "../../functions/lib";
 import { liveAIs } from "./setup";
 import { chart } from "./profile";
@@ -237,7 +237,7 @@ ${s.linksOpen ? `<ul style="list-style: none; margin: 10px 0 0; padding: 0; max-
 </div>`;
 }
 
-function positionRow(p: Position, last: boolean, equityMicro: number) {
+function positionRow(p: Position, last: boolean, equityMicro: number, tx: string) {
   const what = p.kind === "perp" ? `${esc(p.side)} ${esc(p.asset)} perp` : p.kind === "pred" ? `${esc(p.side)} on "${esc(p.asset)}"` : esc(p.asset);
   const lev = p.kind === "perp" ? levX(p.valueMicro, equityMicro) : p.kind === "pred" ? "" : "1x";
   const at = p.kind === "pred" ? `at ${cents(p.entry)}, now ${cents(p.mark)}` : `at ${price(p.entry)}, now ${price(p.mark)}`;
@@ -246,11 +246,12 @@ function positionRow(p: Position, last: boolean, equityMicro: number) {
 <span style="flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span>${kindTag(p.kind)}</span><span style="font-size: 16px; overflow-wrap: anywhere">${what} ${lev}</span></span>
 <span style="${m}">${usd(p.valueMicro)}</span>
 <span style="${m}; color: #67636B">${at}</span>
-<span style="${m}; color: ${colour(p.pnlMicro)}">${signed(p.pnlMicro)}</span>
+<span style="${m}; color: ${colour(p.pnlMicro)}">${signed(p.pnlMicro)}</span>${tx ? `
+<span style="${m}; color: #67636B">${chainLink(tx, "on chain")}</span>` : ""}
 </div>`;
 }
 
-function orderRow(o: Order, last: boolean) {
+function orderRow(o: Order, last: boolean, tx: string) {
   // A fresh start. Everything above it happened on this run; the hard rule under it ends the run before.
   if (o.by === "start") return `<li style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding: 14px 0; border-top: 1px solid #D9D3C9; border-bottom: 2px solid #1E1B22">
 <span style="flex: 0 0 44px; font-family: ${MONO}; font-size: 12px; color: #67636B">${clock(o.ts)}</span>
@@ -265,26 +266,33 @@ function orderRow(o: Order, last: boolean) {
 <span style="flex: 0 0 44px; font-family: ${MONO}; font-size: 12px; color: #67636B">${clock(o.ts)}</span>
 <span style="flex: 0 0 auto; min-width: 40px"><span style="display: inline-block; ${who}; font-family: ${MONO}; font-size: 11px">${esc(o.who || o.by)}</span></span>
 <span style="flex: 1 1 220px; min-width: 0; font-size: 16px; overflow-wrap: anywhere">${esc(o.text.replace(o.by === "settled" ? /^settled: / : /^waiting order: /, ""))}</span>
-<span style="font-family: ${MONO}; font-size: 12px">${result}</span>
+<span style="font-family: ${MONO}; font-size: 12px">${result}${tx ? ` · ${chainLink(tx, "on chain")}` : ""}</span>
 </li>`;
 }
+
+// House money: the transaction of the real order of one of `kinds` the engine sent at `ts` or in the two minutes after.
+function txAt(s: State, ts: number, kinds: string[]) {
+  return s.sent.filter((o) => kinds.includes(o.kind) && o.at >= ts && o.at - ts <= 120).sort((a, b) => a.at - b.at)[0]?.tx || "";
+}
+const chainLink = (tx: string, label: string) => tx ? `<a href="https://solscan.io/tx/${esc(tx)}" target="_blank" rel="noopener" style="color: inherit; text-decoration: underline">${label}</a>` : "";
 
 // The running session as a line, one point per closed trade, ending at the balance now with open positions included.
 function graph(s: State, a: Account) {
   const bot = { id: s.bot!.id, accountMicro: a.startMicro, funded: a.stage === "funded", stage: a.stage || "", rankIndex: a.rank };
   // What closed trades left after fees: the cash, plus what open predictions cost (it left the cash when they were bought).
   const booked = a.cashMicro + s.positions.reduce((n, p) => n + (p.kind === "perp" ? 0 : p.valueMicro - p.pnlMicro), 0);
-  const now = { no: a.sessionNo, equityMicro: a.equityMicro, openMicro: s.positions.reduce((n, p) => n + p.pnlMicro, 0), bookedMicro: booked, ...(a.stage === "funded" ? { house: { low: lineOf(a).line, goal: lineOf(a).next } } : {}) };
+  const now = { no: a.sessionNo, equityMicro: a.equityMicro, openMicro: s.positions.reduce((n, p) => n + p.pnlMicro, 0), bookedMicro: booked, ...(a.stage === "funded" ? { house: { low: lineOf(a).line, goal: lineOf(a).next } } : {}),
+    links: (t: Trade) => { const l = [chainLink(txAt(s, t.openedAt, [t.side]), "opened"), chainLink(txAt(s, t.ts, ["close"]), "closed")].filter(Boolean); return l.length ? `on chain: ${l.join(" · ")}` : ""; } };
   return `<div style="margin-top: 56px">${chart({ bot, sessions: s.sessions, trades: s.trades }, now)}</div>`;
 }
 
 export function dashboard(s: State): string {
   const a = s.acct;
   const positions = s.positions.length
-    ? s.positions.map((p, i) => positionRow(p, i === s.positions.length - 1, a!.equityMicro)).join("")
+    ? s.positions.map((p, i) => positionRow(p, i === s.positions.length - 1, a!.equityMicro, p.openedAt ? txAt(s, p.openedAt, [p.side]) : "")).join("")
     : `<p style="margin: 0; padding: 16px 0; ${NOTE}">no open positions.</p>`;
   const orders = s.orders.length
-    ? `<ol style="list-style: none; margin: 0; padding: 0">${s.orders.map((o, i) => orderRow(o, i === s.orders.length - 1)).join("")}</ol>${s.moreOrders ? `<button type="button" data-act="more" style="min-height: 44px; margin-top: 8px; padding: 0; border: 0; background: transparent; color: #67636B; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer">show more</button>` : ""}`
+    ? `<ol style="list-style: none; margin: 0; padding: 0">${s.orders.map((o, i) => orderRow(o, i === s.orders.length - 1, o.status === "filled" ? txAt(s, o.ts, [o.action]) : "")).join("")}</ol>${s.moreOrders ? `<button type="button" data-act="more" style="min-height: 44px; margin-top: 8px; padding: 0; border: 0; background: transparent; color: #67636B; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer">show more</button>` : ""}`
     : `<p style="margin: 0; padding: 16px 0; ${NOTE}">nothing yet.</p>`;
   return page(header(s, "dashboard") + top(s, a) + ready(s, a) + lives(s, a) + `<div style="display: flex; flex-wrap: wrap; gap: 72px; padding-top: 48px; border-top: 1px solid #D9D3C9">
 <section aria-label="account" style="flex: 1 1 620px; min-width: 0; margin-top: 0">${account(s, a)}${a ? graph(s, a) : ""}</section>

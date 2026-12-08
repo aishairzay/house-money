@@ -4,7 +4,7 @@ import "./style.css";
 import landingHtml from "./landing.html?raw";
 import { startHero } from "./hero";
 
-import type { State, Position } from "./types";
+import type { State, Position, Sent } from "./types";
 import { RANKS, FUNDED, RULES, GRAD, MONO, esc, rankAt, stepName, page, header, mark, xLink, rankChip } from "./ui";
 import { signedOut, connectX, chooseAI, connectAI, approveAI, connectedAI, liveAIs } from "./screens/setup";
 import { SETTINGS, moveSlug, sessionMove } from "../functions/lib";
@@ -25,7 +25,7 @@ const API = `https://functions.bounded.sh/apps/${APP_ID}/api`;
 
 const s: State = {
   known: false, user: null, x: null, xError: "", bot: null, setup: "", approve: "", approveName: "", links: [], linksOpen: false, hasKey: false, pasteLine: "",
-  acct: null, positions: [], orders: [], sessions: [], trades: [], board: [], markets: null, house: undefined, own: null, mine: null, pendingSeat: "", profile: null, msg: "", busy: false,
+  acct: null, positions: [], orders: [], sessions: [], trades: [], sent: [], board: [], markets: null, house: undefined, own: null, mine: null, pendingSeat: "", profile: null, msg: "", busy: false,
   now: Math.floor(Date.now() / 1000),
 };
 let sdk: any = null;
@@ -158,11 +158,25 @@ async function watchOrders(id: string) {
   if (old) { try { await old(); } catch { /* already closed */ } }
 }
 
+// House money: the real orders sent for the account's seat. Bounded keeps the transaction each went out in, and the
+// page links it.
+let sentSeat = "";
+let stopSent: (() => any) | null = null;
+async function watchSent(seat: string) {
+  if (seat === sentSeat) return;
+  sentSeat = seat; s.sent = [];
+  if (stopSent) { try { await stopSent(); } catch { /* already closed */ } stopSent = null; }
+  if (seat) stopSent = await sdk.subscribe(`perps/${seat}/p`, { limit: 200, onError: () => {}, onData: (v: any) => {
+    s.sent = (v || []).map((d: any): Sent => ({ at: d.at, kind: d.kind, tx: d._transaction_hash || "" })).filter((d: Sent) => d.tx); render();
+  } });
+}
+
 // Follow the person's own bot: its account, open positions, orders and sessions.
 async function watchBot() {
   for (const stop of stops.splice(0)) { try { await stop(); } catch { /* already closed */ } }
   if (stopOrders) { try { await stopOrders(); } catch { /* already closed */ } stopOrders = null; }
   orderShown = 15;
+  await watchSent("");
   s.acct = null; s.positions = []; s.orders = []; s.moreOrders = false; s.sessions = []; s.trades = []; s.links = [];
   setKey();
   if (!s.bot) return;
@@ -174,6 +188,7 @@ async function watchBot() {
     const was = s.acct;
     if (v) s.acct = { ...was, ...v, ...(was && was.seq === v.seq ? { equityMicro: was.equityMicro, exposureMicro: was.exposureMicro } : {}) };
     if (v && !was && !key()) refresh().then(render); // the owner without the link: current prices once the account is known
+    if (v) watchSent(v.seat || "");
     if (v && (v.stage === "challenge" || v.passed) && !houseAsked) loadHouse().then(render); // a pass may wait for the house
   }));
   // A stored position is marked at its last write, so one already marked at current prices keeps those until the next ask.

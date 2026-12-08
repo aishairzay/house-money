@@ -12,10 +12,11 @@ const moved = (x: Session) => (x.rankAfter > x.rank ? "up" : "down");
 // The owner's page passes `now`: the running session, the account at current prices (which ends its line), what its
 // open positions add, what it holds from closed trades after fees, and on house money its lowest allowed balance and
 // next goal. A closed trade's recorded profit leaves out its fees, so the last point also says what they came to.
+// On house money `links` gives a trade's transactions on chain.
 let shown = { bot: "", no: 0 };
 export const showSession = (no: number) => { shown.no = no; };
 type Chartable = { bot: Pick<Profile["bot"], "id" | "accountMicro" | "funded" | "stage" | "rankIndex">; sessions: Session[]; trades: Trade[] };
-export function chart(p: Chartable, now?: { no: number; equityMicro: number; openMicro: number; bookedMicro: number; house?: { low: number; goal: number } }) {
+export function chart(p: Chartable, now?: { no: number; equityMicro: number; openMicro: number; bookedMicro: number; house?: { low: number; goal: number }; links?: (t: Trade) => string }) {
   // Starting a funded account after a pass skips a session number, so the running one is the last with trades if that is later.
   const b = p.bot, running = now ? now.no : Math.max(Math.max(0, ...p.sessions.map((x) => x.no)) + 1, ...p.trades.map((t) => t.sessionNo));
   const nos = [...new Set([...p.trades.map((t) => t.sessionNo), running])].sort((x, y) => x - y);
@@ -36,11 +37,12 @@ export function chart(p: Chartable, now?: { no: number; equityMicro: number; ope
   const line = (n ? ys : [start, start]).map((v, i) => `${i ? "L" : "M"}${x(i)},${y(v)}`).join("");
   const tick = (v: number, c: string) => `<span style="position: absolute; right: 10px; top: ${top(v)}%; transform: translateY(-50%); white-space: nowrap; color: ${c}">${usd(v)}</span>`;
   const point = (v: number, i: number) => {
-    const d = done[i - 1], side = i > n / 2 ? "right: 50%; margin-right: 10px" : "left: 50%; margin-left: 10px";
-    return `<div class="pg-pt" style="left: ${((i - 0.5) / n) * 100}%; width: ${100 / n}%">
+    const d = done[i - 1], links = d && now?.links ? now.links(d) : "", side = i > n / 2 ? "right: 50%; margin-right: 10px" : "left: 50%; margin-left: 10px";
+    // A note opens away from the middle and stays above the notes of the points it covers, so the pointer can reach it.
+    return `<div class="pg-pt" style="left: ${((i - 0.5) / n) * 100}%; width: ${100 / n}%; z-index: ${i > n / 2 ? i : 2 * n - i}">
 <i style="top: ${top(v)}%"></i>
 <div style="${side}; top: ${Number(top(v)) > 60 ? "auto; bottom: 8px" : "8px"}"><b>${usd(v)}</b>
-${d ? `<br><span style="color: ${color(d.pnlMicro)}">${signed(d.pnlMicro)}</span> ${esc(d.side)} ${esc(d.asset).slice(0, 28)}<br>${day(d.ts)} · ${clock(d.ts)}` : i ? `<br>now${now!.openMicro ? `, open positions <span style="color: ${color(now!.openMicro)}">${signed(now!.openMicro)}</span>` : ""}${costs >= 5000 ? `<br>fees so far ${usd(costs)}` : ""}` : "<br>start"}</div></div>`;
+${d ? `<br><span style="color: ${color(d.pnlMicro)}">${signed(d.pnlMicro)}</span> ${esc(d.side)} ${esc(d.asset).slice(0, 28)}<br>${day(d.ts)} · ${clock(d.ts)}${links ? `<br>${links}` : ""}` : i ? `<br>now${now!.openMicro ? `, open positions <span style="color: ${color(now!.openMicro)}">${signed(now!.openMicro)}</span>` : ""}${costs >= 5000 ? `<br>fees so far ${usd(costs)}` : ""}` : "<br>start"}</div></div>`;
   };
   const arrow = (to: number | undefined, label: string, mark: string) => `<button type="button" data-act="chart" data-no="${to ?? ""}" aria-label="${label}"${to == null ? " disabled" : ""} style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid #D9D3C9; border-radius: 0; background: transparent; color: #1E1B22; cursor: pointer${to == null ? "; opacity: 0.3; cursor: default" : ""}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="${mark}"/></svg></button>`;
   const what = kind === "challenge" ? `${fundedOf(start).name} evaluation` : kind === "funded" ? fundedOf(start).name : rankAt(past ? past.rank : b.rankIndex).name;

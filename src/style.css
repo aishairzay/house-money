@@ -140,12 +140,15 @@ body:has(#l-bar) #app { padding-bottom: 92px; background: #F3F0EA; }
 
 /* The profit graph: pointing at a trade shows a line, a dot on the graph and what that trade made. */
 .pg-pt { position: absolute; top: 0; bottom: 0; }
-.pg-pt > * { display: none; position: absolute; }
-.pg-pt:hover > * { display: block; }
+/* A point's note stays a moment after the pointer leaves, so a link in it can be reached. */
+.pg-pt > * { visibility: hidden; position: absolute; transition: visibility 0s 0.4s; }
+.pg-pt:hover > * { visibility: visible; transition-delay: 0s; }
 .pg-pt:hover { background: linear-gradient(#1E1B22, #1E1B22) center / 1px 100% no-repeat; }
 .pg-pt > i { left: 50%; width: 9px; height: 9px; margin: -5px 0 0 -5px; border-radius: 50%; background: #1E1B22; box-shadow: 0 0 0 3px #F3F0EA; }
 .pg-pt > div { z-index: 1; padding: 8px 10px; background: #1E1B22; color: #F3F0EA; font: 12px/1.5 'DM Mono', ui-monospace, monospace; white-space: nowrap; pointer-events: none; }
 .pg-pt > div span, .pg-pt > div b { filter: brightness(1.9) saturate(0.8); font-weight: 400; }
+/* A note with a link (a trade's transactions) takes the pointer, so the link can be clicked. */
+.pg-pt > div:has(a) { pointer-events: auto; }
 
 /* The signed-in header. Wide: one row. On a phone: the name and a "menu" button, and the links open below as a list. */
 .hd-nav { display: contents; }

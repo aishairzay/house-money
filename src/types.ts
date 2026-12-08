@@ -25,6 +25,9 @@ export type Account = {
 export type Position = { id: string; kind: "perp" | "spot" | "pred"; asset: string; side: "long" | "short" | "yes" | "no"; ref: string; qty: number; entry: number; mark: number; valueMicro: number; pnlMicro: number; openedAt?: number };
 export type Order = { ts: number; who?: string; by: "ai" | "you" | "stop" | "start" | "settled"; action: string; asset: string; usdMicro: number; price: number; status: "filled" | "refused" | "set" | "moved" | "cancelled" | "started"; reason: string; pnlMicro: number; text: string };
 export type Session = { no: number; kind?: "session" | "challenge" | "funded"; rank: number; rankAfter: number; step?: number; stepAfter?: number; result: "won" | "lost" | "draw"; reason: "target" | "stop" | "time" | "left"; pnlMicro: number; pnlBps: number; startMicro: number; startedAt: number; endedAt: number };
+// One real order the engine sent to Phoenix for a house-money account, as Bounded stores it: when (unix seconds),
+// which way ("long", "short" or "close"), and the Solana transaction it went out in.
+export type Sent = { at: number; kind: string; tx: string };
 export type Trade = { ts: number; who?: string; kind: "perp" | "spot" | "pred"; asset: string; side: string; usdMicro: number; entry: number; exit: number; pnlMicro: number; by: "ai" | "you" | "stop" | "session" | "stop-loss" | "take-profit" | "settled"; sessionNo: number; openedAt: number };
 // One connected ai: the hash of the key it holds, the name it gave itself, and whether the owner turned it off.
 // "first" stands for the one link of a bot connected before a bot could have several.
@@ -57,6 +60,7 @@ export type State = {
   hasKey: boolean;                     // this browser holds the bot's link, so it shows the prompt. false for a bot that holds its own key
   pasteLine: string;                   // "read <link> and trade my account"
   acct: Account | null; positions: Position[]; orders: Order[]; sessions: Session[]; trades: Trade[];
+  sent: Sent[];                        // house money: the real orders sent for the account's seat
   board: BoardRow[];                   // ranked bots, best first
   markets: Markets | null;
   house?: { usdcMicro: number; hardcoreMicro?: number; address: string; out?: { accounts: number; startMicro: number; equityMicro: number; closing: number } } | null;   // undefined until first read, null when unknown. what the house account holds, read live
