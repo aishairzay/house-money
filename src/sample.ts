@@ -63,6 +63,7 @@ export function sample(name: string): Partial<State> {
       ...[140, -60, 210, 95, -180, 320, 60, -40, 410, 150, -220, 380].map((p, i) => ({ ts: t - 100000 - i * 40000, kind: "perp" as const, asset: "SOL", side: "long", usdMicro: 2000 * M, entry: 170, exit: 171, pnlMicro: p * M, by: "ai" as const, sessionNo: 15 - Math.floor(i / 4), openedAt: t - 120000 - i * 40000 })),
     ],
   };
+  base.trades = base.profile.trades;
   const a = base.acct!;
 
   if (name === "challenge") Object.assign(a, { rank: 4, stage: "challenge", wins: 0, losses: 0, startMicro: 100 * M, equityMicro: 104.2 * M, cashMicro: 60 * M, exposureMicro: 44 * M });
@@ -95,6 +96,6 @@ export function sample(name: string): Partial<State> {
   if (name === "approveout") Object.assign(base, { approve: "a".repeat(64), user: null, x: null, bot: null, acct: null });
   if (name === "connected") Object.assign(base, { setup: "connected", hasKey: false, pasteLine: "" });
   if (name === "out") Object.assign(base, { user: null, x: null, bot: null, acct: null });
-  if (name === "empty") Object.assign(base, { positions: [], orders: [], sessions: [], board: [], profile: { ...base.profile!, sessions: [], trades: [] } });
+  if (name === "empty") Object.assign(base, { positions: [], orders: [], sessions: [], trades: [], board: [], profile: { ...base.profile!, sessions: [], trades: [] } });
   return base;
 }

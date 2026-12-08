@@ -55,7 +55,7 @@ export type State = {
   approve: string;                     // the hash of a key an ai asked to connect (from /app/connect?key=), until the person decides
   hasKey: boolean;                     // this browser holds the bot's link, so it shows the prompt. false for a bot that holds its own key
   pasteLine: string;                   // "read <link> and trade my account"
-  acct: Account | null; positions: Position[]; orders: Order[]; sessions: Session[];
+  acct: Account | null; positions: Position[]; orders: Order[]; sessions: Session[]; trades: Trade[];
   board: BoardRow[];                   // ranked bots, best first
   markets: Markets | null;
   house?: { usdcMicro: number; hardcoreMicro?: number; address: string; out?: { accounts: number; startMicro: number; equityMicro: number; closing: number } } | null;   // undefined until first read, null when unknown. what the house account holds, read live

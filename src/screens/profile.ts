@@ -1,4 +1,4 @@
-import type { State, Session, Trade } from "../types";
+import type { State, Session, Trade, Profile } from "../types";
 import { page, header, ladder, rankChip, stepName, nextStep, lossLine, kindTag, usd, signed, pct, price, cents, span, clock, day, esc, rankAt, fundedOf, RULES, MONO } from "../ui";
 
 const color = (v: number) => (v >= 0 ? "#2F6B4F" : "#A8402D");
@@ -9,11 +9,15 @@ const moved = (x: Session) => (x.rankAfter > x.rank ? "up" : "down");
 
 // The account through one session, one point per closed trade, from the session's start. The running session shows
 // first, even before its first closed trade, and the arrows step through the others. Two dotted lines mark where the session is won and where it is lost.
+// The owner's page passes `now`: the running session, the account at current prices (which ends its line), what its
+// open positions add, and on house money its lowest allowed balance and next goal. A closed trade's profit leaves out its fees, so the
+// last point also says what they came to.
 let shown = { bot: "", no: 0 };
 export const showSession = (no: number) => { shown.no = no; };
-function chart(p: NonNullable<State["profile"]>) {
+type Chartable = { bot: Pick<Profile["bot"], "id" | "accountMicro" | "funded" | "stage" | "rankIndex">; sessions: Session[]; trades: Trade[] };
+export function chart(p: Chartable, now?: { no: number; equityMicro: number; openMicro: number; house?: { low: number; goal: number } }) {
   // Starting a funded account after a pass skips a session number, so the running one is the last with trades if that is later.
-  const b = p.bot, running = Math.max(Math.max(0, ...p.sessions.map((x) => x.no)) + 1, ...p.trades.map((t) => t.sessionNo));
+  const b = p.bot, running = now ? now.no : Math.max(Math.max(0, ...p.sessions.map((x) => x.no)) + 1, ...p.trades.map((t) => t.sessionNo));
   const nos = [...new Set([...p.trades.map((t) => t.sessionNo), running])].sort((x, y) => x - y);
   if (shown.bot !== b.id || !nos.includes(shown.no)) shown = { bot: b.id, no: running };
   const no = shown.no, at = nos.indexOf(no), past = p.sessions.find((x) => x.no === no);
@@ -21,9 +25,11 @@ function chart(p: NonNullable<State["profile"]>) {
   const kind = past ? past.kind : b.funded ? "funded" : b.stage === "challenge" ? "challenge" : "session";
   const win = kind === "funded" ? null : kind === "challenge" ? RULES.challengeWinPct : RULES.winPcts[past ? past.rank : b.rankIndex];
   const done = p.trades.filter((t) => t.sessionNo === no).sort((x, y) => x.ts - y.ts);
+  const live = now && no === now.no ? now.equityMicro : null;
   let sum = start;
-  const ys = [start, ...done.map((t) => (sum += t.pnlMicro))], n = ys.length - 1;
-  const marks = win == null ? [] : [{ v: (start * (100 + win)) / 100, c: "#2F6B4F", name: `promotion threshold (+${win}%)`, move: "6px" }, { v: (start * (100 - RULES.stopPct)) / 100, c: "#A8402D", name: `demotion threshold (-${RULES.stopPct}%)`, move: "calc(-100% - 6px)" }];
+  const ys = [start, ...done.map((t) => (sum += t.pnlMicro)), ...(live == null ? [] : [live])], n = ys.length - 1;
+  const marks = win == null ? (live != null && now!.house ? [{ v: now!.house.goal, c: "#2F6B4F", name: "next goal", move: "6px" }, { v: now!.house.low, c: "#A8402D", name: "lowest allowed", move: "calc(-100% - 6px)" }] : []) : [{ v: (start * (100 + win)) / 100, c: "#2F6B4F", name: `promotion threshold (+${win}%)`, move: "6px" }, { v: (start * (100 - RULES.stopPct)) / 100, c: "#A8402D", name: `demotion threshold (-${RULES.stopPct}%)`, move: "calc(-100% - 6px)" }];
+  const costs = live == null ? 0 : sum - (live - now!.openMicro);
   const W = 800, H = 220, lo = Math.min(...ys, ...marks.map((m) => m.v)), hi = Math.max(...ys, ...marks.map((m) => m.v)), range = hi - lo || 1;
   const x = (i: number) => ((i / (n || 1)) * W).toFixed(1), y = (v: number) => (8 + (1 - (v - lo) / range) * (H - 16)).toFixed(1);
   const top = (v: number) => ((Number(y(v)) / H) * 100).toFixed(2);
@@ -34,7 +40,7 @@ function chart(p: NonNullable<State["profile"]>) {
     return `<div class="pg-pt" style="left: ${((i - 0.5) / n) * 100}%; width: ${100 / n}%">
 <i style="top: ${top(v)}%"></i>
 <div style="${side}; top: ${Number(top(v)) > 60 ? "auto; bottom: 8px" : "8px"}"><b>${usd(v)}</b>
-${d ? `<br><span style="color: ${color(d.pnlMicro)}">${signed(d.pnlMicro)}</span> ${esc(d.side)} ${esc(d.asset).slice(0, 28)}<br>${day(d.ts)} · ${clock(d.ts)}` : "<br>start"}</div></div>`;
+${d ? `<br><span style="color: ${color(d.pnlMicro)}">${signed(d.pnlMicro)}</span> ${esc(d.side)} ${esc(d.asset).slice(0, 28)}<br>${day(d.ts)} · ${clock(d.ts)}` : i ? `<br>now${now!.openMicro ? `, open positions <span style="color: ${color(now!.openMicro)}">${signed(now!.openMicro)}</span>` : ""}${costs >= 5000 ? `<br>fees so far ${usd(costs)}` : ""}` : "<br>start"}</div></div>`;
   };
   const arrow = (to: number | undefined, label: string, mark: string) => `<button type="button" data-act="chart" data-no="${to ?? ""}" aria-label="${label}"${to == null ? " disabled" : ""} style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid #D9D3C9; border-radius: 0; background: transparent; color: #1E1B22; cursor: pointer${to == null ? "; opacity: 0.3; cursor: default" : ""}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="${mark}"/></svg></button>`;
   const what = kind === "challenge" ? `${fundedOf(start).name} evaluation` : kind === "funded" ? fundedOf(start).name : rankAt(past ? past.rank : b.rankIndex).name;
@@ -45,7 +51,7 @@ ${d ? `<br><span style="color: ${color(d.pnlMicro)}">${signed(d.pnlMicro)}</span
 <div style="display: flex; margin-top: 16px">
 <div aria-hidden="true" style="position: relative; flex: 0 0 84px; font-family: ${MONO}; font-size: 11px">${tick(start, "#67636B")}${marks.map((m) => tick(m.v, m.c)).join("")}</div>
 <div style="position: relative; flex: 1 1 0; min-width: 0">
-<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="session ${no}: the account from ${usd(start)} to ${usd(sum)} over ${done.length} closed trades" style="display: block; width: 100%; height: 220px">
+<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="session ${no}: the account from ${usd(start)} to ${usd(ys[n])} over ${done.length} closed trades${live == null ? "" : " and now"}" style="display: block; width: 100%; height: 220px">
 <defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7B79A"/><stop offset="1" stop-color="#A8CBEC"/></linearGradient></defs>
 <path d="${line}L${x(n)},${y(start)}L0,${y(start)}Z" fill="url(#pg)" opacity="0.5"/>
 <line x1="0" x2="${W}" y1="${y(start)}" y2="${y(start)}" stroke="#B4ADA2" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
@@ -53,7 +59,7 @@ ${marks.map((m) => `<line x1="0" x2="${W}" y1="${y(m.v)}" y2="${y(m.v)}" stroke=
 <path d="${line}" fill="none" stroke="#1E1B22" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
 </svg>${n ? "" : `<span style="position: absolute; left: 8px; top: ${top(start)}%; transform: translateY(6px); font-family: ${MONO}; font-size: 11px; color: #67636B">no closed trades yet</span>`}${marks.map((m) => `<span style="position: absolute; left: 8px; top: ${top(m.v)}%; transform: translateY(${m.move}); font-family: ${MONO}; font-size: 11px; color: ${m.c}; pointer-events: none">${m.name}</span>`).join("")}${n ? ys.map(point).join("") : ""}
 </div></div>
-<div style="display: flex; justify-content: space-between; margin-left: 84px; padding-top: 10px; border-top: 1px solid #D9D3C9; font-family: ${MONO}; font-size: 12px; color: #67636B">${n ? `<span>${day(done[0].ts)}</span><span>${day(done[n - 1].ts)}</span>` : "&nbsp;"}</div>`;
+<div style="display: flex; justify-content: space-between; margin-left: 84px; padding-top: 10px; border-top: 1px solid #D9D3C9; font-family: ${MONO}; font-size: 12px; color: #67636B">${n ? `<span>${done.length ? day(done[0].ts) : "start"}</span><span>${live == null ? day(done[n - 1].ts) : "now"}</span>` : "&nbsp;"}</div>`;
 }
 
 function why(x: Session) {

@@ -2,6 +2,7 @@
 import type { State, Account, Position, Order } from "../types";
 import { SETTINGS } from "../../functions/lib";
 import { liveAIs } from "./setup";
+import { chart } from "./profile";
 import { page, header, daysOf, levX, rankChip, nextStep, lossLine, ladder, stepName, FUNDED, kindTag, usd, signed, pct, price, cents, span, clock, day, BTN, BTN2, RANKS, fundedOf, RULES, ADMIN_BOT, livesOf, lifeRule, MARK, lineOf, MONO, GRAD, X_US, esc } from "../ui";
 
 const H2 = "margin: 0; font-size: 14px; font-weight: 500";
@@ -268,6 +269,13 @@ function orderRow(o: Order, last: boolean) {
 </li>`;
 }
 
+// The running session as a line, one point per closed trade, ending at the balance now with open positions included.
+function graph(s: State, a: Account) {
+  const bot = { id: s.bot!.id, accountMicro: a.startMicro, funded: a.stage === "funded", stage: a.stage || "", rankIndex: a.rank };
+  const now = { no: a.sessionNo, equityMicro: a.equityMicro, openMicro: s.positions.reduce((n, p) => n + p.pnlMicro, 0), ...(a.stage === "funded" ? { house: { low: lineOf(a).line, goal: lineOf(a).next } } : {}) };
+  return `<div style="margin-top: 56px">${chart({ bot, sessions: s.sessions, trades: s.trades }, now)}</div>`;
+}
+
 export function dashboard(s: State): string {
   const a = s.acct;
   const positions = s.positions.length
@@ -277,7 +285,7 @@ export function dashboard(s: State): string {
     ? `<ol style="list-style: none; margin: 0; padding: 0">${s.orders.map((o, i) => orderRow(o, i === s.orders.length - 1)).join("")}</ol>${s.moreOrders ? `<button type="button" data-act="more" style="min-height: 44px; margin-top: 8px; padding: 0; border: 0; background: transparent; color: #67636B; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer">show more</button>` : ""}`
     : `<p style="margin: 0; padding: 16px 0; ${NOTE}">nothing yet.</p>`;
   return page(header(s, "dashboard") + top(s, a) + ready(s, a) + lives(s, a) + `<div style="display: flex; flex-wrap: wrap; gap: 72px; padding-top: 48px; border-top: 1px solid #D9D3C9">
-<section aria-label="account" style="flex: 1 1 620px; min-width: 0; margin-top: 0">${account(s, a)}</section>
+<section aria-label="account" style="flex: 1 1 620px; min-width: 0; margin-top: 0">${account(s, a)}${a ? graph(s, a) : ""}</section>
 <aside aria-label="your ai" style="flex: 0 1 360px; min-width: 0">
 ${head("02", "your ai")}
 ${prompt(s)}${ais(s)}

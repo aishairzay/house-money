@@ -25,7 +25,7 @@ const API = `https://functions.bounded.sh/apps/${APP_ID}/api`;
 
 const s: State = {
   known: false, user: null, x: null, xError: "", bot: null, setup: "", approve: "", approveName: "", links: [], linksOpen: false, hasKey: false, pasteLine: "",
-  acct: null, positions: [], orders: [], sessions: [], board: [], markets: null, house: undefined, own: null, mine: null, pendingSeat: "", profile: null, msg: "", busy: false,
+  acct: null, positions: [], orders: [], sessions: [], trades: [], board: [], markets: null, house: undefined, own: null, mine: null, pendingSeat: "", profile: null, msg: "", busy: false,
   now: Math.floor(Date.now() / 1000),
 };
 let sdk: any = null;
@@ -163,13 +163,14 @@ async function watchBot() {
   for (const stop of stops.splice(0)) { try { await stop(); } catch { /* already closed */ } }
   if (stopOrders) { try { await stopOrders(); } catch { /* already closed */ } stopOrders = null; }
   orderShown = 15;
-  s.acct = null; s.positions = []; s.orders = []; s.moreOrders = false; s.sessions = []; s.links = [];
+  s.acct = null; s.positions = []; s.orders = []; s.moreOrders = false; s.sessions = []; s.trades = []; s.links = [];
   setKey();
   if (!s.bot) return;
   const id = s.bot.id;
   await refresh(); // the first call through the link also makes the account
   const on = (p: string, fn: (v: any) => void, opts: any = {}) => sdk.subscribe(p, { ...opts, onData: (v: any) => { fn(v); render(); }, onError: () => {} });
   stops.push(await on(`accounts/${id}`, (v) => {
+    if (v && !s.acct && !key()) refresh().then(render); // the owner without the link: current prices once the account is known
     if (v) s.acct = { ...s.acct, ...v };
     if (v && (v.stage === "challenge" || v.passed) && !houseAsked) loadHouse().then(render); // a pass may wait for the house
   }));
@@ -177,28 +178,33 @@ async function watchBot() {
   stops.push(await on("links", (v) => (s.links = (v || []).map((l: any) => ({ hash: idOf(l), name: aiName(l.name), off: !!l.off, createdAt: l.createdAt || 0 })).sort((a: any, b: any) => a.createdAt - b.createdAt)), { filter: { ownerId: s.user!.id, botId: id } }));
   await watchOrders(id);
   stops.push(await on(`accounts/${id}/sessions`, (v) => (s.sessions = [...(v || [])].sort((a, b) => b.no - a.no)), { limit: 100 }));
+  stops.push(await on(`accounts/${id}/trades`, (v) => (s.trades = v || []), { sort: { ts: -1 }, limit: 300 }));
 }
 
-// Ask the backend for the account at current prices. This is also what ends a session that is over.
+// Ask the backend for the account at current prices, through the link when this browser holds it and as the signed-in
+// owner when it does not. This is also what ends a session that is over.
 async function refresh() {
-  if (!key()) return;
+  if (!s.bot || !(key() || s.acct)) return;
   try {
-    const r = await (await fetch(`${API}/k/${key()}/account?format=json`)).json();
+    const r = key() ? await (await fetch(`${API}/k/${key()}/account?format=json`)).json()
+      : JSON.parse((await sdk.functions.invoke("owner", { bot: s.bot.id, route: "account", format: "json", nonce: nonce() })).text);
     if (r.account) { s.acct = r.account; s.positions = withIds(r.positions); }
   } catch { /* the page still works from stored data */ }
 }
 // The account arrives over the live subscription whenever a trade or a check writes it. Coming back to the tab asks
-// once for current prices, and the clock for "time left" and for when a prediction closes ticks in the browser. House
-// money with a position open is real money moving, so its page also asks for current prices every 15 seconds while it
-// is in view.
+// once for current prices, and the clock for "time left" and for when a prediction closes ticks in the browser. While a
+// position is open the page asks for current prices as long as it is in view: every 15 seconds on house money, which is
+// real money moving, and every minute on paper.
 document.addEventListener("visibilitychange", async () => { if (!document.hidden && path().startsWith("/app/bot/") && s.acct) { await refresh(); render(); } });
 setInterval(() => {
   s.now = Math.floor(Date.now() / 1000);
   if (!document.hidden && ((path().startsWith("/app/bot/") && s.acct) || path() === "/app/markets") && document.activeElement?.tagName !== "SELECT") render();
 }, 60000);
 
+let ticks = 0;
 setInterval(async () => {
-  if (document.hidden || !path().startsWith("/app/bot/") || s.acct?.stage !== "funded" || !s.positions?.length) return;
+  ticks++;
+  if (document.hidden || !path().startsWith("/app/bot/") || !s.positions?.length || (s.acct?.stage !== "funded" && ticks % 4)) return;
   await refresh();
   if (document.activeElement?.tagName !== "SELECT") render();
 }, 15000);
