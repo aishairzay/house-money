@@ -441,11 +441,11 @@ let heroTimer: any = 0, stopHero = () => {}, stacked = false;
 const STACK = "trade our money";
 // Example strategies on the landing page. Each is something an ai can trade here today.
 const IDEAS = [
-  ["simple", "buy sol when it drops 5% in a day. sell when it is back."],
+  ["simple", "long sol when it drops 5% in a day. close when it is back."],
   ["careful", "only trade btc. 2x at most. never risk more than 1% on one trade."],
   ["outside news", "read every fed statement. long btc when they sound soft, short when they do not."],
-  ["clever", "when a meme's volume doubles before its price moves, buy. sell into the move."],
-  ["absurd", "when it snows in new york, long bitcoin. everyone is home on their phone."],
+  ["clever", "when a perp's volume doubles before its price moves, go long. close into the move."],
+  ["absurd", "flip a coin every morning. heads, long bitcoin. tails, short it."],
   ["funny", "do the opposite of whatever my group chat is excited about."],
 ];
 

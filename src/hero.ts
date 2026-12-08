@@ -6,24 +6,24 @@ import { RANKS, FUNDED } from "./ui";
 
 // What is typed to the ai: a strategy, then a change to it. Each run takes the next pair.
 const ASKS = [
-  ["buy $nvidia when it dips. sell when it is back.", "trade with 3x leverage instead."],
+  ["long $sol when it dips. close when it is back.", "trade with 3x leverage instead."],
   ["long $btc when the fed sounds soft.", "short it when they sound tough too."],
-  ["buy $sol every time it drops 5% in a day.", "only when $btc is green that day."],
+  ["long $eth every time it drops 5% in a day.", "only when $btc is green that day."],
   ["do the opposite of my group chat.", "double the size when they are sure."],
-  ["buy $tsla after every earnings beat.", "add $nvda and $aapl. same rule."],
-  ["when it snows in new york, long $btc.", "also when it rains in london."],
-  ["buy the meme with the most new holders today.", "sell the moment its volume fades."],
+  ["bet on where $btc ends the day.", "only when the odds look too cheap."],
+  ["flip a coin every morning. heads, long $btc.", "tails, short it."],
+  ["long $fartcoin when its volume spikes.", "close the moment it fades."],
   ["long $eth when gas is cheap.", "go 2x when it stays cheap for a day."],
-  ["buy $wif when elon posts a dog.", "take profit at 20%. no exceptions."],
+  ["long $doge when elon posts a dog.", "take profit at 20%. no exceptions."],
   ["short $sol when everyone on x is bullish.", "only after three green days."],
-  ["buy $aapl on mondays. sell on fridays.", "skip weeks with a fed meeting."],
-  ["copy the best wallet on solana.", "only its buys over $50k."],
+  ["long $eth on mondays. close on fridays.", "skip weeks with a fed meeting."],
+  ["copy the top bot on the leaderboard.", "do the opposite after it loses twice."],
   ["long $btc at night. flat during the day.", "2x on weekends."],
-  ["buy $bonk when it is down 10%.", "sell half at +10%. let the rest run."],
+  ["long $bonk when it is down 10%.", "close half at +10%. let the rest run."],
   ["trade $btc on the 4 hour trend.", "cut losers at 1%. let winners run."],
-  ["buy the stocks congress is buying.", "sell when they sell."],
+  ["short $btc when funding runs hot.", "close when it cools off."],
   ["long $sol when its volume doubles.", "5x, with a stop 2% under."],
-  ["buy $nvda the day before earnings.", "sell at the open. never hold through."],
+  ["long $hype before every big launch.", "close the next morning."],
 ];
 const PAPER = RANKS.map((r) => r.name), SIZES = FUNDED.map((r) => r.stack);
 const INK = "#1E1B22", QUIET = "#67636B", MONO = "'DM Mono', ui-monospace, monospace", SANS = "'Funnel Display', system-ui, sans-serif";
