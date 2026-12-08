@@ -11,7 +11,7 @@ export function sample(name: string): Partial<State> {
     pasteLine: "read https://functions.bounded.sh/apps/sample/api/k/0000000000000000 and trade my account",
     acct: {
       name: "night owl", xHandle: "sample", ownerId: "u1", mode: "ranked", rank: 3, wins: 2, losses: 1, won: 11, lost: 5, seasonPnlMicro: 1840 * M,
-      startMicro: 25000 * M, cashMicro: 18500 * M, equityMicro: 25530 * M, exposureMicro: 15250 * M, stopped: false,
+      startMicro: 25000 * M, cashMicro: 18500 * M, equityMicro: 25530 * M, exposureMicro: 15250 * M, seq: 40, stopped: false,
       sessionNo: 17, sessionStartedAt: t - 40000, sessionEndsAt: t + 219200, sessionFills: 4,
     },
     positions: [

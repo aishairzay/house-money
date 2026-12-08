@@ -10,12 +10,12 @@ const moved = (x: Session) => (x.rankAfter > x.rank ? "up" : "down");
 // The account through one session, one point per closed trade, from the session's start. The running session shows
 // first, even before its first closed trade, and the arrows step through the others. Two dotted lines mark where the session is won and where it is lost.
 // The owner's page passes `now`: the running session, the account at current prices (which ends its line), what its
-// open positions add, and on house money its lowest allowed balance and next goal. A closed trade's profit leaves out its fees, so the
-// last point also says what they came to.
+// open positions add, what it holds from closed trades after fees, and on house money its lowest allowed balance and
+// next goal. A closed trade's recorded profit leaves out its fees, so the last point also says what they came to.
 let shown = { bot: "", no: 0 };
 export const showSession = (no: number) => { shown.no = no; };
 type Chartable = { bot: Pick<Profile["bot"], "id" | "accountMicro" | "funded" | "stage" | "rankIndex">; sessions: Session[]; trades: Trade[] };
-export function chart(p: Chartable, now?: { no: number; equityMicro: number; openMicro: number; house?: { low: number; goal: number } }) {
+export function chart(p: Chartable, now?: { no: number; equityMicro: number; openMicro: number; bookedMicro: number; house?: { low: number; goal: number } }) {
   // Starting a funded account after a pass skips a session number, so the running one is the last with trades if that is later.
   const b = p.bot, running = now ? now.no : Math.max(Math.max(0, ...p.sessions.map((x) => x.no)) + 1, ...p.trades.map((t) => t.sessionNo));
   const nos = [...new Set([...p.trades.map((t) => t.sessionNo), running])].sort((x, y) => x - y);
@@ -29,7 +29,7 @@ export function chart(p: Chartable, now?: { no: number; equityMicro: number; ope
   let sum = start;
   const ys = [start, ...done.map((t) => (sum += t.pnlMicro)), ...(live == null ? [] : [live])], n = ys.length - 1;
   const marks = win == null ? (live != null && now!.house ? [{ v: now!.house.goal, c: "#2F6B4F", name: "next goal", move: "6px" }, { v: now!.house.low, c: "#A8402D", name: "lowest allowed", move: "calc(-100% - 6px)" }] : []) : [{ v: (start * (100 + win)) / 100, c: "#2F6B4F", name: `promotion threshold (+${win}%)`, move: "6px" }, { v: (start * (100 - RULES.stopPct)) / 100, c: "#A8402D", name: `demotion threshold (-${RULES.stopPct}%)`, move: "calc(-100% - 6px)" }];
-  const costs = live == null ? 0 : sum - (live - now!.openMicro);
+  const costs = live == null ? 0 : sum - now!.bookedMicro;
   const W = 800, H = 220, lo = Math.min(...ys, ...marks.map((m) => m.v)), hi = Math.max(...ys, ...marks.map((m) => m.v)), range = hi - lo || 1;
   const x = (i: number) => ((i / (n || 1)) * W).toFixed(1), y = (v: number) => (8 + (1 - (v - lo) / range) * (H - 16)).toFixed(1);
   const top = (v: number) => ((Number(y(v)) / H) * 100).toFixed(2);

@@ -272,7 +272,9 @@ function orderRow(o: Order, last: boolean) {
 // The running session as a line, one point per closed trade, ending at the balance now with open positions included.
 function graph(s: State, a: Account) {
   const bot = { id: s.bot!.id, accountMicro: a.startMicro, funded: a.stage === "funded", stage: a.stage || "", rankIndex: a.rank };
-  const now = { no: a.sessionNo, equityMicro: a.equityMicro, openMicro: s.positions.reduce((n, p) => n + p.pnlMicro, 0), ...(a.stage === "funded" ? { house: { low: lineOf(a).line, goal: lineOf(a).next } } : {}) };
+  // What closed trades left after fees: the cash, plus what open predictions cost (it left the cash when they were bought).
+  const booked = a.cashMicro + s.positions.reduce((n, p) => n + (p.kind === "perp" ? 0 : p.valueMicro - p.pnlMicro), 0);
+  const now = { no: a.sessionNo, equityMicro: a.equityMicro, openMicro: s.positions.reduce((n, p) => n + p.pnlMicro, 0), bookedMicro: booked, ...(a.stage === "funded" ? { house: { low: lineOf(a).line, goal: lineOf(a).next } } : {}) };
   return `<div style="margin-top: 56px">${chart({ bot, sessions: s.sessions, trades: s.trades }, now)}</div>`;
 }
 

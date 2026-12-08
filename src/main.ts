@@ -171,10 +171,16 @@ async function watchBot() {
   const on = (p: string, fn: (v: any) => void, opts: any = {}) => sdk.subscribe(p, { ...opts, onData: (v: any) => { fn(v); render(); }, onError: () => {} });
   stops.push(await on(`accounts/${id}`, (v) => {
     if (v && !s.acct && !key()) refresh().then(render); // the owner without the link: current prices once the account is known
-    if (v) s.acct = { ...s.acct, ...v };
+    // A write with no new fill (same seq) carries the balance from the last fill: the one at current prices stays.
+    const was = s.acct;
+    if (v) s.acct = { ...was, ...v, ...(was && was.seq === v.seq ? { equityMicro: was.equityMicro, exposureMicro: was.exposureMicro } : {}) };
     if (v && (v.stage === "challenge" || v.passed) && !houseAsked) loadHouse().then(render); // a pass may wait for the house
   }));
-  stops.push(await on(`accounts/${id}/positions`, (v) => (s.positions = withIds(v))));
+  // A stored position is marked at its last write, so one already marked at current prices keeps those until the next ask.
+  stops.push(await on(`accounts/${id}/positions`, (v) => (s.positions = withIds(v).map((p) => {
+    const live = s.positions.find((q) => q.id === p.id && q.qty === p.qty);
+    return live ? { ...p, mark: live.mark, valueMicro: live.valueMicro, pnlMicro: live.pnlMicro } : p;
+  }))));
   stops.push(await on("links", (v) => (s.links = (v || []).map((l: any) => ({ hash: idOf(l), name: aiName(l.name), off: !!l.off, createdAt: l.createdAt || 0 })).sort((a: any, b: any) => a.createdAt - b.createdAt)), { filter: { ownerId: s.user!.id, botId: id } }));
   await watchOrders(id);
   stops.push(await on(`accounts/${id}/sessions`, (v) => (s.sessions = [...(v || [])].sort((a, b) => b.no - a.no)), { limit: 100 }));
