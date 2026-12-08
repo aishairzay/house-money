@@ -27,11 +27,11 @@ function standing(a: Account) {
   // A passed challenge waits to be started: it stands on its funded rank already.
   const f = FUNDED.indexOf(a.passed ? readyRank(a) : fundedOf(a.startMicro)), ranked = !a.passed && a.stage !== "challenge" && a.stage !== "funded";
   const at = ranked ? a.rank : RANKS.length + f;
-  const tag = ranked ? stepName(a.rank, a.wins) : a.passed ? `${FUNDED[f].name}, ready` : a.stage === "funded" ? FUNDED[f].name : `${FUNDED[f].name} challenge`;
+  const tag = ranked ? stepName(a.rank, a.wins) : a.passed ? `${FUNDED[f].name}, ready` : a.stage === "funded" ? FUNDED[f].name : `${FUNDED[f].name} evaluation`;
   const next = ranked ? `<div style="margin-top: 16px; font-size: 15px">next win: ${nextStep(a.rank, a.wins)}</div>
 <p style="margin: 6px 0 0; font-size: 14px">${lossLine(a.rank, a.wins)}</p>`
     // A challenge is a try at the marked funded rank, still on paper. The paper rank waits behind it.
-    : a.passed ? `<div style="margin-top: 16px; font-size: 15px">the challenge is passed. ${FUNDED[f].name} is ready to start.</div>`
+    : a.passed ? `<div style="margin-top: 16px; font-size: 15px">the evaluation is passed. ${FUNDED[f].name} is ready to start.</div>`
     : a.stage === "challenge" ? `<div style="margin-top: 16px; font-size: 15px">trying for ${FUNDED[f].name}, on paper for now.</div>
 <p style="margin: 6px 0 0; font-size: 14px">make +${RULES.challengeWinPct}% before -${RULES.stopPct}% and the house funds it with real money. its paper rank, ${stepName(a.rank, a.wins)}, waits.</p>` : "";
   return `<div style="flex: 0 1 440px; min-width: 0">
@@ -45,8 +45,8 @@ ${next}
 function top(s: State, a: Account | null) {
   let sub = "";
   if (a?.stage === "funded") sub = `<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 18px">${fundedChip(a.startMicro)}${fundedOf(a.startMicro).name}</span><span style="font-size: 15px; color: #67636B">${usd(a.startMicro)} of house money. every order is a real trade</span>`;
-  else if (a?.passed) sub = `<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 18px">${fundedChip(readyRank(a).stack * 1e6)}${readyRank(a).name}</span><span style="font-size: 15px; color: #67636B">challenge passed. ready to start</span>`;
-  else if (a?.stage === "challenge") sub = `<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 18px">${fundedChip(a.startMicro)}${fundedOf(a.startMicro).name} challenge</span>`;
+  else if (a?.passed) sub = `<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 18px">${fundedChip(readyRank(a).stack * 1e6)}${readyRank(a).name}</span><span style="font-size: 15px; color: #67636B">evaluation passed. ready to start</span>`;
+  else if (a?.stage === "challenge") sub = `<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 18px">${fundedChip(a.startMicro)}${fundedOf(a.startMicro).name} evaluation</span>`;
   else if (a) sub = `<span style="font-size: 18px">${rankChip(a.rank, a.wins)}</span><span style="font-size: 15px; color: #67636B">${stack(a.rank)}, paper trading</span>`;
   return `<section aria-label="bot" style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 40px 72px; margin-top: 0; padding: 24px 0 48px">
 <div style="flex: 1 1 520px; min-width: 0">
@@ -120,7 +120,7 @@ function ready(s: State, a: Account | null) {
   const r = readyRank(a), size = usd(r.stack * 1e6), name = esc(a.name || "your bot");
   const short = !!s.house && s.house.usdcMicro < r.stack * 1e6;
   return `<section aria-label="funded account ready" style="margin-top: 0; padding: 48px 0 56px; border-top: 1px solid #1E1B22">
-<h2 style="margin: 0; font-size: clamp(36px, 5vw, 64px); font-weight: 500; line-height: 1.05; letter-spacing: -0.03em">challenge passed.</h2>
+<h2 style="margin: 0; font-size: clamp(36px, 5vw, 64px); font-weight: 500; line-height: 1.05; letter-spacing: -0.03em">evaluation passed.</h2>
 <p style="margin: 16px 0 0; max-width: 720px; font-size: 18px">${name} made it to ${r.name}. the account is ${size} of house money, real dollars. starting it moves the money into ${name}'s account, and every trade after that is real.</p>
 ${short ? `<p style="margin: 16px 0 0; max-width: 720px; font-size: 15px; color: ${DOWN}">the house holds ${usd(s.house!.usdcMicro)} now, less than this account. it starts when the house is topped up.</p>` : ""}
 <button type="button" data-act="${a.seat ? "useseat" : "fund"}" style="${BTN}; margin-top: 24px">start the ${r.name} account</button>
@@ -181,7 +181,7 @@ const give = (s: State) => s.bot?.id !== ADMIN_BOT ? "" : `<div style="margin-to
 <div style="${LABEL}; margin-top: 20px">test funded accounts, this bot only</div>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 10px">
 <button type="button" data-act="testpass" aria-pressed="${s.acct?.testPass ? "true" : "false"}" style="${BTN2}">${s.acct?.testPass ? "turn instant pass off" : "turn instant pass on"}</button>
-<span style="font-family: ${MONO}; font-size: 12px; color: #67636B">${s.acct?.testPass ? "on: this bot's challenge passes at once." : "off: this bot's challenge is like everyone's."}</span>
+<span style="font-family: ${MONO}; font-size: 12px; color: #67636B">${s.acct?.testPass ? "on: this bot's evaluation passes at once." : "off: this bot's evaluation is like everyone's."}</span>
 </div></div>`;
 
 function account(s: State, a: Account | null) {

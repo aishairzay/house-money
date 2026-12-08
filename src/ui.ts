@@ -43,9 +43,9 @@ export function lineOf(a: { startMicro: number; steps?: number }) {
 // Which funded ranks the house can fund now, the same words as the api's /house. A pass at a bigger one waits.
 export function houseLine(held: number) {
   const n = FUNDED.filter((r) => r.stack * 1e6 <= held).length;
-  return `the house holds ${usd(held)} now. ` + (n === FUNDED.length ? "that funds every rank."
-    : n ? `that funds up to ${FUNDED[n - 1].name}. a pass at a bigger rank waits until the house is topped up.`
-    : "that funds no rank yet. a passed challenge waits until the house is topped up.");
+  return `the house holds ${usd(held)} now` + (n === FUNDED.length ? ", enough for every rank."
+    : n ? `, enough for ${FUNDED[n - 1].name}. bigger ranks wait until it is topped up.`
+    : ". a pass waits until it is topped up.");
 }
 export const SHORT = "#A8402D"; // the dashboard's loss red, for what the house cannot fund now
 
@@ -91,7 +91,7 @@ export function rankChip(rank: number, wins?: number) {
 // Where the next win takes a ranked bot: the next step, the next rank, or past the top rank to the funded I challenge.
 export const nextStep = (rank: number, wins: number) => {
   const w = Math.min(Math.max(wins || 0, 0), RULES.wins - 1);
-  return w + 1 < RULES.wins ? `${rankAt(rank).name} ${w + 2}` : rank < RANKS.length - 1 ? `${RANKS[rank + 1].name} 1` : `the ${FUNDED[0].name} challenge`;
+  return w + 1 < RULES.wins ? `${rankAt(rank).name} ${w + 2}` : rank < RANKS.length - 1 ? `${RANKS[rank + 1].name} 1` : `the ${FUNDED[0].name} evaluation`;
 };
 
 // Where the next loss takes a ranked bot: one step down, and nowhere from the floor.

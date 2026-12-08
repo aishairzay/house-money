@@ -25,7 +25,7 @@ const API = `https://functions.bounded.sh/apps/${APP_ID}/api`;
 
 const s: State = {
   known: false, user: null, x: null, xError: "", bot: null, setup: "", approve: "", approveName: "", links: [], linksOpen: false, hasKey: false, pasteLine: "",
-  acct: null, positions: [], orders: [], sessions: [], board: [], markets: null, house: null, own: null, mine: null, pendingSeat: "", profile: null, msg: "", busy: false,
+  acct: null, positions: [], orders: [], sessions: [], board: [], markets: null, house: undefined, own: null, mine: null, pendingSeat: "", profile: null, msg: "", busy: false,
   now: Math.floor(Date.now() / 1000),
 };
 let sdk: any = null;
@@ -206,7 +206,7 @@ setInterval(async () => {
 // What the house holds. A failed read leaves it unknown, and then nothing is said about it.
 async function loadHouse() {
   houseAsked = true;
-  try { const r = await (await fetch(`${API}/house`)).json(); s.house = r.house?.address ? { ...r.house, out: r.out } : null; } catch { /* unknown */ }
+  try { const r = await (await fetch(`${API}/house`)).json(); s.house = r.house?.address ? { ...r.house, out: r.out } : null; } catch { s.house ??= null; /* unknown */ }
 }
 
 // The person's usdc, read from the chain. The last number this browser saw shows at once while the read is out.
@@ -462,10 +462,10 @@ function ladderRule(i: number) {
   const buy = (label: string, tier: string) => `<a href="/app/funded?rank=funded-${i - F + 1}&tier=${tier}" data-nav style="color: #1E1B22; text-decoration: underline; text-decoration-color: #B4ADA2; text-underline-offset: 3px">${label} &rarr;</a>`;
   const body = funded
     ? row("challenge", `+${S.challengeWinPct}% before -${S.stopPct}%`) + row("free", i === F ? `clear ${RANKS[F - 1].name}` : `win ${LADDER[i - 1].name}`)
-      + row(buy("or buy the challenge", "steady"), money((r.stack * FEE.steady) / 100)) + row(buy("hardcore challenge", "hardcore"), money((r.stack * FEE.hardcore) / 100))
+      + row(buy("or buy the evaluation", "steady"), money((r.stack * FEE.steady) / 100)) + row(buy("hardcore evaluation", "hardcore"), money((r.stack * FEE.hardcore) / 100))
       + row("stop", `${S.stopPct}% down, rises with profit`) + row("profit", "no cap") + row("your share", "80%")
     : row("session", `up to ${S.days} days, over at once when won or lost`) + row("won at", `+${S.winPcts[i]}%`) + row("lost at", `-${S.stopPct}%`)
-      + (i === F - 1 ? row("next", `the ${LADDER[F].name} challenge`) : "");
+      + (i === F - 1 ? row("next", `the ${LADDER[F].name} evaluation`) : "");
   pop.innerHTML = `<div style="display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 8px; border-bottom: 1px solid #1E1B22"><span style="font-size: 15px; font-weight: 500">${r.name}</span><span style="font-family: ${MONO}; font-size: 11px; color: #67636B">${funded ? "house money" : "paper"}</span></div>
 <div style="margin-top: 10px; font-size: 24px; line-height: 1.1; letter-spacing: -0.02em">${money(r.stack)}</div>${body}`;
   pop.hidden = false;

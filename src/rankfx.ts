@@ -16,7 +16,7 @@ const LADDER: Spot[] = [
   ...RANKS.flatMap((r, i) => [0, 1, 2].map((k) => ({ order: i * 3 + k, label: `${r.name} ${k + 1}`, color: r.color }))),
   ...FUNDED.map((f, n) => ({ order: 15 + n, label: f.name, color: n % 2 ? BLUE : PEACH })),
 ];
-const challenge = (n: number): Spot => ({ order: 14.5 + n, label: `${FUNDED[n].name} challenge`, color: PEACH });
+const challenge = (n: number): Spot => ({ order: 14.5 + n, label: `${FUNDED[n].name} evaluation`, color: PEACH });
 const SPOTS = [...LADDER, ...FUNDED.map((_, n) => challenge(n))];
 // The move a rank link names: /rank/iron-1-to-iron-2.
 export function moveOf(slug: string): { from: Spot; to: Spot } | null {

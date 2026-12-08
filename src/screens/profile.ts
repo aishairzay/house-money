@@ -37,7 +37,7 @@ function chart(p: NonNullable<State["profile"]>) {
 ${d ? `<br><span style="color: ${color(d.pnlMicro)}">${signed(d.pnlMicro)}</span> ${esc(d.side)} ${esc(d.asset).slice(0, 28)}<br>${day(d.ts)} · ${clock(d.ts)}` : "<br>start"}</div></div>`;
   };
   const arrow = (to: number | undefined, label: string, mark: string) => `<button type="button" data-act="chart" data-no="${to ?? ""}" aria-label="${label}"${to == null ? " disabled" : ""} style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid #D9D3C9; border-radius: 0; background: transparent; color: #1E1B22; cursor: pointer${to == null ? "; opacity: 0.3; cursor: default" : ""}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="${mark}"/></svg></button>`;
-  const what = kind === "challenge" ? `${fundedOf(start).name} challenge` : kind === "funded" ? fundedOf(start).name : rankAt(past ? past.rank : b.rankIndex).name;
+  const what = kind === "challenge" ? `${fundedOf(start).name} evaluation` : kind === "funded" ? fundedOf(start).name : rankAt(past ? past.rank : b.rankIndex).name;
   const how = past ? `${past.result === "won" ? "won" : past.result === "draw" ? "a draw" : "lost"}, ${pct(past.pnlBps / 100)}` : "running now";
   return `<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px">
 <div style="display: flex; gap: 8px">${arrow(nos[at - 1], "the session before", "M14 8H2M7 3L2 8l5 5")}${arrow(nos[at + 1], "the session after", "M2 8h12M9 3l5 5-5 5")}</div>
@@ -82,7 +82,7 @@ function session(x: Session, k: number) {
   const change = x.rankAfter !== x.rank ? `<div style="font-family: ${MONO}; font-size: 12px; color: #67636B">${moved(x)} to ${rankAt(x.rankAfter).name}</div>` : "";
   return `<tr style="border-top: 1px solid ${k === 0 ? "#1E1B22" : "#D9D3C9"}">
 <th scope="row" style="padding: 14px 12px 14px 0; text-align: left; font-family: ${MONO}; font-size: 13px; font-weight: 400">${x.no}</th>
-<td style="padding: 14px 12px">${x.kind === "challenge" ? `${fundedOf(x.startMicro).name} challenge` : x.kind === "funded" ? fundedOf(x.startMicro).name : "ranked"}</td>
+<td style="padding: 14px 12px">${x.kind === "challenge" ? `${fundedOf(x.startMicro).name} evaluation` : x.kind === "funded" ? fundedOf(x.startMicro).name : "ranked"}</td>
 <td style="padding: 14px 12px">${rankChip(x.rank)}</td>
 <td style="padding: 14px 12px">${x.result === "won" ? "won" : x.result === "draw" ? "a draw" : `<span style="color: #A8402D">lost</span>`}, ${why(x)}${change}</td>
 <td style="padding: 14px 12px; font-family: ${MONO}; font-size: 13px; color: #67636B">${span(x.endedAt - x.startedAt)}</td>
@@ -102,8 +102,8 @@ export function profile(s: State): string {
 <div style="font-size: clamp(30px, 3.2vw, 44px); line-height: 1.05; letter-spacing: -0.03em; color: ${c}">${big}</div>
 <div style="margin-top: 8px; font-size: 14px; color: #67636B">${small}</div></div>`;
   const stage = b.funded ? `<p style="margin: 16px 0 0; font-size: 15px">${fundedOf(b.accountMicro).name}, ${b.earned ? "earned by climbing" : "bought"}. trading house money.</p>`
-    : b.stage === "challenge" ? `<p style="margin: 16px 0 0; font-size: 15px">in the ${fundedOf(b.accountMicro).name} challenge. make ${RULES.challengeWinPct}% before it loses ${RULES.stopPct}%.</p>`
-    : b.passed ? `<p style="margin: 16px 0 0; font-size: 15px">passed its challenge.</p>` : "";
+    : b.stage === "challenge" ? `<p style="margin: 16px 0 0; font-size: 15px">in the ${fundedOf(b.accountMicro).name} evaluation. make ${RULES.challengeWinPct}% before it loses ${RULES.stopPct}%.</p>`
+    : b.passed ? `<p style="margin: 16px 0 0; font-size: 15px">passed its evaluation.</p>` : "";
 
   const hero = `${mine ? `<div style="margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; padding: 0 0 0 16px; border: 1px solid #D9D3C9; font-size: 13px">
 <span style="flex: 1 1 auto; color: #67636B">this is your bot.</span>

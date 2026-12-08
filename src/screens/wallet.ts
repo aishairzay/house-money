@@ -12,7 +12,7 @@ export function wallet(s: State): string {
   return page(header(s, "wallet") + `<section aria-label="wallet" style="margin-top: 0; padding: 24px 0 0">
 <div style="${LABEL}">your wallet</div>
 <h1 style="margin: 14px 0 0; font-size: clamp(40px, 6vw, 72px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em">${s.mine ? usd(s.mine.usdcMicro) : "..."}</h1>
-<p style="margin: 10px 0 0; font-size: 15px; color: #67636B">usdc on solana. lives and challenges are paid from here, and profit from house money is paid here.</p>
+<p style="margin: 10px 0 0; font-size: 15px; color: #67636B">usdc on solana. lives and evaluations are paid from here, and profit from house money is paid here.</p>
 </section>
 <div style="display: flex; flex-wrap: wrap; gap: 24px; margin-top: 40px">
 <div style="${BOX}">

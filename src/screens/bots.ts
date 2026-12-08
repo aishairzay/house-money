@@ -8,9 +8,9 @@ const NUM = `margin-top: 6px; font-family: ${MONO}; font-size: 14px`;
 // Where the bot stands, in a few words.
 function where(a: Account) {
   const what = a.stage === "funded" ? `${fundedOf(a.startMicro).name}, house money`
-    : a.stage === "challenge" ? `${fundedOf(a.startMicro).name} challenge`
+    : a.stage === "challenge" ? `${fundedOf(a.startMicro).name} evaluation`
     : rankChip(a.rank, a.wins);
-  return `${what}${a.passed ? ` <span style="color: #1E1B22; font-weight: 500">· challenge passed</span>` : ""}`;
+  return `${what}${a.passed ? ` <span style="color: #1E1B22; font-weight: 500">· evaluation passed</span>` : ""}`;
 }
 
 const when = (ts: number, now: number) => (now - ts < 86400 ? clock(ts) : day(ts));

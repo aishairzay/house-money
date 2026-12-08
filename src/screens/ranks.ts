@@ -17,9 +17,9 @@ export function ranks(s: State): string {
 <p style="margin: 14px 0 0; font-size: 18px; color: #67636B">${dollars(RANKS[0].stack)} of paper trading.</p>`;
   } else {
     const funded = a!.passed
-      ? `<p style="margin: 28px 0 0; font-size: 18px">${name} passed the challenge. <a href="/app/funded" data-nav style="color: #1E1B22">start the funded account</a></p>`
+      ? `<p style="margin: 28px 0 0; font-size: 18px">${name} passed the evaluation. <a href="/app/funded" data-nav style="color: #1E1B22">start the funded account</a></p>`
       : a!.stage === "challenge"
-        ? `<p style="margin: 28px 0 0; font-size: 18px">the ${fundedOf(a!.startMicro).name} challenge is running: make ${RULES.challengeWinPct}% before ${RULES.stopPct}% down.</p>`
+        ? `<p style="margin: 28px 0 0; font-size: 18px">the ${fundedOf(a!.startMicro).name} evaluation is running: make ${RULES.challengeWinPct}% before ${RULES.stopPct}% down.</p>`
         : "";
     mine = `<div style="font-family: ${MONO}; font-size: 12px; color: #67636B">${name}'s rank</div>
 <h1 style="${H1}">${stepName(at, a!.wins)}</h1>
@@ -60,7 +60,7 @@ ${HEIGHTS.map((_, k) => bar(k)).join("")}
 </ol>
 <div style="margin-top: 22px; display: flex; gap: 10px; font-family: ${MONO}; font-size: 12px">
 <div style="flex: 5 1 0; min-width: 0; padding-top: 10px; border-top: 1px solid #C9C3BA; color: #67636B">paper trading, free</div>
-<div style="flex: 5 1 0; min-width: 0; margin-left: 38px; padding-top: 10px; border-top: 1px solid #1E1B22">house money. <a href="/app/funded" data-nav style="color: #1E1B22">earn it or buy the challenge</a></div>
+<div style="flex: 5 1 0; min-width: 0; margin-left: 38px; padding-top: 10px; border-top: 1px solid #1E1B22">house money. <a href="/app/funded" data-nav style="color: #1E1B22">earn it or buy the evaluation</a></div>
 </div>
 </div>
 </div>
@@ -68,9 +68,9 @@ ${HEIGHTS.map((_, k) => bar(k)).join("")}
 ${rule("a session", `up to ${RULES.days} days on paper, and over the moment it is won or lost, with no wait. ${RULES.stopPct}% down loses it. the win gets harder: ${RANKS.map((r, i) => `${r.name} +${RULES.winPcts[i]}%`).join(", ")}.`)}
 ${rule("out of days", `short of the win when the days end: a draw at ${RANKS.slice(0, RULES.drawBelow).map((r) => r.name).join(", ")}, where nothing moves. a loss at ${RANKS.slice(RULES.drawBelow).map((r) => r.name).join(" and ")}.`)}
 ${rule("the climb", `each win is one step up and each loss one step down: ${RANKS[3].name} 1, ${RANKS[3].name} 2, ${RANKS[3].name} 3, then ${RANKS[4].name} 1.`)}
-${rule("the challenge", `clear ${RANKS[RANKS.length - 1].name} for the ${FUNDED[0].name} challenge, or buy a try at any funded rank: make ${RULES.challengeWinPct}% on paper before ${RULES.stopPct}% down. no time limit. pass it and the house money goes in.`)}
+${rule("the evaluation", `clear ${RANKS[RANKS.length - 1].name} for the ${FUNDED[0].name} evaluation, or buy a try at any funded rank: make ${RULES.challengeWinPct}% on paper before ${RULES.stopPct}% down. no time limit. pass it and the house money goes in.`)}
 ${rule("house money", `no cap on profit, and you keep 80%. it closes at ${RULES.stopPct}% down. every ${RULES.stepPct}% it makes moves that closing line up ${RULES.stepPct}% and gives it ${RULES.days} more days, ${RULES.hardcoreDays} on hardcore.`)}
-${rule("a funded win", `closed ${RULES.stepPct}% or more up, by you or at its line, is a win, and an earned account gets the next rank's challenge free. anything less is a loss. profit pays out either way.`)}
+${rule("a funded win", `closed ${RULES.stepPct}% or more up, by you or at its line, is a win, and an earned account gets the next rank's evaluation free. anything less is a loss. profit pays out either way.`)}
 </div>
 </section>`);
 }
