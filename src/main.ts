@@ -4,7 +4,7 @@ import "./style.css";
 import landingHtml from "./landing.html?raw";
 import { startHero } from "./hero";
 
-import type { State, Position, Sent } from "./types";
+import type { State, Account, Position, Sent } from "./types";
 import { RANKS, FUNDED, RULES, GRAD, MONO, esc, rankAt, stepName, page, header, mark, xLink, rankChip } from "./ui";
 import { signedOut, connectX, chooseAI, connectAI, approveAI, connectedAI, liveAIs } from "./screens/setup";
 import { SETTINGS, moveSlug, sessionMove } from "../functions/lib";
@@ -25,7 +25,7 @@ const API = `https://functions.bounded.sh/apps/${APP_ID}/api`;
 
 const s: State = {
   known: false, user: null, x: null, xError: "", bot: null, setup: "", approve: "", approveName: "", links: [], linksOpen: false, hasKey: false, pasteLine: "",
-  acct: null, positions: [], orders: [], sessions: [], trades: [], sent: [], board: [], markets: null, house: undefined, own: null, mine: null, pendingSeat: "", profile: null, msg: "", busy: false,
+  acct: null, positions: [], orders: [], sessions: [], trades: [], sent: [], seen: { no: 0, at: [] }, board: [], markets: null, house: undefined, own: null, mine: null, pendingSeat: "", profile: null, msg: "", busy: false,
   now: Math.floor(Date.now() / 1000),
 };
 let sdk: any = null;
@@ -179,8 +179,10 @@ async function watchBot() {
   await watchSent("");
   s.acct = null; s.positions = []; s.orders = []; s.moreOrders = false; s.sessions = []; s.trades = []; s.links = [];
   setKey();
+  s.seen = { no: 0, at: [] };
   if (!s.bot) return;
   const id = s.bot.id;
+  try { const kept = JSON.parse(localStorage.getItem("hm:seen:" + id) || "null"); if (kept?.no && Array.isArray(kept.at)) s.seen = kept; } catch { /* nothing kept */ }
   await refresh(); // the first call through the link also makes the account
   const on = (p: string, fn: (v: any) => void, opts: any = {}) => sdk.subscribe(p, { ...opts, onData: (v: any) => { fn(v); render(); }, onError: () => {} });
   stops.push(await on(`accounts/${id}`, (v) => {
@@ -209,13 +211,23 @@ async function refresh() {
   try {
     const r = key() ? await (await fetch(`${API}/k/${key()}/account?format=json`)).json()
       : JSON.parse((await sdk.functions.invoke("owner", { bot: s.bot.id, route: "account", format: "json", nonce: nonce() })).text);
-    if (r.account) { s.acct = r.account; s.positions = withIds(r.positions); }
+    if (r.account) { s.acct = r.account; s.positions = withIds(r.positions); keep(r.account); }
   } catch { /* the page still works from stored data */ }
+}
+// The balance at current prices, kept in this browser each time it is asked for: the graph draws its line through
+// them. One session's worth, at most one every 10 seconds, and the older half is thinned when there are many.
+function keep(a: Account) {
+  const t = Math.floor(Date.now() / 1000), last = s.seen.at[s.seen.at.length - 1];
+  if (s.seen.no !== a.sessionNo) s.seen = { no: a.sessionNo, at: [] };
+  else if (last && t - last[0] < 10) return;
+  s.seen.at.push([t, a.equityMicro]);
+  if (s.seen.at.length > 2000) s.seen.at = s.seen.at.filter((_, i) => i >= 1000 || i % 2 === 0);
+  try { localStorage.setItem("hm:seen:" + s.bot!.id, JSON.stringify(s.seen)); } catch { /* storage is full or off: the line still shows for this visit */ }
 }
 // The account arrives over the live subscription whenever a trade or a check writes it. Coming back to the tab asks
 // once for current prices, and the clock for "time left" and for when a prediction closes ticks in the browser. While a
 // position is open the page asks for current prices as long as it is in view: every 15 seconds on house money, which is
-// real money moving, and every minute on paper.
+// real money moving, and every minute on paper. The graph draws each answer.
 document.addEventListener("visibilitychange", async () => { if (!document.hidden && path().startsWith("/app/bot/") && s.acct) { await refresh(); render(); } });
 setInterval(() => {
   s.now = Math.floor(Date.now() / 1000);

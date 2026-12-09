@@ -11,7 +11,7 @@ export function sample(name: string): Partial<State> {
     pasteLine: "read https://functions.bounded.sh/apps/sample/api/k/0000000000000000 and trade my account",
     acct: {
       name: "night owl", xHandle: "sample", ownerId: "u1", mode: "ranked", rank: 3, wins: 2, losses: 1, won: 11, lost: 5, seasonPnlMicro: 1840 * M,
-      startMicro: 25000 * M, cashMicro: 18500 * M, equityMicro: 25530 * M, exposureMicro: 15250 * M, seq: 40, stopped: false,
+      startMicro: 25000 * M, cashMicro: 22496.13 * M, equityMicro: 25168.13 * M, exposureMicro: 15250 * M, seq: 40, stopped: false,
       sessionNo: 17, sessionStartedAt: t - 40000, sessionEndsAt: t + 219200, sessionFills: 4,
     },
     positions: [
@@ -70,11 +70,17 @@ export function sample(name: string): Partial<State> {
   if (name === "passed") Object.assign(a, { rank: 4, passed: true, startMicro: 50000 * M, equityMicro: 50000 * M, cashMicro: 50000 * M, exposureMicro: 0 });
   if (name === "signer" || name === "signernew") Object.assign(base, { hasKey: false, bot: { ...base.bot!, signer: "96WfVZdFC6cDsFpQTtyiyzosLSkbEZ7yywMwBFKTvFvt" }, pasteLine: "read https://functions.bounded.sh/apps/sample/api/b/111 and trade my account. sign every request with your key." });
   if (name === "signernew") Object.assign(base, { acct: null, positions: [], orders: [], sessions: [] });
-  if (name === "funded") Object.assign(a, { stage: "funded", seat: "s1", seatStack: 100, earned: true, steps: 2, startMicro: 100 * M, equityMicro: 124.6 * M, cashMicro: 80 * M, exposureMicro: 120 * M, paidMicro: 0, sessionEndsAt: t + 2 * 86400 });
+  // A $100 account: the same positions and session trades at a tenth of the size, so the numbers add up.
+  if (name === "funded") base.positions = base.positions!.map((p, i) => ({ ...p, valueMicro: p.valueMicro / 100, pnlMicro: [7.4, -4.5, 12][i] * M })), (base.trades = base.profile.trades = base.trades.map((x) => (x.sessionNo === 17 ? { ...x, usdMicro: x.usdMicro / 10, pnlMicro: x.pnlMicro / 10 } : x)));
+  if (name === "funded") Object.assign(a, { stage: "funded", seat: "s1", seatStack: 100, earned: true, steps: 2, startMicro: 100 * M, equityMicro: 124.6 * M, cashMicro: 91.22 * M, exposureMicro: 120 * M, paidMicro: 0, sessionEndsAt: t + 2 * 86400 });
   if (name === "funded") Object.assign(base.profile!.bot, { funded: true, earned: true, accountMicro: 100 * M, paidMicro: 16 * M, houseWon: 1, houseLost: 1, housePnlMicro: 12.4 * M }), Object.assign(base.board[1], { stage: "funded", startMicro: 100 * M, paidMicro: 16 * M });
   if (name === "funded") base.sent = [{ at: t - 19998, kind: "long", tx: "5ampleOpen1111111111111111111111111111111111111111111111111111111111111111111111111" }, { at: t - 3997, kind: "close", tx: "5ampleClose111111111111111111111111111111111111111111111111111111111111111111111111" }, { at: t - 8996, kind: "long", tx: "5amplePos11111111111111111111111111111111111111111111111111111111111111111111111111" }];
   if (name === "climbing") Object.assign(a, { rank: 4, stage: "challenge", seatStack: 1000, wind: "{}", wins: 0, losses: 0, startMicro: 1000 * M, equityMicro: 1000 * M, cashMicro: 1000 * M, exposureMicro: 0 }), (base.positions = []);
   if (name === "earned2") Object.assign(a, { rank: 4, stage: "challenge", seatStack: 1000, wins: 0, losses: 0, startMicro: 1000 * M, equityMicro: 1032 * M, cashMicro: 600 * M, exposureMicro: 440 * M });
+  // A quiet start: iron, $100, nothing closed yet and one small position a little down.
+  if (name === "quiet") Object.assign(a, { rank: 0, wins: 0, startMicro: 100 * M, cashMicro: 99.98 * M, equityMicro: 99.87 * M, exposureMicro: 20 * M, sessionNo: 3, sessionStartedAt: t - 5400, sessionFills: 1 }), (base.positions = [{ ...base.positions![0], qty: 0.114, valueMicro: 19.89 * M, pnlMicro: -0.11 * M, openedAt: t - 4800 }]), (base.trades = base.profile.trades = base.trades.filter((x) => x.sessionNo < 3)), (base.sessions = base.profile.sessions = []);
+  // A trade that closed a moment ahead of this browser's clock.
+  if (name === "ahead") base.trades = base.profile.trades = [{ ...base.trades[0], ts: t + 30, openedAt: t - 600 }, ...base.trades.slice(1)];
   if (name === "limit") Object.assign(a, { sessionFills: 0, day: Math.floor(t / 86400), dayStarts: 3, dayOpens: 21 });
   if (name === "seatpassed") Object.assign(a, { passed: true, seat: "s1", seatStack: 1000 });
   if (name === "closing") Object.assign(a, { wind: "{}" });
@@ -98,5 +104,7 @@ export function sample(name: string): Partial<State> {
   if (name === "connected") Object.assign(base, { setup: "connected", hasKey: false, pasteLine: "" });
   if (name === "out") Object.assign(base, { user: null, x: null, bot: null, acct: null });
   if (name === "empty") Object.assign(base, { positions: [], orders: [], sessions: [], trades: [], board: [], profile: { ...base.profile!, sessions: [], trades: [] } });
+  // The balances this browser saw over the last 15 minutes, ending near the balance now.
+  if (base.acct && !location.search.includes("fresh")) base.seen = { no: a.sessionNo, at: Array.from({ length: 60 }, (_, i) => [t - 900 + i * 15, Math.round(a.equityMicro * (1 + (0.004 * Math.sin(i / 5) - 0.003) * (1 - i / 60)))] as [number, number]) };
   return base;
 }

@@ -7,61 +7,105 @@ const block = (aria: string, no: string, name: string, inner: string, top = 96) 
 const quiet = (text: string) => `<p style="margin: 0; padding: 16px 0; border-top: 1px solid #D9D3C9; border-bottom: 1px solid #D9D3C9; color: #67636B">${text}</p>`;
 const moved = (x: Session) => (x.rankAfter > x.rank ? "up" : "down");
 
-// The account through one session, one point per closed trade, from the session's start. The running session shows
-// first, even before its first closed trade, and the arrows step through the others. Two dotted lines mark where the session is won and where it is lost.
-// The owner's page passes `now`: the running session, the account at current prices (which ends its line), what its
-// open positions add, what it holds from closed trades after fees, and on house money its lowest allowed balance and
-// next goal. A closed trade's recorded profit leaves out its fees, so the last point also says what they came to.
+// The account through one session, over time, from the session's start. The running session shows first, and the
+// arrows step through the others. The scale follows the account, so a small move shows. Two dotted lines mark where
+// the session is won and where it is lost; one that is out of view sits at the edge with an arrow.
+// A trade's profit is recorded when it closes, so between its open and its close the line moves evenly towards it.
+// The owner's page passes `now`: the running session, when it started, the account at current prices (which ends the
+// line), its open positions, what it holds from closed trades after fees, the balances this browser has seen (the
+// line goes through each of them), and on house money its lowest allowed balance and next goal. A closed trade's
+// recorded profit leaves out its fees, so the last point also says what they came to.
 // On house money `links` gives a trade's transactions on chain.
 let shown = { bot: "", no: 0 };
 export const showSession = (no: number) => { shown.no = no; };
 type Chartable = { bot: Pick<Profile["bot"], "id" | "accountMicro" | "funded" | "stage" | "rankIndex">; sessions: Session[]; trades: Trade[] };
-export function chart(p: Chartable, now?: { no: number; equityMicro: number; openMicro: number; bookedMicro: number; house?: { low: number; goal: number }; links?: (t: Trade) => string }) {
+type Live = { no: number; at: number; startedAt?: number; equityMicro: number; openMicro: number; bookedMicro: number; open: { openedAt?: number; pnlMicro: number }[]; seen: [number, number][]; house?: { low: number; goal: number }; links?: (t: Trade) => string };
+
+// A curve through the points that never goes past them: no balance is drawn that the account did not have.
+function curve(P: number[][]) {
+  const n = P.length, at = (q: number[]) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`;
+  if (n < 3) return P.map((q, i) => `${i ? "L" : "M"}${at(q)}`).join("");
+  const dx = P.slice(1).map((q, i) => q[0] - P[i][0]), s = dx.map((d, i) => (P[i + 1][1] - P[i][1]) / d);
+  const m = P.map((_, i) => i === 0 ? s[0] : i === n - 1 ? s[n - 2] : s[i - 1] * s[i] <= 0 ? 0 : (3 * (dx[i - 1] + dx[i])) / ((2 * dx[i] + dx[i - 1]) / s[i - 1] + (dx[i] + 2 * dx[i - 1]) / s[i]));
+  return `M${at(P[0])}` + dx.map((d, i) => `C${at([P[i][0] + d / 3, P[i][1] + (m[i] * d) / 3])} ${at([P[i + 1][0] - d / 3, P[i + 1][1] - (m[i + 1] * d) / 3])} ${at(P[i + 1])}`).join("");
+}
+
+export function chart(p: Chartable, now?: Live) {
   // Starting a funded account after a pass skips a session number, so the running one is the last with trades if that is later.
   const b = p.bot, running = now ? now.no : Math.max(Math.max(0, ...p.sessions.map((x) => x.no)) + 1, ...p.trades.map((t) => t.sessionNo));
   const nos = [...new Set([...p.trades.map((t) => t.sessionNo), running])].sort((x, y) => x - y);
   if (shown.bot !== b.id || !nos.includes(shown.no)) shown = { bot: b.id, no: running };
-  const no = shown.no, at = nos.indexOf(no), past = p.sessions.find((x) => x.no === no);
+  const no = shown.no, idx = nos.indexOf(no), past = p.sessions.find((x) => x.no === no);
   const start = past ? past.startMicro : b.accountMicro;
   const kind = past ? past.kind : b.funded ? "funded" : b.stage === "challenge" ? "challenge" : "session";
   const win = kind === "funded" ? null : kind === "challenge" ? RULES.challengeWinPct : RULES.winPcts[past ? past.rank : b.rankIndex];
   const done = p.trades.filter((t) => t.sessionNo === no).sort((x, y) => x.ts - y.ts);
-  const live = now && no === now.no ? now.equityMicro : null;
-  let sum = start;
-  const ys = [start, ...done.map((t) => (sum += t.pnlMicro)), ...(live == null ? [] : [live])], n = ys.length - 1;
-  const marks = win == null ? (live != null && now!.house ? [{ v: now!.house.goal, c: "#2F6B4F", name: "next goal", move: "6px" }, { v: now!.house.low, c: "#A8402D", name: "lowest allowed", move: "calc(-100% - 6px)" }] : []) : [{ v: (start * (100 + win)) / 100, c: "#2F6B4F", name: `promotion threshold (+${win}%)`, move: "6px" }, { v: (start * (100 - RULES.stopPct)) / 100, c: "#A8402D", name: `demotion threshold (-${RULES.stopPct}%)`, move: "calc(-100% - 6px)" }];
-  const costs = live == null ? 0 : sum - now!.bookedMicro;
-  const W = 800, H = 220, lo = Math.min(...ys, ...marks.map((m) => m.v)), hi = Math.max(...ys, ...marks.map((m) => m.v)), range = hi - lo || 1;
-  const x = (i: number) => ((i / (n || 1)) * W).toFixed(1), y = (v: number) => (8 + (1 - (v - lo) / range) * (H - 16)).toFixed(1);
-  const top = (v: number) => ((Number(y(v)) / H) * 100).toFixed(2);
-  const line = (n ? ys : [start, start]).map((v, i) => `${i ? "L" : "M"}${x(i)},${y(v)}`).join("");
-  const tick = (v: number, c: string) => `<span style="position: absolute; right: 10px; top: ${top(v)}%; transform: translateY(-50%); white-space: nowrap; color: ${c}">${usd(v)}</span>`;
-  const point = (v: number, i: number) => {
-    const d = done[i - 1], links = d && now?.links ? now.links(d) : "", side = i > n / 2 ? "right: 50%; margin-right: 10px" : "left: 50%; margin-left: 10px";
-    // A note opens away from the middle and stays above the notes of the points it covers, so the pointer can reach it.
-    return `<div class="pg-pt" style="left: ${((i - 0.5) / n) * 100}%; width: ${100 / n}%; z-index: ${i > n / 2 ? i : 2 * n - i}">
-<i style="top: ${top(v)}%"></i>
-<div style="${side}; top: ${Number(top(v)) > 60 ? "auto; bottom: 8px" : "8px"}"><b>${usd(v)}</b>
-${d ? `<br><span style="color: ${color(d.pnlMicro)}">${signed(d.pnlMicro)}</span> ${esc(d.side)} ${esc(d.asset).slice(0, 28)}<br>${day(d.ts)} · ${clock(d.ts)}${links ? `<br>${links}` : ""}` : i ? `<br>now${now!.openMicro ? `, open positions <span style="color: ${color(now!.openMicro)}">${signed(now!.openMicro)}</span>` : ""}${costs >= 5000 ? `<br>fees so far ${usd(costs)}` : ""}` : "<br>start"}</div></div>`;
+  const live = now && no === now.no ? now : null, flat = !done.length && !live;
+  const sum = start + done.reduce((n, t) => n + t.pnlMicro, 0), costs = live ? sum - live.bookedMicro : 0;
+
+  // Time runs from the session's start, or the first thing opened in it when that is not known, to now or the last
+  // close. A trade can arrive a moment ahead of this browser's clock, so now is never before the newest one.
+  const end = Math.max(live ? live.at : 0, ...done.map((t) => t.ts), ...(live ? live.open.map((o) => o.openedAt || 0) : []));
+  const legs = [...done.map((t) => ({ from: t.openedAt || t.ts, to: t.ts, pnl: t.pnlMicro })), ...(live ? live.open.map((o) => ({ from: o.openedAt || end, to: end, pnl: o.pnlMicro })) : [])];
+  const t0 = Math.min((past ? past.startedAt : live?.startedAt) || end, end - 1, ...legs.map((l) => l.from)), took = end - t0;
+  const steady = (t: number) => start + legs.reduce((n, l) => n + l.pnl * (t >= l.to ? 1 : t <= l.from ? 0 : (t - l.from) / (l.to - l.from)), 0);
+  // What is known for sure, as its distance from the even line: nothing at the start, each balance seen (thinned to what
+  // the graph can show), and the balance now. Between two of them the distance changes evenly.
+  const seen = live ? live.seen.filter(([t]) => t > t0 && t < end).filter(([t], i, all) => i === all.length - 1 || Math.floor(((t - t0) / took) * 300) !== Math.floor(((all[i + 1][0] - t0) / took) * 300)) : [];
+  const known = live ? [[t0, 0], ...seen.map(([t, v]) => [t, v - steady(t)]), [end, live.equityMicro - steady(end)]] : [];
+  const off = (t: number) => { const i = known.findIndex((k) => k[0] >= t), k = known[i], j = known[i - 1]; return !k ? 0 : !j || k[0] === j[0] ? k[1] : j[1] + ((k[1] - j[1]) * (t - j[0])) / (k[0] - j[0]); };
+  const value = (t: number) => steady(t) + off(t);
+  const times = [...new Set([t0, ...legs.flatMap((l) => [l.from, l.to]), ...seen.map((k) => k[0]), end])].filter((t) => t >= t0 && t <= end).sort((x, y) => x - y);
+  const line = times.map((t) => [t, value(t)]), last = line[line.length - 1][1];
+
+  // The scale: the account's own high and low with room around them, never tighter than 0.4% of the account. A line
+  // that is near comes into view; one that is far sits at the edge.
+  const all = [{ v: win == null ? (live?.house ? live.house.goal : NaN) : (start * (100 + win)) / 100, c: "#2F6B4F", name: win == null ? "next goal" : `promotion threshold (+${win}%)`, up: true }, { v: win == null ? (live?.house ? live.house.low : NaN) : (start * (100 - RULES.stopPct)) / 100, c: "#A8402D", name: win == null ? "lowest allowed" : `demotion threshold (-${RULES.stopPct}%)`, up: false }].filter((m) => !Number.isNaN(m.v));
+  const high = Math.max(start, ...line.map((q) => q[1])), low = Math.min(start, ...line.map((q) => q[1])), room = Math.max(high - low, start * 0.004);
+  let hi = (high + low) / 2 + room * 0.65, lo = (high + low) / 2 - room * 0.65;
+  for (const m of all) { if (m.up && m.v > hi && m.v - hi < room * 0.5) hi = m.v + room * 0.1; if (!m.up && m.v < lo && lo - m.v < room * 0.5) lo = m.v - room * 0.1; }
+  const marks = all.map((m) => ({ ...m, out: m.v > hi || m.v < lo }));
+  const W = 800, H = 220, x = (t: number) => ((t - t0) / took) * W, y = (v: number) => (1 - (v - lo) / (hi - lo)) * H;
+  const top = (v: number) => ((y(v) / H) * 100).toFixed(2), left = (t: number) => (x(t) / W) * 100;
+  const path = curve(line.map(([t, v]) => [x(t), y(v)]));
+
+  // The numbers down the side: the start, the two lines, then the session's high and low where there is room for them.
+  const ticks: { at: number; text: string; c: string }[] = [];
+  const tick = (at: number, text: string, c: string) => { if (ticks.every((k) => Math.abs(k.at - at) > 7)) ticks.push({ at, text, c }); };
+  for (const m of marks) tick(m.out ? (m.up ? 3 : 97) : Number(top(m.v)), `${usd(m.v)}${m.out ? (m.up ? " ↑" : " ↓") : ""}`, m.c);
+  tick(Number(top(start)), usd(start), "#67636B");
+  if (!flat) { tick(Number(top(high)), usd(high), "#1E1B22"); tick(Number(top(low)), usd(low), "#1E1B22"); }
+
+  // What pointing at the graph tells: the start, each closed trade, and now. Each owns the strip nearest to it.
+  const notes = flat ? [] : [{ t: t0, v: line[0][1], d: null as Trade | null }, ...done.map((d) => ({ t: d.ts, v: value(d.ts), d })), ...(live ? [{ t: end, v: last, d: null }] : [])];
+  const point = (q: (typeof notes)[number], i: number) => {
+    const at = left(q.t), from = i ? (left(notes[i - 1].t) + at) / 2 : 0, to = i < notes.length - 1 ? (at + left(notes[i + 1].t)) / 2 : 100, wide = to - from, in_ = wide ? ((at - from) / wide) * 100 : 0;
+    const links = q.d && now?.links ? now.links(q.d) : "", side = at > 50 ? `right: ${100 - in_}%; margin-right: 10px` : `left: ${in_}%; margin-left: 10px`;
+    // A note opens away from the nearer edge and stays above the notes of the points it covers, so the pointer can reach it.
+    return `<div class="pg-pt" style="left: ${from}%; width: ${wide}%; --at: ${in_}%; z-index: ${at > 50 ? i + 1 : 2 * notes.length - i}">
+<i style="top: ${top(q.v)}%"></i>
+<div style="${side}; top: ${Number(top(q.v)) > 60 ? "auto; bottom: 8px" : "8px"}"><b>${usd(q.v)}</b>
+${q.d ? `<br><span style="color: ${color(q.d.pnlMicro)}">${signed(q.d.pnlMicro)}</span> ${esc(q.d.side)} ${esc(q.d.asset).slice(0, 28)}<br>${day(q.d.ts)} · ${clock(q.d.ts)}${links ? `<br>${links}` : ""}` : i ? `<br>now${live!.openMicro ? `, open positions <span style="color: ${color(live!.openMicro)}">${signed(live!.openMicro)}</span>` : ""}${costs >= 5000 ? `<br>fees so far ${usd(costs)}` : ""}` : `<br>start<br>${day(q.t)} · ${clock(q.t)}`}</div></div>`;
   };
   const arrow = (to: number | undefined, label: string, mark: string) => `<button type="button" data-act="chart" data-no="${to ?? ""}" aria-label="${label}"${to == null ? " disabled" : ""} style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid #D9D3C9; border-radius: 0; background: transparent; color: #1E1B22; cursor: pointer${to == null ? "; opacity: 0.3; cursor: default" : ""}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="${mark}"/></svg></button>`;
   const what = kind === "challenge" ? `${fundedOf(start).name} evaluation` : kind === "funded" ? fundedOf(start).name : rankAt(past ? past.rank : b.rankIndex).name;
   const how = past ? `${past.result === "won" ? "won" : past.result === "draw" ? "a draw" : "lost"}, ${pct(past.pnlBps / 100)}` : "running now";
+  const edge = (m: (typeof marks)[number]) => (m.out ? (m.up ? 0.75 : H - 0.75) : y(m.v)).toFixed(2);
   return `<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px">
-<div style="display: flex; gap: 8px">${arrow(nos[at - 1], "the session before", "M14 8H2M7 3L2 8l5 5")}${arrow(nos[at + 1], "the session after", "M2 8h12M9 3l5 5-5 5")}</div>
+<div style="display: flex; gap: 8px">${arrow(nos[idx - 1], "the session before", "M14 8H2M7 3L2 8l5 5")}${arrow(nos[idx + 1], "the session after", "M2 8h12M9 3l5 5-5 5")}</div>
 <div style="font-size: 18px">session ${no} <span style="font-size: 13px; color: #67636B">${what} · ${how}</span></div></div>
 <div style="display: flex; margin-top: 16px">
-<div aria-hidden="true" style="position: relative; flex: 0 0 84px; font-family: ${MONO}; font-size: 11px">${tick(start, "#67636B")}${marks.map((m) => tick(m.v, m.c)).join("")}</div>
+<div aria-hidden="true" style="position: relative; flex: 0 0 84px; font-family: ${MONO}; font-size: 11px">${ticks.map((k) => `<span style="position: absolute; right: 10px; top: ${k.at}%; transform: translateY(-50%); white-space: nowrap; color: ${k.c}">${k.text}</span>`).join("")}</div>
 <div style="position: relative; flex: 1 1 0; min-width: 0">
-<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="session ${no}: the account from ${usd(start)} to ${usd(ys[n])} over ${done.length} closed trades${live == null ? "" : " and now"}" style="display: block; width: 100%; height: 220px">
+<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="session ${no}: the account from ${usd(start)} to ${usd(last)} over ${done.length} closed trades${live ? " and now" : ""}" style="display: block; width: 100%; height: 220px">
 <defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7B79A"/><stop offset="1" stop-color="#A8CBEC"/></linearGradient></defs>
-<path d="${line}L${x(n)},${y(start)}L0,${y(start)}Z" fill="url(#pg)" opacity="0.5"/>
-<line x1="0" x2="${W}" y1="${y(start)}" y2="${y(start)}" stroke="#B4ADA2" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
-${marks.map((m) => `<line x1="0" x2="${W}" y1="${y(m.v)}" y2="${y(m.v)}" stroke="${m.c}" stroke-width="1.5" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>`).join("")}
-<path d="${line}" fill="none" stroke="#1E1B22" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
-</svg>${n ? "" : `<span style="position: absolute; left: 8px; top: ${top(start)}%; transform: translateY(6px); font-family: ${MONO}; font-size: 11px; color: #67636B">no closed trades yet</span>`}${marks.map((m) => `<span style="position: absolute; left: 8px; top: ${top(m.v)}%; transform: translateY(${m.move}); font-family: ${MONO}; font-size: 11px; color: ${m.c}; pointer-events: none">${m.name}</span>`).join("")}${n ? ys.map(point).join("") : ""}
+<path d="${path}L${W},${y(start).toFixed(1)}L0,${y(start).toFixed(1)}Z" fill="url(#pg)" opacity="0.5"/>
+<line x1="0" x2="${W}" y1="${y(start).toFixed(1)}" y2="${y(start).toFixed(1)}" stroke="#B4ADA2" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
+${marks.map((m) => `<line x1="0" x2="${W}" y1="${edge(m)}" y2="${edge(m)}" stroke="${m.c}" stroke-width="1.5" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"${m.out ? ` opacity="0.5"` : ""}/>`).join("")}
+<path d="${path}" fill="none" stroke="#1E1B22" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+</svg>${flat ? `<span style="position: absolute; left: 8px; top: ${top(start)}%; transform: translateY(6px); font-family: ${MONO}; font-size: 11px; color: #67636B">no closed trades yet</span>` : ""}${marks.map((m) => `<span style="position: absolute; left: 8px; top: ${m.out ? (m.up ? 0 : 100) : top(m.v)}%; transform: translateY(${m.up ? "6px" : "calc(-100% - 6px)"}); font-family: ${MONO}; font-size: 11px; color: ${m.c}; pointer-events: none">${m.name}</span>`).join("")}${notes.map(point).join("")}${live ? `<span class="pg-now" style="top: ${top(last)}%"></span><span style="position: absolute; right: 12px; top: ${top(last)}%; transform: translateY(${Number(top(last)) < 22 ? "10px" : "calc(-100% - 10px)"}); padding: 2px 6px; background: #1E1B22; color: #F3F0EA; font-family: ${MONO}; font-size: 11px; pointer-events: none">${usd(last)}</span>` : ""}
 </div></div>
-<div style="display: flex; justify-content: space-between; margin-left: 84px; padding-top: 10px; border-top: 1px solid #D9D3C9; font-family: ${MONO}; font-size: 12px; color: #67636B">${n ? `<span>${done.length ? day(done[0].ts) : "start"}</span><span>${live == null ? day(done[n - 1].ts) : "now"}</span>` : "&nbsp;"}</div>`;
+<div style="display: flex; justify-content: space-between; margin-left: 84px; padding-top: 10px; border-top: 1px solid #D9D3C9; font-family: ${MONO}; font-size: 12px; color: #67636B">${flat ? "&nbsp;" : `<span>${day(t0)} · ${clock(t0)}</span><span>${live ? "now" : `${day(end)} · ${clock(end)}`}</span>`}</div>`;
 }
 
 function why(x: Session) {

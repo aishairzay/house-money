@@ -1,7 +1,7 @@
 // House money: where the bot's funded account stands, the seats a person can buy, and paying out profit.
 import type { State } from "../types";
 import { coinsOpen } from "../../functions/lib";
-import { page, header, usd, esc, BTN, BTN2, FUNDED, fundedOf, RULES, daysOf, lineOf, MONO, GRAD, houseLine, SHORT } from "../ui";
+import { page, header, usd, signed, esc, BTN, BTN2, FUNDED, fundedOf, RULES, daysOf, lineOf, MONO, GRAD, houseLine, SHORT } from "../ui";
 
 const H1 = "margin: 0; font-size: clamp(34px, 4.2vw, 60px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em";
 const SUB = "margin: 14px 0 0; max-width: 640px; font-size: 18px; color: #67636B";
@@ -32,12 +32,12 @@ function where(s: State): string {
 <h1 style="${H1}; margin-top: 14px">${usd(a.equityMicro)}</h1>
 <div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 24px 32px">
 <div style="${CELL}"><div style="${STAT}">${usd(start)}</div><div style="margin-top: 6px; ${NOTE}">started with</div></div>
-<div style="${CELL}"><div style="${STAT}">${usd(stop)}</div><div style="margin-top: 6px; ${NOTE}">lowest allowed. the account closes for good here. ${usd(a.equityMicro - stop)} away</div></div>
-<div style="${CELL}"><div style="${STAT}">${usd(Math.max(0, up - a.equityMicro))}</div><div style="margin-top: 6px; ${NOTE}">the next goal: ${usd(up)}. reach it and the lowest allowed rises to ${usd(stop + step)}, and the ${daysOf(a)} days start again</div></div>
-<div style="${CELL}"><div style="${STAT}">${usd(a.paidMicro || 0)}</div><div style="margin-top: 6px; ${NOTE}">paid out to your wallet so far</div></div>
+<div style="${CELL}"><div style="${STAT}">${usd(stop)}</div><div style="margin-top: 6px; ${NOTE}">lowest allowed <span style="color: #A8402D">(${signed(stop - a.equityMicro)})</span></div></div>
+<div style="${CELL}"><div style="${STAT}">${usd(up)}</div><div style="margin-top: 6px; ${NOTE}">next goal <span style="color: #2F6B4F">(${signed(Math.max(0, up - a.equityMicro))})</span></div></div>
+<div style="${CELL}"><div style="${STAT}">${usd(a.paidMicro || 0)}</div><div style="margin-top: 6px; ${NOTE}">paid out so far</div></div>
 </div>
 <p style="margin: 24px 0 0; max-width: 560px; font-size: 17px">no cap on profit. closed ${RULES.stepPct}% or more up, it is a win${next ? `, and the ${next.name} evaluation starts, free` : ""}. anything less is a loss, and its profit still pays out.</p>
-<p style="margin: 14px 0 0; max-width: 560px; ${NOTE}">profit pays out when the account ends: at the lowest allowed value, when its time runs out, or when you quit it on the bot's page. 80% goes to your wallet. 20% stays with the house.</p>`;
+<p style="margin: 14px 0 0; max-width: 560px; ${NOTE}">at ${usd(up)} the lowest allowed rises to ${usd(stop + step)} and the ${daysOf(a)} days start again. profit pays out when the account ends: at the lowest allowed value, when its time runs out, or when you quit it on the bot's page. 80% goes to your wallet. 20% stays with the house.</p>`;
   }
   if (a?.passed && a.seat) return `<h1 style="${H1}">evaluation passed.</h1>${waits || `<p style="${SUB}">the ${size} account is ready. starting it moves ${size} of house money into the bot's account.</p>`}
 <button type="button" data-act="useseat" style="${BTN}; margin-top: 24px">start the funded account</button>`;

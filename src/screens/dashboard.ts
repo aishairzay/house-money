@@ -99,12 +99,12 @@ function fundedBlock(s: State, a: Account) {
 </div>
 <div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 24px 32px">
 <div style="${CELL}"><div style="${STAT}">${usd(start)}</div><div style="margin-top: 6px; ${NOTE}">started with</div></div>
-<div style="${CELL}"><div style="${STAT}">${usd(stop)}</div><div style="margin-top: 6px; ${NOTE}">lowest allowed. the account closes for good here. ${usd(eq - stop)} away</div></div>
-<div style="${CELL}"><div style="${STAT}">${usd(next)}</div><div style="margin-top: 6px; ${NOTE}">the next goal, ${usd(Math.max(0, next - eq))} away. reach it and the lowest allowed rises to ${usd(stop + step)}, and the ${daysOf(a)} days start again</div></div>
-${a.sessionEndsAt > 0 ? `<div style="${CELL}"><div style="${STAT}">${span(a.sessionEndsAt - s.now, 2)}</div><div style="margin-top: 6px; ${NOTE}">left to reach ${usd(next)}. if time runs out the account closes, and profit pays out</div></div>` : ""}
-${a.paidMicro ? `<div style="${CELL}"><div style="${STAT}">${usd(a.paidMicro)}</div><div style="margin-top: 6px; ${NOTE}">paid to your wallet so far</div></div>` : ""}
+<div style="${CELL}"><div style="${STAT}">${usd(stop)}</div><div style="margin-top: 6px; ${NOTE}">lowest allowed <span style="color: ${DOWN}">(${signed(stop - eq)})</span></div></div>
+<div style="${CELL}"><div style="${STAT}">${usd(next)}</div><div style="margin-top: 6px; ${NOTE}">next goal <span style="color: ${UP}">(${signed(Math.max(0, next - eq))})</span></div></div>
+${a.sessionEndsAt > 0 ? `<div style="${CELL}"><div style="${STAT}">${span(a.sessionEndsAt - s.now, 2)}</div><div style="margin-top: 6px; ${NOTE}">left to reach ${usd(next)}</div></div>` : ""}
+${a.paidMicro ? `<div style="${CELL}"><div style="${STAT}">${usd(a.paidMicro)}</div><div style="margin-top: 6px; ${NOTE}">paid out so far</div></div>` : ""}
 </div>
-<p style="margin: 20px 0 0; ${NOTE}">no cap on profit. it pays out when the account ends, 80% to your wallet.</p>
+<p style="margin: 20px 0 0; ${NOTE}">at ${usd(next)} the lowest allowed rises to ${usd(stop + step)} and the ${daysOf(a)} days start again${a.sessionEndsAt > 0 ? ". out of days, the account closes" : ""}. no cap on profit. profit pays out when the account ends, 80% to your wallet.</p>
 <div style="margin-top: 16px"><button type="button" data-act="quit" style="min-height: 44px; padding: 0; border: 0; background: transparent; color: #67636B; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer">${s.quitAsk ? "press again to quit" : "quit this account"}</button><span style="${NOTE}">${s.quitAsk ? ". this closes the account for good" : ", which closes it for good now. any profit pays out, the rest goes back to the house"}</span></div>`;
 }
 
@@ -276,12 +276,13 @@ function txAt(s: State, ts: number, kinds: string[]) {
 }
 const chainLink = (tx: string, label: string) => tx ? `<a href="https://solscan.io/tx/${esc(tx)}" target="_blank" rel="noopener" style="color: inherit; text-decoration: underline">${label}</a>` : "";
 
-// The running session as a line, one point per closed trade, ending at the balance now with open positions included.
+// The running session as a line over time, ending at the balance now with open positions included.
 function graph(s: State, a: Account) {
   const bot = { id: s.bot!.id, accountMicro: a.startMicro, funded: a.stage === "funded", stage: a.stage || "", rankIndex: a.rank };
   // What closed trades left after fees: the cash, plus what open predictions cost (it left the cash when they were bought).
   const booked = a.cashMicro + s.positions.reduce((n, p) => n + (p.kind === "perp" ? 0 : p.valueMicro - p.pnlMicro), 0);
-  const now = { no: a.sessionNo, equityMicro: a.equityMicro, openMicro: s.positions.reduce((n, p) => n + p.pnlMicro, 0), bookedMicro: booked, ...(a.stage === "funded" ? { house: { low: lineOf(a).line, goal: lineOf(a).next } } : {}),
+  const seen = s.seen.no === a.sessionNo ? s.seen.at : [];
+  const now = { no: a.sessionNo, at: Math.max(s.now, ...seen.map((p) => p[0])), startedAt: a.sessionStartedAt, equityMicro: a.equityMicro, openMicro: s.positions.reduce((n, p) => n + p.pnlMicro, 0), bookedMicro: booked, open: s.positions, seen, ...(a.stage === "funded" ? { house: { low: lineOf(a).line, goal: lineOf(a).next } } : {}),
     links: (t: Trade) => { const l = [chainLink(txAt(s, t.openedAt, [t.side]), "opened"), chainLink(txAt(s, t.ts, ["close"]), "closed")].filter(Boolean); return l.length ? `on chain: ${l.join(" · ")}` : ""; } };
   return `<div style="margin-top: 56px">${chart({ bot, sessions: s.sessions, trades: s.trades }, now)}</div>`;
 }
