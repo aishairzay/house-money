@@ -144,18 +144,26 @@ export function kindTag(kind: string) {
 export const BTN = "display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; background: #1E1B22; color: #F3F0EA; font: 500 14px 'Funnel Display', system-ui, sans-serif; text-decoration: none; border: 1px solid #1E1B22; border-radius: 0; cursor: pointer; box-sizing: border-box";
 export const BTN2 = "display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px; background: transparent; color: #1E1B22; font: 500 14px 'Funnel Display', system-ui, sans-serif; text-decoration: none; border: 1px solid #1E1B22; border-radius: 0; cursor: pointer; box-sizing: border-box";
 
-// The signed-in header. `here` is the current screen: dashboard | ranks | funded | board | "" (setup screens, markets, profiles).
+// Signed in, or about to be: this browser was signed in last time and the check is still out, so no link pops in after load.
+export const inside = (s: State) => !!s.user || (!s.known && !!localStorage.getItem("hm:in"));
+
+// The header of every page, the homepage included: the same links to the same places, signed in or not.
+// `here` is the current screen: home | dashboard | ranks | funded | board | wallet | "" (setup screens, markets, profiles).
 export function header(s: State, here: string) {
   const link = (id: string, label: string, href: string) => `<a href="${href}" data-nav style="display: flex; align-items: center; min-height: 44px; font-size: 13px; text-decoration: none; color: ${here === id ? "#1E1B22" : "#67636B"}; ${here === id ? "box-shadow: inset 0 -1px 0 #1E1B22" : ""}">${label}</a>`;
-  const nav = s.bot ? link("dashboard", "dashboard", "/app") + link("ranks", "ranks", "/app/ranks") + link("funded", "funded", "/app/funded") + link("board", "leaderboard", "/app/board") : "";
+  const in_ = inside(s);
+  const how = here === "home" ? `<a href="#how" class="l-top-how" style="display: flex; align-items: center; min-height: 44px; font-size: 13px; text-decoration: none; color: #67636B">how it works</a>` : "";
+  const nav = (in_ ? link("dashboard", "dashboard", "/app") : "") + how + link("ranks", "ranks", "/app/ranks") + link("funded", "get funded", "/app/funded") + link("board", "leaderboard", "/app/board");
   // The person's name is their wallet: it opens the usdc they hold, adding to it and sending it out.
   const name = s.x ? `<span style="font-family: ${MONO}; font-size: 12px; color: #1E1B22">@${esc(s.x.handle)}</span>` : "wallet";
   const right = s.user?.address ? link("wallet", name, "/app/wallet") : s.x ? name : "";
   const out = s.user ? `<a href="#" data-act="signout" style="display: flex; align-items: center; min-height: 44px; font-size: 13px; color: #67636B; text-decoration: none">sign out</a>` : "";
+  // Signed out, "sign in" stays in the top row on a phone too: it is the way in.
+  const enter = in_ ? "" : `<a href="/app" data-nav class="hd-in" style="display: flex; align-items: center; min-height: 44px; font-size: 13px; font-weight: 500; color: #1E1B22; text-decoration: none">sign in</a>`;
   // On a phone the links fold behind one "menu" button (style.css, .hd).
   return `<header class="hd${s.menuOpen ? " open" : ""}" style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; min-height: 72px">
 <a href="/" data-nav style="margin-right: auto; min-height: 44px; display: flex; align-items: center; gap: 10px; color: #1E1B22; font-size: 16px; font-weight: 500; letter-spacing: -0.01em; text-decoration: none">${mark()}house money</a>
-<button type="button" class="hd-btn" data-act="menu" aria-expanded="${s.menuOpen ? "true" : "false"}">${s.menuOpen ? "close" : "menu"}</button>
+${enter}<button type="button" class="hd-btn" data-act="menu" aria-expanded="${s.menuOpen ? "true" : "false"}">${s.menuOpen ? "close" : "menu"}</button>
 <nav class="hd-nav">${nav}${right}${out}</nav></header>`;
 }
 

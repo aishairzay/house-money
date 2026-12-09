@@ -5,7 +5,7 @@ import landingHtml from "./landing.html?raw";
 import { startHero } from "./hero";
 
 import type { State, Account, Position, Sent } from "./types";
-import { RANKS, FUNDED, RULES, GRAD, MONO, esc, rankAt, stepName, page, header, mark, xLink, rankChip, isPractice, pasteLine, askLine } from "./ui";
+import { RANKS, FUNDED, RULES, GRAD, MONO, esc, rankAt, stepName, page, header, inside, xLink, rankChip, isPractice, pasteLine, askLine } from "./ui";
 import { signedOut, connectX, chooseAI, connectAI, approveAI, connectedAI, liveAIs } from "./screens/setup";
 import { SETTINGS, moveSlug, sessionMove } from "../functions/lib";
 import { dashboard } from "./screens/dashboard";
@@ -621,7 +621,7 @@ document.addEventListener("submit", (e) => {
 
 function mountLanding() {
   clearInterval(heroTimer); stopHero();
-  $("app").innerHTML = landingHtml.replace("<!--mark-->", mark()).replace("<!--x-->", xLink());
+  $("app").innerHTML = landingHtml.replace("<!--x-->", xLink());
   stopHero = startHero($("hero"));
   const tape = (n: number) => `<div>${Array.from({ length: n }, () => `<span>${(STACK + " \u00b7 ").repeat(24)}</span>`).join("")}</div>`;
   document.querySelectorAll(".l-stack").forEach((el) => (el.innerHTML = tape(30)));
@@ -652,11 +652,11 @@ function ask(q: string) {
   document.querySelectorAll("[data-q]").forEach((el: any) => (el.style.borderColor = el.dataset.q === q ? "#1E1B22" : "#C9C3BA"));
 }
 
-// Signed-in people still get the landing page. Its buttons take them to their dashboard instead.
+// Signed-in people still get the landing page. Its header is every page's, and its buttons take them to their dashboard.
 function landingAuth() {
-  const inside = !!s.user || (!s.known && !!localStorage.getItem("hm:in"));
-  $("l-enter").textContent = inside ? "dashboard" : "sign in";
-  document.querySelectorAll('a[data-act="signin"]').forEach((el: any) => (el.textContent = inside ? "open dashboard" : "sign in"));
+  $("l-head").innerHTML = header(s, "home");
+  const in_ = inside(s);
+  document.querySelectorAll('a[data-act="signin"]').forEach((el: any) => (el.textContent = in_ ? "open dashboard" : "sign in"));
   // The line to paste into an ai: the person's own once they have one. Before that, a line anyone can copy:
   // the page it points to tells the ai to send the person here to sign in and bring back their own line.
   const line = s.pasteLine || ASK;
@@ -701,6 +701,10 @@ function screen(): string {
   if (p.startsWith("/bot/") || linkBot()) return missing ? page(header(s, "") + `<p style="margin-top: 24px; color: #67636B">there is no bot here. <a href="/app/board" data-nav style="color: #1E1B22">see the leaderboard</a></p>`) : profile(s);
   if (p === "/app/markets") return markets(s);
   if (p === "/app/board") return board(s);
+  // The ranks can be read before there is a bot. A visitor can read the funded accounts too: signed in, the setup
+  // steps come first there, since a buy needs a bot.
+  if (s.known && !s.bot && p === "/app/ranks") return ranks(s);
+  if (s.known && !s.user && p === "/app/funded") return funded(s);
   const wait = gate();
   if (wait !== null) return wait;
   if (p === "/app/ranks") return ranks(s);

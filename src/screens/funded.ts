@@ -47,7 +47,7 @@ function where(s: State): string {
   if (a?.stage === "challenge") return `<h1 style="${H1}">the ${rank.name} evaluation is running.</h1><p style="${SUB}">earned free. ${usd(a.startMicro)} on paper. make ${RULES.challengeWinPct}% before you lose ${RULES.stopPct}%. pass it and the account is funded with house money.</p>${waits}`;
   if (s.pendingSeat) return `<h1 style="${H1}">an evaluation is paid for.</h1><p style="${SUB}">this wallet paid for an evaluation that the bot has not started yet. it runs on paper. pass it and the house funds the account.</p>
 <button type="button" data-act="useseat" style="${BTN}; margin-top: 24px">start the evaluation</button>`;
-  return `<h1 style="${H1}">trade our money. you keep 80% of the profit.</h1><p style="${SUB}">every funded account starts with an evaluation on paper. pass it and your bot trades real house money. a loss is ours, and profit has no cap.</p>`;
+  return `<h1 style="${H1}">trade our money. you keep 80% of the profit.</h1><p style="${SUB}">every funded account starts with an evaluation on paper. pass it and your bot trades real house money. a loss is ours, and profit has no cap.</p>${s.user ? "" : `<a href="#" data-act="signin" style="${BTN}; margin-top: 24px">sign in</a>`}`;
 }
 
 // The buy an ai picked for its person: /app/funded?bot=<bot id>&rank=funded-2&tier=steady
@@ -55,7 +55,7 @@ function picked(s: State) {
   const q = new URLSearchParams(location.search);
   const r = FUNDED[Number((q.get("rank") || "").replace("funded-", "")) - 1];
   const tier = q.get("tier") as Tier;
-  return r && tier in FEE && /^funded-[1-5]$/.test(q.get("rank") || "") ? { r, tier, other: !!q.get("bot") && !!s.bot && q.get("bot") !== s.bot.id } : null;
+  return r && tier in FEE && /^funded-[1-5]$/.test(q.get("rank") || "") ? { r, tier, ai: !!q.get("bot"), other: !!q.get("bot") && !!s.bot && q.get("bot") !== s.bot.id } : null;
 }
 
 function seats(s: State): string {
@@ -76,7 +76,7 @@ function seats(s: State): string {
   };
   const cell = "padding: 12px";
   const line = !want ? "" : want.other ? "this link was made for another bot. the evaluations below are for this one."
-    : `your ai picked ${want.r.name}, ${want.tier}, for ${dollars((want.r.stack * FEE[want.tier]) / 100)}.${!known ? "" : busy ? " this bot already holds one, so it cannot take another now." : " buy it below."}`;
+    : `${want.ai ? "your ai" : "you"} picked ${want.r.name}, ${want.tier}, for ${dollars((want.r.stack * FEE[want.tier]) / 100)}.${!s.user ? " sign in to buy it." : !known ? "" : busy ? " this bot already holds one, so it cannot take another now." : " buy it below."}`;
   const step = (n: number, text: string) => `<li style="display: flex; gap: 20px; align-items: baseline; padding: 14px 0; border-top: 1px solid #D9D3C9"><span style="flex: 0 0 20px; ${LABEL}">${n}</span><span>${text}</span></li>`;
   const short = !!s.house && shortOf(s, FUNDED[FUNDED.length - 1].stack * 1e6);
   return `${head("01", "buy an evaluation")}
@@ -149,7 +149,7 @@ export function funded(s: State): string {
   const gap = `margin-top: 88px`;
   return page(header(s, "funded") + `
 <section aria-label="funded account" style="margin-top: 0; padding-top: 24px">${where(s)}${s.busy ? `<p style="margin: 14px 0 0; ${NOTE}">working. a payment can take a minute and may ask your wallet to approve.</p>` : ""}</section>
-<section style="${gap}">${seats(s)}</section>
+<section style="${gap}">${seats(s)}</section>${s.user ? `
 <section style="${gap}">${wallet(s)}</section>
-<section style="${gap}">${own(s)}</section>`);
+<section style="${gap}">${own(s)}</section>` : ""}`);
 }

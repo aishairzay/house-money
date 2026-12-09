@@ -49,7 +49,7 @@ ${s.x ? `<div style="font-family: ${MONO}; font-size: 12px; color: #67636B">@${e
 <div style="margin-top: 16px; font-size: 13px">${practiceAdd(s)}</div>${practiceForm(s)}
 <div style="margin-top: 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px">
 ${copy}
-<a href="/app/funded" data-nav style="${BTN2}">get house money</a>
+<a href="/app/funded" data-nav style="${BTN2}">get funded</a>
 <span aria-disabled="true" style="display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 22px; box-sizing: border-box; border: 1px dashed #B4ADA2; color: #67636B; font-size: 14px; font-weight: 500">run one here <span style="font-family: ${MONO}; font-size: 11px; font-weight: 400">soon</span></span>
 ${s.msg === "copied." ? `<span role="status" style="font-family: ${MONO}; font-size: 12px; color: #67636B">copied.</span>` : ""}
 </div>`);

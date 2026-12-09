@@ -3,6 +3,7 @@ import type { State, Account, Position, Order, Trade, Bot } from "../types";
 import { SETTINGS } from "../../functions/lib";
 import { liveAIs } from "./setup";
 import { chart } from "./profile";
+import { FEE } from "./funded";
 import { page, header, daysOf, levX, rankChip, nextStep, lossLine, lossStep, ladder, stepName, FUNDED, kindTag, usd, signed, pct, price, cents, span, clock, day, BTN, BTN2, RANKS, fundedOf, RULES, ADMIN_BOT, livesOf, lifeRule, MARK, lineOf, MONO, GRAD, X_US, esc, isPractice, askLine } from "../ui";
 
 const H2 = "margin: 0; font-size: 14px; font-weight: 500";
@@ -24,7 +25,7 @@ const stack = (rank: number) => "$" + RANKS[Math.max(0, Math.min(RANKS.length - 
 const readyRank = (a: Account) => fundedOf((a.seatStack || RULES.challengeStack) * 1e6);
 
 // Where this bot stands on the whole ladder, and where the next win and the next loss take it.
-function standing(a: Account) {
+function standing(s: State, a: Account) {
   // A passed challenge waits to be started: it stands on its funded rank already.
   const f = FUNDED.indexOf(a.passed ? readyRank(a) : fundedOf(a.startMicro)), ranked = !a.passed && a.stage !== "challenge" && a.stage !== "funded";
   const at = ranked ? a.rank : RANKS.length + f;
@@ -35,10 +36,14 @@ function standing(a: Account) {
     : a.passed ? `<div style="margin-top: 16px; font-size: 15px">the evaluation is passed. ${FUNDED[f].name} is ready to start.</div>`
     : a.stage === "challenge" ? `<div style="margin-top: 16px; font-size: 15px">trying for ${FUNDED[f].name}, on paper for now.</div>
 <p style="margin: 6px 0 0; font-size: 14px">make +${RULES.challengeWinPct}% before -${RULES.stopPct}% and the house funds it with real money. its paper rank, ${stepName(a.rank, a.wins)}, waits.</p>` : "";
+  // A bot on the free ranks can buy its way to house money. Said once, beside "all ranks", in the ladder's own colour,
+  // and only while a buy is possible: nothing bought or running, and the house can fund the smallest account.
+  const buy = ranked && !a.seat && !a.wind && !s.pendingSeat && !(s.house && s.house.usdcMicro < FUNDED[0].stack * 1e6)
+    ? `<a href="/app/funded" data-nav style="display: inline-flex; align-items: center; gap: 8px; color: #1E1B22"><span aria-hidden="true" style="flex: 0 0 auto; width: 8px; height: 12px; background: ${GRAD}"></span>skip to house money: evaluations from $${(FUNDED[0].stack * FEE.steady) / 100}</a>` : "";
   return `<div style="flex: 0 1 440px; min-width: 0">
 ${ladder(at, ranked ? Math.min(a.wins || 0, RULES.wins - 1) : null, tag)}
 ${next}
-<p style="margin: ${ranked ? 6 : 16}px 0 0; ${NOTE}"><a href="/app/ranks" data-nav style="color: #67636B">all ranks</a></p>
+<p style="margin: ${ranked ? 6 : 16}px 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; ${NOTE}"><a href="/app/ranks" data-nav style="color: #67636B">all ranks</a>${buy}</p>
 </div>`;
 }
 
@@ -77,7 +82,7 @@ function top(s: State, a: Account | null) {
 ${switcher(s)}
 ${sub ? `<div style="margin-top: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px">${sub}</div>` : ""}
 </div>
-${a && !pr ? standing(a) : ""}
+${a && !pr ? standing(s, a) : ""}
 </section>`;
 }
 
