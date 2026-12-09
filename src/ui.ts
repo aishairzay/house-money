@@ -25,6 +25,17 @@ export const fundedOf = (micro: number) => FUNDED.find((f) => f.stack * 1e6 === 
 export const X_US = "housemoneydotgg"; // our account on x
 // The small x mark at the bottom of every page: it opens our account.
 export const xLink = () => `<a href="https://x.com/${X_US}" target="_blank" rel="noopener" aria-label="house money on x" style="display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin: -14px; color: #67636B"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>`;
+// The line a signed-in person pastes into their ai, in their own words: what this is, where the ai can read about it
+// first, that they made the link themselves and can turn it off. It follows the account, so it never says paper for
+// real money. `signed` is a bot that holds its own key: its link is no secret, and every request is signed.
+export const AI_TXT = "https://housemoney.gg/ai.txt";
+export function pasteLine(link: string, o: { funded?: boolean; signed?: boolean } = {}) {
+  const what = o.funded ? "i play house money. my bot has a funded account now: real money the house put up, none of it mine."
+    : "i play house money, a paper trading game: pretend money at real prices, free.";
+  const how = o.signed ? `, signing every request with your key: ${link} . the link holds no secret.`
+    : `: ${link} . i made this link for you on the site and can turn it off there any time.`;
+  return `${what} read ${AI_TXT} first, it says how it works. then open my bot's link and trade ${o.funded ? "that account" : "its paper account"} for me${how} ask me how i want to trade before the first order.`;
+}
 // A practice bot is told by its id, <x id>-p1 to -p3.
 export const isPractice = (id?: string) => /-p[1-3]$/.test(id || "");
 export const ADMIN_BOT = "3171901618"; // its owner can give lives (the api checks the same id)

@@ -5,7 +5,7 @@ import landingHtml from "./landing.html?raw";
 import { startHero } from "./hero";
 
 import type { State, Account, Position, Sent } from "./types";
-import { RANKS, FUNDED, RULES, GRAD, MONO, esc, rankAt, stepName, page, header, mark, xLink, rankChip, isPractice } from "./ui";
+import { RANKS, FUNDED, RULES, GRAD, MONO, esc, rankAt, stepName, page, header, mark, xLink, rankChip, isPractice, pasteLine } from "./ui";
 import { signedOut, connectX, chooseAI, connectAI, approveAI, connectedAI, liveAIs } from "./screens/setup";
 import { SETTINGS, moveSlug, sessionMove } from "../functions/lib";
 import { dashboard } from "./screens/dashboard";
@@ -98,9 +98,11 @@ async function addLink(name: string, id = s.bot!.id) {
   await sdk.set(`links/${await sha256(k)}`, { botId: id, ownerId: s.user!.id, name, off: false, createdAt: Math.floor(Date.now() / 1000) });
   localStorage.setItem("botkey:" + id, k);
 }
+// The line follows the account: paper until the account says house money. It is built again when the account arrives.
 function setKey() {
   s.hasKey = !!key() && !s.bot?.signer;
-  s.pasteLine = s.bot?.signer ? `read ${API}/b/${s.bot.id} and trade my account. sign every request with your key.` : s.hasKey ? `read ${API}/k/${key()} and trade my account` : "";
+  const funded = s.acct?.stage === "funded";
+  s.pasteLine = s.bot?.signer ? pasteLine(`${API}/b/${s.bot.id}`, { funded, signed: true }) : s.hasKey ? pasteLine(`${API}/k/${key()}`, { funded }) : "";
 }
 
 // ---------- data ----------
@@ -219,6 +221,7 @@ async function watchBot() {
     const was = s.acct;
     s.acctRead = true;
     if (v) s.acct = { ...was, ...v, ...(was && was.seq === v.seq ? { equityMicro: was.equityMicro, exposureMicro: was.exposureMicro } : {}) };
+    if (v) setKey(); // the line says house money once the account does
     if (v && !was && !key()) refresh().then(render); // the owner without the link: current prices once the account is known
     if (v) watchSent(id, v.seat || "");
     if (v && (v.stage === "challenge" || v.passed) && !houseAsked) loadHouse().then(render); // a pass may wait for the house
@@ -242,7 +245,7 @@ async function refresh() {
   try {
     const r = key() ? await (await fetch(`${API}/k/${key()}/account?format=json`)).json()
       : JSON.parse((await sdk.functions.invoke("owner", { bot: id, route: "account", format: "json", nonce: nonce() })).text);
-    if (r.account && s.bot?.id === id) { s.acct = r.account; s.positions = withIds(r.positions); keep(r.account); }
+    if (r.account && s.bot?.id === id) { s.acct = r.account; s.positions = withIds(r.positions); keep(r.account); setKey(); }
   } catch { /* the page still works from stored data */ }
 }
 // The balance at current prices, kept in this browser each time it is asked for: the graph draws its line through

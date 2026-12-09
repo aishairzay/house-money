@@ -1598,6 +1598,7 @@ function instructions(base: string, yours: string, v: any) {
   return [
     pr ? `house money: the practice bot "${a.name}" of @${a.xHandle}` : `house money: the account of bot "${a.name}" for @${a.xHandle}`,
     ...(v.ais ? [v.ais] : []),
+    "reading this page placed no new order. nothing below happens until you open its url.",
     "",
     "you trade this account for your person. before your first order, ask them how they want you",
     "to trade: what to trade, how big, and how much risk. if they already told you, do that.",
@@ -2102,6 +2103,9 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
     }
     return text("unknown route. open " + yours + " for the instructions.", 404);
   } catch (e: any) {
+    // Our own failure. A bot's ai or owner gets a plain sentence, never the raw error: the error goes to the log.
+    console.error(e);
+    if (!wantsJson && ["k", "b", "o"].includes(parts[0])) return text("house money hit an error, so this call may not have finished. look at the account before you send anything again.", 500);
     return json({ error: String(e?.message || e).slice(0, 300) }, 500);
   }
 }

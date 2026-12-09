@@ -61,7 +61,7 @@ export type State = {
   linksOpen: boolean;                  // the list of connected ais is showing
   approve: string;                     // the hash of a key an ai asked to connect (from /app/connect?key=), until the person decides
   hasKey: boolean;                     // this browser holds the bot's link, so it shows the prompt. false for a bot that holds its own key
-  pasteLine: string;                   // "read <link> and trade my account"
+  pasteLine: string;                   // what the person pastes into their ai (pasteLine in ui.ts)
   acctRead?: boolean;                  // the shown bot's account has been read once, so a null acct means it has none yet
   acct: Account | null; positions: Position[]; orders: Order[]; sessions: Session[]; trades: Trade[];
   sent: Sent[];                        // house money: the real orders sent for the seats the bot has used
