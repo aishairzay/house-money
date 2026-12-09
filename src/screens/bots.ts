@@ -1,6 +1,7 @@
 // The dashboard: choose a bot. Each bot shows where it stands and a few numbers; everything else is on the bot's own page.
 import type { State, Account } from "../types";
 import { page, header, rankChip, fundedOf, usd, pct, clock, day, esc, BTN2, MONO } from "../ui";
+import { practiceAdd, practiceForm } from "./dashboard";
 
 const LABEL = `font-family: ${MONO}; font-size: 11px; color: #67636B`;
 const NUM = `margin-top: 6px; font-family: ${MONO}; font-size: 14px`;
@@ -38,7 +39,14 @@ ${s.x ? `<div style="font-family: ${MONO}; font-size: 12px; color: #67636B">@${e
 </div>
 </a>`;
   const copy = s.pasteLine && (s.hasKey || b.signer) ? `<button type="button" data-act="copy" style="${BTN2}">copy the prompt for your ai</button>` : "";
-  return page(header(s, "dashboard") + top + `<div style="margin-top: 40px">${row}</div>
+  // Practice bots: a name and a way in. Their numbers are on their own pages.
+  const practice = s.practice.map((p) => `<a href="/app/bot/${encodeURIComponent(p.id)}" data-nav style="display: flex; align-items: center; gap: 20px; padding: 18px 0; border-bottom: 1px solid #D9D3C9; color: #1E1B22; text-decoration: none">
+<div style="flex: 1 1 auto; min-width: 0; font-size: 20px; font-weight: 300; letter-spacing: -0.01em; overflow-wrap: anywhere">${esc(p.name)}</div>
+<div style="${LABEL}">practice, paper</div>
+<span aria-hidden="true" style="flex: 0 0 auto; font-size: 22px">&rarr;</span>
+</a>`).join("");
+  return page(header(s, "dashboard") + top + `<div style="margin-top: 40px">${row}${practice}</div>
+<div style="margin-top: 16px; font-size: 13px">${practiceAdd(s)}</div>${practiceForm(s)}
 <div style="margin-top: 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px">
 ${copy}
 <a href="/app/funded" data-nav style="${BTN2}">get house money</a>

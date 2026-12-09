@@ -5,7 +5,7 @@ import landingHtml from "./landing.html?raw";
 import { startHero } from "./hero";
 
 import type { State, Account, Position, Sent } from "./types";
-import { RANKS, FUNDED, RULES, GRAD, MONO, esc, rankAt, stepName, page, header, mark, xLink, rankChip } from "./ui";
+import { RANKS, FUNDED, RULES, GRAD, MONO, esc, rankAt, stepName, page, header, mark, xLink, rankChip, isPractice } from "./ui";
 import { signedOut, connectX, chooseAI, connectAI, approveAI, connectedAI, liveAIs } from "./screens/setup";
 import { SETTINGS, moveSlug, sessionMove } from "../functions/lib";
 import { dashboard } from "./screens/dashboard";
@@ -24,7 +24,7 @@ const CHAIN = "solana_mainnet";
 const API = `https://functions.bounded.sh/apps/${APP_ID}/api`;
 
 const s: State = {
-  known: false, user: null, x: null, xError: "", bot: null, setup: "", approve: "", approveName: "", links: [], linksOpen: false, hasKey: false, pasteLine: "",
+  known: false, user: null, x: null, xError: "", bot: null, trading: null, practice: [], setup: "", approve: "", approveName: "", links: [], linksOpen: false, hasKey: false, pasteLine: "",
   acct: null, positions: [], orders: [], sessions: [], trades: [], sent: [], seen: { no: 0, at: [] }, board: [], markets: null, house: undefined, own: null, mine: null, pendingSeat: "", profile: null, msg: "", busy: false,
   now: Math.floor(Date.now() / 1000),
 };
@@ -42,7 +42,7 @@ let missing = false;                   // the bot profile asked for does not exi
 let loaded = "";                       // which markets or profile the current screen has asked for
 let houseAsked = false;                // the house is read once per page load, and again each time the funded screen opens
 const draft: Record<string, string> = {}; // what is typed in the form inputs, kept across redraws
-const INPUTS = ["botname", "signer", "postlink", "givehandle", "givecount", "sendto", "sendamt"];
+const INPUTS = ["botname", "signer", "postlink", "givehandle", "givecount", "sendto", "sendamt", "practicename", "practicesize", "restartsize"];
 
 const path = () => location.pathname.replace(/\/+$/, "") || "/";
 // A rank link, /rank/<move>?bot=<id>: the bot whose page it plays on.
@@ -59,6 +59,9 @@ function go(to: string) {
   s.menuOpen = false;
   history.pushState(null, "", to); window.scrollTo(0, 0); render();
 }
+// The bot a path shows: a practice bot only on its own page, the trading bot everywhere else, and always while an ai
+// waits to be approved (that connects the trading bot).
+const botFor = () => { const p = path(); return (!s.approve && p.startsWith("/app/bot/") && s.practice.find((b) => b.id === decodeURIComponent(p.slice(9)))) || s.trading; };
 window.addEventListener("popstate", () => render());
 
 const $ = (id: string) => document.getElementById(id) as any;
@@ -123,7 +126,7 @@ async function boot() {
 }
 
 async function loadUser() {
-  s.x = null; s.bot = null; s.xError = ""; s.setup = "";
+  s.x = null; s.bot = null; s.trading = null; s.practice = []; s.xError = ""; s.setup = "";
   await watchBot();
   if (!s.user) return;
   try {
@@ -137,12 +140,21 @@ async function loadUser() {
     // One outside bot per x: the bot's id is the x account's id.
     const bot = await sdk.get(`bots/${s.x.id}`);
     if (bot) {
-      s.bot = { id: s.x.id, name: bot.name, xId: s.x.id, createdAt: bot.createdAt, signer: bot.signer || "", keyHash: bot.keyHash || "" };
+      const trading = { id: s.x.id, name: bot.name, xId: s.x.id, createdAt: bot.createdAt, signer: bot.signer || "", keyHash: bot.keyHash || "" };
       // The owner's wallet is the only one a seat for this bot can be taken with, and the one profit is paid to.
       if (s.user.address && bot.wallet !== s.user.address) await sdk.set(`bots/${s.x.id}`, { wallet: s.user.address });
+      try { await loadPractice(); } catch { /* the trading bot still shows */ }
+      // Set together, so no draw in between picks a bot and starts a second watch.
+      s.trading = trading; s.bot = botFor();
       await watchBot();
     }
   } catch (e: any) { s.msg = String(e?.message || e); }
+}
+
+// The owner's practice bots, read fresh: there is no list of them, only the three ids.
+async function loadPractice() {
+  const ids = [1, 2, 3].map((n) => `${s.x!.id}-p${n}`), rows = await Promise.all(ids.map((id) => sdk.get(`bots/${id}`)));
+  s.practice = ids.flatMap((id, i) => (rows[i] ? [{ id, name: rows[i].name, xId: s.x!.id, createdAt: rows[i].createdAt }] : []));
 }
 
 // Recent activity shows the newest orders, 15 at first and 25 more with each "show more". One more than shown is asked
@@ -152,6 +164,7 @@ let stopOrders: (() => any) | null = null;
 async function watchOrders(id: string) {
   const old = stopOrders;
   stopOrders = await sdk.subscribe(`accounts/${id}/orders`, { sort: { ts: -1 }, limit: orderShown + 1, onError: () => {}, onData: (v: any) => {
+    if (s.bot?.id !== id) return;
     const all = [...(v || [])].sort((a, b) => b.ts - a.ts || Number(b.by === "start") - Number(a.by === "start"));
     s.moreOrders = all.length > orderShown; s.orders = all.slice(0, orderShown); render();
   } });
@@ -171,23 +184,26 @@ async function watchSent(seat: string) {
   } });
 }
 
-// Follow the person's own bot: its account, open positions, orders and sessions.
+// Follow the bot being shown: its account, open positions, orders and sessions. What the last bot had is cleared at
+// once, and data that arrives for a bot no longer shown is dropped.
 async function watchBot() {
+  s.acct = null; s.acctRead = false; s.positions = []; s.orders = []; s.moreOrders = false; s.sessions = []; s.trades = []; s.links = [];
+  setKey();
+  s.seen = { no: 0, at: [] };
   for (const stop of stops.splice(0)) { try { await stop(); } catch { /* already closed */ } }
   if (stopOrders) { try { await stopOrders(); } catch { /* already closed */ } stopOrders = null; }
   orderShown = 15;
   await watchSent("");
-  s.acct = null; s.positions = []; s.orders = []; s.moreOrders = false; s.sessions = []; s.trades = []; s.links = [];
-  setKey();
-  s.seen = { no: 0, at: [] };
   if (!s.bot) return;
   const id = s.bot.id;
   try { const kept = JSON.parse(localStorage.getItem("hm:line:" + id) || "null"); if (kept?.no && Array.isArray(kept.at)) s.seen = kept; } catch { /* nothing kept */ }
   await refresh(); // the first call through the link also makes the account
-  const on = (p: string, fn: (v: any) => void, opts: any = {}) => sdk.subscribe(p, { ...opts, onData: (v: any) => { fn(v); render(); }, onError: () => {} });
+  if (s.bot?.id !== id) return; // another bot is shown by now: its own watch follows it
+  const on = (p: string, fn: (v: any) => void, opts: any = {}) => sdk.subscribe(p, { ...opts, onData: (v: any) => { if (s.bot?.id !== id) return; fn(v); render(); }, onError: () => {} });
   stops.push(await on(`accounts/${id}`, (v) => {
     // A write with no new fill (same seq) carries the balance from the last fill: the one at current prices stays.
     const was = s.acct;
+    s.acctRead = true;
     if (v) s.acct = { ...was, ...v, ...(was && was.seq === v.seq ? { equityMicro: was.equityMicro, exposureMicro: was.exposureMicro } : {}) };
     if (v && !was && !key()) refresh().then(render); // the owner without the link: current prices once the account is known
     if (v) watchSent(v.seat || "");
@@ -208,10 +224,11 @@ async function watchBot() {
 // owner when it does not. This is also what ends a session that is over.
 async function refresh() {
   if (!s.bot || !(key() || s.acct)) return;
+  const id = s.bot.id;
   try {
     const r = key() ? await (await fetch(`${API}/k/${key()}/account?format=json`)).json()
-      : JSON.parse((await sdk.functions.invoke("owner", { bot: s.bot.id, route: "account", format: "json", nonce: nonce() })).text);
-    if (r.account) { s.acct = r.account; s.positions = withIds(r.positions); keep(r.account); }
+      : JSON.parse((await sdk.functions.invoke("owner", { bot: id, route: "account", format: "json", nonce: nonce() })).text);
+    if (r.account && s.bot?.id === id) { s.acct = r.account; s.positions = withIds(r.positions); keep(r.account); }
   } catch { /* the page still works from stored data */ }
 }
 // The balance at current prices, kept in this browser each time it is asked for: the graph draws its line through
@@ -287,14 +304,17 @@ async function act(fn: () => Promise<any>) {
   s.busy = false; render();
 }
 // The owner's own actions, as the signed-in person. The app's rules let only the bot's owner call this function.
+// A practice bot can only be started again; everything else (funding, quitting, ranks, the admin switches) is for the
+// trading bot alone.
 const call = async (route: string, args: Record<string, string>) => {
-  if (!s.bot) return;
+  if (!s.bot || isPractice(s.bot.id) !== (route === "restart")) return;
   s.msg = (await sdk.functions.invoke("owner", { bot: s.bot.id, route, ...args, nonce: nonce() })).text;
   await refresh();
 };
 
 // Tell the engine about a seat. It starts the seat's challenge, or funds it once the challenge is passed.
 async function useSeat(id: string) {
+  if (isPractice(s.bot?.id)) return false;
   if (!id) { s.msg = "this bot holds no seat."; return; }
   const r = await (await fetch(`${API}/seat/${id}`)).json();
   s.msg = r.text || "";
@@ -318,7 +338,7 @@ const actions: Record<string, (el: HTMLElement) => any> = {
     render();
   },
   seat: (el) => act(async () => {
-    if (!s.bot || !s.user?.address) { s.msg = "sign in again so your wallet can pay."; return; }
+    if (!s.bot || isPractice(s.bot.id) || !s.user?.address) { s.msg = "sign in again so your wallet can pay."; return; }
     const id = "s" + nonce();
     // The wallet pays the fee into the house account. The app's rules fix the price and where the money goes.
     await sdk.set(`seats/${id}`, { botId: s.bot.id, owner: s.user.address, stack: Number(el.dataset.stack) * 1e6, tier: el.dataset.tier, fee: Number(el.dataset.fee) * 1e6, at: Math.floor(Date.now() / 1000) }, { onchain: true });
@@ -328,7 +348,7 @@ const actions: Record<string, (el: HTMLElement) => any> = {
   }),
   useseat: () => act(() => useSeat(s.acct?.seat || s.pendingSeat)),
   runs: () => act(async () => {
-    if (!s.bot || !s.user?.address) { s.msg = "sign in again so your wallet can pay."; return; }
+    if (!s.bot || isPractice(s.bot.id) || !s.user?.address) { s.msg = "sign in again so your wallet can pay."; return; }
     // Not enough usdc: the wallet opens, where it can be added.
     await loadMine();
     if (!localStorage.getItem("runs:" + s.bot.id) && s.mine && s.mine.usdcMicro < RULES.packUsd * 1e6) { go("/app/wallet"); s.msg = `${RULES.packLives} lives cost $${RULES.packUsd} in usdc, and your wallet holds $${(s.mine.usdcMicro / 1e6).toFixed(2)}. add usdc here first.`; return; }
@@ -348,7 +368,7 @@ const actions: Record<string, (el: HTMLElement) => any> = {
     loaded = "";
   }),
   post: () => act(async () => {
-    if (!s.bot) return;
+    if (!s.bot || isPractice(s.bot.id)) return;
     if (!(draft.postlink || "").trim()) { s.msg = "paste the link to your post first."; return; }
     const r = await (await fetch(`${API}/post/${s.bot.id}?format=json&url=${encodeURIComponent((draft.postlink || "").trim())}`)).json();
     s.msg = r.text || "";
@@ -357,7 +377,7 @@ const actions: Record<string, (el: HTMLElement) => any> = {
   // The counted post again makes the api look at the name on x now.
   mark: () => act(async () => {
     const a = s.acct;
-    if (!s.bot || !a?.postId) return;
+    if (!s.bot || isPractice(s.bot.id) || !a?.postId) return;
     const r = await (await fetch(`${API}/post/${s.bot.id}?format=json&url=${encodeURIComponent(`https://x.com/${a.xHandle}/status/${a.postId}`)}`)).json();
     s.msg = r.text || "";
     if (r.ok) { await refresh(); loaded = ""; }
@@ -398,7 +418,7 @@ const actions: Record<string, (el: HTMLElement) => any> = {
     const name = (draft.botname || "").trim().slice(0, 24) || "my bot";
     const createdAt = Math.floor(Date.now() / 1000);
     await sdk.set(`bots/${s.x.id}`, { ownerId: s.user.id, xId: s.x.id, xHandle: s.x.handle, name, keyHash: "", createdAt, ...(s.user.address ? { wallet: s.user.address } : {}) });
-    s.bot = { id: s.x.id, name, xId: s.x.id, createdAt };
+    s.bot = s.trading = { id: s.x.id, name, xId: s.x.id, createdAt };
     // An ai that asked to connect gets its link when the person presses connect. Otherwise the bot starts with one.
     if (!s.approve) await addLink("");
     s.setup = "connect";
@@ -406,7 +426,7 @@ const actions: Record<string, (el: HTMLElement) => any> = {
   }),
   // The bot holds its own key from now on. Its links stop working at once, and are turned off so none comes back.
   setsigner: () => act(async () => {
-    if (!s.bot) return;
+    if (!s.bot || isPractice(s.bot.id)) return;
     const signer = (draft.signer || "").trim();
     if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(signer)) { s.msg = "that is not a solana address."; return; }
     await sdk.set(`bots/${s.bot.id}`, { signer, keyHash: "" });
@@ -418,7 +438,7 @@ const actions: Record<string, (el: HTMLElement) => any> = {
     loaded = ""; // the funded page reads its wallet
   }),
   approve: () => act(async () => {
-    if (!s.bot || !s.user || !/^[0-9a-f]{64}$/.test(s.approve)) return;
+    if (!s.bot || isPractice(s.bot.id) || !s.user || !/^[0-9a-f]{64}$/.test(s.approve)) return;
     if (full()) return;
     // One more ai for this bot. The ones already connected keep working.
     try { await sdk.set(`links/${s.approve}`, { botId: s.bot.id, ownerId: s.user.id, name: freeName(s.approveName || "ai"), off: false, createdAt: Math.floor(Date.now() / 1000) }); }
@@ -460,6 +480,29 @@ const actions: Record<string, (el: HTMLElement) => any> = {
   // Quitting ends the account for good, so it takes a second press.
   quit: () => { if (!s.quitAsk) { s.quitAsk = true; render(); return; } s.quitAsk = false; act(async () => { await call("quit", {}); loaded = ""; }); },
   stepdown: () => act(() => call("rank", { to: "down" })),
+  addpractice: () => { s.addPractice = !s.addPractice; render(); },
+  // One more practice bot, with the first free id, started at the size picked. The ids are read again first, so a bot
+  // made in another tab is never written over. There is no delete, so a bot whose start failed still opens.
+  newpractice: () => act(async () => {
+    if (!s.x || !s.user || !s.trading) return;
+    await loadPractice();
+    const n = [1, 2, 3].find((i) => !s.practice.some((b) => b.id === `${s.x!.id}-p${i}`));
+    if (!n) { s.msg = "three practice bots is the most."; return; }
+    const id = `${s.x.id}-p${n}`, name = (draft.practicename || "").trim().slice(0, 24) || `practice ${n}`, createdAt = Math.floor(Date.now() / 1000);
+    await sdk.set(`bots/${id}`, { ownerId: s.user.id, xId: s.x.id, xHandle: s.x.handle, name, keyHash: "", createdAt });
+    s.practice = [...s.practice, { id, name, xId: s.x.id, createdAt }];
+    delete draft.practicename; s.addPractice = false;
+    try { s.msg = (await sdk.functions.invoke("owner", { bot: id, route: "restart", usd: draft.practicesize || String(RANKS[0].stack), nonce: nonce() })).text; }
+    catch (e: any) { s.msg = String(e?.message || e); }
+    go(`/app/bot/${id}`);
+  }),
+  // Starting a practice bot again closes its positions, so it takes a second press once it has an account.
+  again: () => {
+    if (!isPractice(s.bot?.id) || !s.acctRead) return;
+    if (s.acct && !s.quitAsk) { s.quitAsk = true; render(); return; }
+    s.quitAsk = false;
+    act(() => call("restart", { usd: draft.restartsize || String(RANKS[0].stack) }));
+  },
   more: () => act(async () => { orderShown += 25; if (s.bot) await watchOrders(s.bot.id); }),
 };
 document.addEventListener("click", (e) => {
@@ -662,6 +705,13 @@ function render() {
 }
 function draw() {
   const p = path();
+  // Which bot is shown follows the path. Leaving the trading bot keeps its latest copy; what was shown is cleared at once.
+  const want = botFor();
+  if (!sampled && want && want.id !== s.bot?.id) {
+    if (s.bot && !isPractice(s.bot.id)) s.trading = s.bot;
+    s.bot = want; s.quitAsk = false; delete draft.restartsize;
+    watchBot().then(render);
+  }
   if (!p.startsWith("/app") && !p.startsWith("/bot/") && !p.startsWith("/rank")) {
     if (!$("lb")) mountLanding();
     landingAuth();
@@ -673,7 +723,8 @@ function draw() {
   for (const id of INPUTS) if ($(id)) { if (draft[id] !== undefined) $(id).value = draft[id]; draft[id] = $(id).value; }
   if (focus && $(focus)) $(focus).focus();
   // The owner's bot page plays any rank change this browser has not seen yet, however many steps it spans.
-  if (p.startsWith("/app/bot/") && s.bot && s.acct && decodeURIComponent(p.slice(9)) === s.bot.id) {
+  // Never for a practice bot: it has no rank.
+  if (p.startsWith("/app/bot/") && s.bot && s.acct && !isPractice(s.bot.id) && s.acct.mode !== "practice" && decodeURIComponent(p.slice(9)) === s.bot.id) {
     const move = unseenMove(s.bot.id, s.acct);
     if (move) playMove(move.from, move.to, { name: s.bot.name });
   }

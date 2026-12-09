@@ -25,6 +25,8 @@ export const fundedOf = (micro: number) => FUNDED.find((f) => f.stack * 1e6 === 
 export const X_US = "housemoneydotgg"; // our account on x
 // The small x mark at the bottom of every page: it opens our account.
 export const xLink = () => `<a href="https://x.com/${X_US}" target="_blank" rel="noopener" aria-label="house money on x" style="display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; margin: -14px; color: #67636B"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></a>`;
+// A practice bot is told by its id, <x id>-p1 to -p3.
+export const isPractice = (id?: string) => /-p[1-3]$/.test(id || "");
 export const ADMIN_BOT = "3171901618"; // its owner can give lives (the api checks the same id)
 export const RULES = { winPcts: [3, 6, 9, 12, 15], drawBelow: 3, stopPct: 10, stepPct: 10, wins: 3, days: 7, hardcoreDays: 2, livesCap: 3, startLives: 2, markLives: 6, markPerDay: 3, packLives: 5, opensPerDay: 50, packUsd: 5, steadyX: 3, maxX: 25, challengeWinPct: 10, challengeStack: 100 };
 // Lives, as the api counts them: the free ones are the whole periods since lifeAt, up to the stage's number, plus bought

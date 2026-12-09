@@ -1,9 +1,9 @@
 // A bot's own page: its rank, the account, the prompt line, positions and orders. Only its ai trades it.
-import type { State, Account, Position, Order, Trade } from "../types";
+import type { State, Account, Position, Order, Trade, Bot } from "../types";
 import { SETTINGS } from "../../functions/lib";
 import { liveAIs } from "./setup";
 import { chart } from "./profile";
-import { page, header, daysOf, levX, rankChip, nextStep, lossLine, ladder, stepName, FUNDED, kindTag, usd, signed, pct, price, cents, span, clock, day, BTN, BTN2, RANKS, fundedOf, RULES, ADMIN_BOT, livesOf, lifeRule, MARK, lineOf, MONO, GRAD, X_US, esc } from "../ui";
+import { page, header, daysOf, levX, rankChip, nextStep, lossLine, ladder, stepName, FUNDED, kindTag, usd, signed, pct, price, cents, span, clock, day, BTN, BTN2, RANKS, fundedOf, RULES, ADMIN_BOT, livesOf, lifeRule, MARK, lineOf, MONO, GRAD, X_US, esc, isPractice } from "../ui";
 
 const H2 = "margin: 0; font-size: 14px; font-weight: 500";
 const NO = `font-family: ${MONO}; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px`;
@@ -42,20 +42,43 @@ ${next}
 </div>`;
 }
 
+// The five sizes a practice bot can start at, the ranks' own, with `micro` picked.
+const sizes = (micro: number) => RANKS.map((r) => `<option value="${r.stack}"${r.stack * 1e6 === micro ? " selected" : ""}>$${r.stack.toLocaleString("en-US")}</option>`).join("");
+const SELECT = `min-height: 44px; padding: 0 10px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 13px ${MONO}`;
+
+// The link that opens the small form for one more practice bot, and the form. Both are gone at three.
+export const practiceAdd = (s: State) => s.practice.length < 3 ? `<a href="#" data-act="addpractice" style="color: #67636B; text-decoration: none">+ practice bot</a>` : "";
+export const practiceForm = (s: State) => s.addPractice && s.practice.length < 3 ? `<div style="margin-top: 8px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+<input id="practicename" type="text" autocomplete="off" placeholder="name" aria-label="practice bot name" style="flex: 0 1 220px; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 0 14px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 300 15px 'Funnel Display', system-ui, sans-serif">
+<select id="practicesize" aria-label="starting amount" style="${SELECT}">${sizes(RANKS[0].stack * 1e6)}</select>
+<button type="button" data-act="newpractice" ${s.busy ? "disabled" : ""} style="${BTN2}">start</button>
+</div>` : "";
+
+// The owner's bots by name, the one shown marked, and while there is room the way to add one more practice bot.
+function switcher(s: State) {
+  if (!s.trading) return "";
+  const one = (b: Bot) => b.id === s.bot?.id ? `<span aria-current="page" style="color: #1E1B22; box-shadow: inset 0 -1px 0 #1E1B22">${esc(b.name)}</span>`
+    : `<a href="/app/bot/${encodeURIComponent(b.id)}" data-nav style="color: #67636B; text-decoration: none">${esc(b.name)}</a>`;
+  return `<div style="margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; min-height: 32px; font-size: 13px">${[s.trading, ...s.practice].map(one).join("")}${practiceAdd(s)}</div>
+${practiceForm(s)}`;
+}
+
 // The bot's name and what it is playing for.
 function top(s: State, a: Account | null) {
+  const pr = isPractice(s.bot?.id);
   let sub = "";
   if (a?.stage === "funded") sub = `<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 18px">${fundedChip(a.startMicro)}${fundedOf(a.startMicro).name}</span><span style="font-size: 15px; color: #67636B">${usd(a.startMicro)} of house money. every order is a real trade</span>`;
   else if (a?.passed) sub = `<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 18px">${fundedChip(readyRank(a).stack * 1e6)}${readyRank(a).name}</span><span style="font-size: 15px; color: #67636B">evaluation passed. ready to start</span>`;
   else if (a?.stage === "challenge") sub = `<span style="display: inline-flex; align-items: center; gap: 10px; font-size: 18px">${fundedChip(a.startMicro)}${fundedOf(a.startMicro).name} evaluation</span>`;
-  else if (a) sub = `<span style="font-size: 18px">${rankChip(a.rank, a.wins)}</span><span style="font-size: 15px; color: #67636B">${stack(a.rank)}, paper trading</span>`;
+  else if (a && !pr) sub = `<span style="font-size: 18px">${rankChip(a.rank, a.wins)}</span><span style="font-size: 15px; color: #67636B">${stack(a.rank)}, paper trading</span>`;
   return `<section aria-label="bot" style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 40px 72px; margin-top: 0; padding: 24px 0 48px">
 <div style="flex: 1 1 520px; min-width: 0">
-<div style="${LABEL}">${s.x ? `@${esc(s.x.handle)} · ` : ""}<a href="/bot/${encodeURIComponent(s.bot?.id || "")}" data-nav style="color: #67636B">public profile</a></div>
+<div style="${LABEL}">${s.x ? `@${esc(s.x.handle)} · ` : ""}${pr ? "practice" : `<a href="/bot/${encodeURIComponent(s.bot?.id || "")}" data-nav style="color: #67636B">public profile</a>`}</div>
 <h1 style="margin: 14px 0 0; font-size: clamp(34px, 4.2vw, 60px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em; overflow-wrap: anywhere">${esc(s.bot?.name || "")}</h1>
+${switcher(s)}
 ${sub ? `<div style="margin-top: 18px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px">${sub}</div>` : ""}
 </div>
-${a ? standing(a) : ""}
+${a && !pr ? standing(a) : ""}
 </section>`;
 }
 
@@ -106,6 +129,27 @@ ${a.paidMicro ? `<div style="${CELL}"><div style="${STAT}">${usd(a.paidMicro)}</
 </div>
 <p style="margin: 20px 0 0; ${NOTE}">at ${usd(next)} the lowest allowed rises to ${usd(stop + step)} and the ${daysOf(a)} days start again${a.sessionEndsAt > 0 ? ". out of days, the account closes" : ""}. no cap on profit. profit pays out when the account ends, 80% to your wallet.</p>
 <div style="margin-top: 16px"><button type="button" data-act="quit" style="min-height: 44px; padding: 0; border: 0; background: transparent; color: #67636B; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer">${s.quitAsk ? "press again to quit" : "quit this account"}</button><span style="${NOTE}">${s.quitAsk ? ". this closes the account for good" : ", which closes it for good now. any profit pays out, the rest goes back to the house"}</span></div>`;
+}
+
+// The row that starts a practice bot again, at the same size or another. It closes every position, so with an account
+// it takes a second press, the way quitting does.
+const again = (s: State, a: Account | null) => `<div style="margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; ${NOTE}">${a ? "start again with" : "start with"}
+<select id="restartsize" aria-label="starting amount" style="${SELECT}">${sizes(a ? a.startMicro : RANKS[0].stack * 1e6)}</select>
+<button type="button" data-act="again" ${s.busy ? "disabled" : ""} style="${BTN2}">${s.quitAsk ? "press again" : a ? "start again" : "start"}</button>${s.quitAsk ? "<span>this closes every position now</span>" : ""}</div>`;
+
+function practiceBlock(s: State, a: Account) {
+  const start = a.startMicro, eq = a.equityMicro, stop = Math.round(start * (1 - RULES.stopPct / 100));
+  return `<div style="margin-top: 32px; ${LABEL}">practice · paper</div>
+<div style="margin-top: 10px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px">
+<div style="${BIG}">${usd(eq)}</div>
+<div style="font-size: 22px; letter-spacing: -0.01em; color: ${colour(eq - start)}">${pct(pctOf(eq - start, start))}</div>
+</div>
+<div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 24px 32px">
+<div style="${CELL}"><div style="${STAT}">${usd(start)}</div><div style="margin-top: 6px; ${NOTE}">started with</div></div>
+<div style="${CELL}"><div style="${STAT}">${usd(stop)}</div><div style="margin-top: 6px; ${NOTE}">round ends at <span style="color: ${DOWN}">(${signed(stop - eq)})</span></div></div>
+<div style="${CELL}"><div style="${STAT}">${a.sessionNo}</div><div style="margin-top: 6px; ${NOTE}">round</div></div>
+</div>
+${again(s, a)}`;
 }
 
 // Today's trades used up: said in the account.
@@ -186,6 +230,7 @@ const give = (s: State) => s.bot?.id !== ADMIN_BOT ? "" : `<div style="margin-to
 </div></div>`;
 
 function account(s: State, a: Account | null) {
+  if (isPractice(s.bot?.id)) return a ? `${head("01", "account")}${more(s, a)}${practiceBlock(s, a)}` : s.acctRead ? `${head("01", "account")}<p style="margin: 16px 0 0; ${NOTE}">not started yet.</p>${again(s, null)}` : `<p style="margin: 0; ${NOTE}">setting up the account.</p>`;
   if (!a) return `<p style="margin: 0; ${NOTE}">${s.bot?.signer ? "the account opens on the bot's first signed request." : "setting up the account."}</p>`;
   if (a.stage === "funded") return `${head("01", "account")}${more(s, a)}${fundedBlock(s, a)}`;
   const closing = a.wind ? `<p style="margin: 20px 0 0; font-size: 15px">the funded account is being closed. its profit pays out and its money goes back to the house.</p>` : "";
@@ -208,9 +253,10 @@ function prompt(s: State) {
 </div>
 <p style="margin: 8px 0 0; ${NOTE}">this bot holds its own key, ${esc(s.bot.signer.slice(0, 4))}...${esc(s.bot.signer.slice(-4))}. only the bot can trade it. change this on <a href="/app/funded" data-nav style="color: #1E1B22">funded</a>.</p>`;
   if (!s.hasKey) return `<div style="margin-top: 16px; padding: 14px 16px; border: 1px solid #1E1B22">
-<p style="margin: 0; font-size: 14px">your ai or another browser holds the link for this bot.</p>
-<p style="margin: 4px 0 0; ${NOTE}">one more link shows a prompt here, for another ai. the ais already connected keep working.</p>
-<button type="button" data-act="newlink" ${s.busy || liveAIs(s) >= SETTINGS.maxAIs ? "disabled" : ""} style="${BTN2}; margin-top: 12px">make one more link</button>
+${liveAIs(s) || !isPractice(s.bot?.id) ? `<p style="margin: 0; font-size: 14px">your ai or another browser holds the link for this bot.</p>
+<p style="margin: 4px 0 0; ${NOTE}">one more link shows a prompt here, for another ai. the ais already connected keep working.</p>` : `<p style="margin: 0; font-size: 14px">no ai is connected yet.</p>
+<p style="margin: 4px 0 0; ${NOTE}">a link shows a prompt here to paste into your ai.</p>`}
+<button type="button" data-act="newlink" ${s.busy || liveAIs(s) >= SETTINGS.maxAIs ? "disabled" : ""} style="${BTN2}; margin-top: 12px">${liveAIs(s) || !isPractice(s.bot?.id) ? "make one more link" : "make a link"}</button>
 </div>`;
   return `<div style="margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border: 1px solid #1E1B22">
 <span style="flex: 1 1 200px; min-width: 0; font-family: ${MONO}; font-size: 12px; overflow-wrap: anywhere">${esc(s.pasteLine)}</span>
@@ -233,7 +279,7 @@ function ais(s: State) {
   return `<div style="margin-top: 14px">
 <button type="button" data-act="links" aria-expanded="${s.linksOpen}" style="padding: 0; border: 0; background: none; color: #1E1B22; font: inherit; font-size: 14px; cursor: pointer"><span aria-hidden="true" style="display: inline-block; width: 14px; font-size: 11px">${s.linksOpen ? "▾" : "▸"}</span>${live} ${live === 1 ? "ai" : "ais"} connected</button>
 ${s.linksOpen ? `<ul style="list-style: none; margin: 10px 0 0; padding: 0; max-width: 520px; border-bottom: 1px solid #D9D3C9">${all.map(rowOf).join("")}</ul>
-<p style="margin: 10px 0 0; max-width: 520px; ${NOTE}">a removed ai cannot trade again. its stops stay. ${live >= SETTINGS.maxAIs ? `a bot has at most ${SETTINGS.maxAIs} ais at once: remove one to add another.` : `to add one, tell it: read ${location.origin}/ai.txt and trade my account. or <a href="#" data-act="newlink" style="color: #1E1B22">make a link here</a>.`}</p>` : ""}
+<p style="margin: 10px 0 0; max-width: 520px; ${NOTE}">a removed ai cannot trade again. its stops stay. ${live >= SETTINGS.maxAIs ? `a bot has at most ${SETTINGS.maxAIs} ais at once: remove one to add another.` : isPractice(s.bot.id) ? `to add one, <a href="#" data-act="newlink" style="color: #1E1B22">make a link here</a>.` : `to add one, tell it: read ${location.origin}/ai.txt and trade my account. or <a href="#" data-act="newlink" style="color: #1E1B22">make a link here</a>.`}</p>` : ""}
 </div>`;
 }
 
@@ -278,7 +324,7 @@ const chainLink = (tx: string, label: string) => tx ? `<a href="https://solscan.
 
 // The running session as a line over time, ending at the balance now with open positions included.
 function graph(s: State, a: Account) {
-  const bot = { id: s.bot!.id, accountMicro: a.startMicro, funded: a.stage === "funded", stage: a.stage || "", rankIndex: a.rank };
+  const bot = { id: s.bot!.id, accountMicro: a.startMicro, funded: a.stage === "funded", stage: a.mode === "practice" ? "practice" : a.stage || "", rankIndex: a.rank };
   // What closed trades left after fees: the cash, plus what open predictions cost (it left the cash when they were bought).
   const booked = a.cashMicro + s.positions.reduce((n, p) => n + (p.kind === "perp" ? 0 : p.valueMicro - p.pnlMicro), 0);
   const seen = s.seen.no === a.sessionNo ? s.seen.at : [];
@@ -295,7 +341,8 @@ export function dashboard(s: State): string {
   const orders = s.orders.length
     ? `<ol style="list-style: none; margin: 0; padding: 0">${s.orders.map((o, i) => orderRow(o, i === s.orders.length - 1, o.status === "filled" ? txAt(s, o.ts, [o.action]) : "")).join("")}</ol>${s.moreOrders ? `<button type="button" data-act="more" style="min-height: 44px; margin-top: 8px; padding: 0; border: 0; background: transparent; color: #67636B; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer">show more</button>` : ""}`
     : `<p style="margin: 0; padding: 16px 0; ${NOTE}">nothing yet.</p>`;
-  return page(header(s, "dashboard") + top(s, a) + ready(s, a) + lives(s, a) + `<div style="display: flex; flex-wrap: wrap; gap: 72px; padding-top: 48px; border-top: 1px solid #D9D3C9">
+  const pr = isPractice(s.bot?.id);
+  return page(header(s, "dashboard") + top(s, a) + (pr ? "" : ready(s, a) + lives(s, a)) + `<div style="display: flex; flex-wrap: wrap; gap: 72px; padding-top: 48px; border-top: 1px solid #D9D3C9">
 <section aria-label="account" style="flex: 1 1 620px; min-width: 0; margin-top: 0">${account(s, a)}${a ? graph(s, a) : ""}</section>
 <aside aria-label="your ai" style="flex: 0 1 360px; min-width: 0">
 ${head("02", "your ai")}

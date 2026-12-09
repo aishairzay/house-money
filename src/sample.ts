@@ -7,7 +7,7 @@ const M = 1e6;
 export function sample(name: string): Partial<State> {
   const base: Partial<State> = {
     known: true, user: { id: "u1", email: "sample@example.com" }, x: { id: "111", handle: "sample" },
-    bot: { id: "111", name: "night owl", xId: "111", createdAt: t - 9 * 86400 }, hasKey: true,
+    bot: { id: "111", name: "night owl", xId: "111", createdAt: t - 9 * 86400 }, hasKey: true, acctRead: true,
     pasteLine: "read https://functions.bounded.sh/apps/sample/api/k/0000000000000000 and trade my account",
     acct: {
       name: "night owl", xHandle: "sample", ownerId: "u1", mode: "ranked", rank: 3, wins: 2, losses: 1, won: 11, lost: 5, seasonPnlMicro: 1840 * M,
@@ -103,7 +103,25 @@ export function sample(name: string): Partial<State> {
   if (name === "approveout") Object.assign(base, { approve: "a".repeat(64), user: null, x: null, bot: null, acct: null });
   if (name === "connected") Object.assign(base, { setup: "connected", hasKey: false, pasteLine: "" });
   if (name === "out") Object.assign(base, { user: null, x: null, bot: null, acct: null });
-  if (name === "empty") Object.assign(base, { positions: [], orders: [], sessions: [], trades: [], board: [], profile: { ...base.profile!, sessions: [], trades: [] } });
+  // Two practice bots in the switcher. ?sample=practice opens the first: one finished round, one open position.
+  Object.assign(base, { trading: base.bot, practice: [{ id: "111-p1", name: "dip buyer", xId: "111", createdAt: t - 2 * 86400 }, { id: "111-p2", name: "news only", xId: "111", createdAt: t - 86400 }] });
+  if (name === "practice") {
+    Object.assign(base, { bot: base.practice![0], pasteLine: "read https://functions.bounded.sh/apps/sample/api/k/1111111111111111 and trade my account", sent: [] });
+    Object.assign(a, { name: "dip buyer", xHandle: "sample", ownerId: "u1", mode: "practice", rank: 0, wins: 0, losses: 0, won: 0, lost: 0, seasonPnlMicro: 0, startMicro: 5000 * M, cashMicro: 4612.4 * M, equityMicro: 5038.4 * M, exposureMicro: 400 * M, seq: 12, stopped: false, sessionNo: 2, sessionStartedAt: t - 7200, sessionEndsAt: 0, sessionFills: 3 });
+    base.positions = [{ ...base.positions![0], qty: 2.3, valueMicro: 402.3 * M, pnlMicro: 8.5 * M, openedAt: t - 3600 }];
+    base.sessions = [{ no: 1, kind: "practice", rank: 0, rankAfter: 0, result: "ended", reason: "restart", pnlMicro: -41 * M, pnlBps: -410, startMicro: 1000 * M, startedAt: t - 90000, endedAt: t - 7300 }];
+    base.trades = [
+      { ts: t - 1800, kind: "perp", asset: "ETH", side: "long", usdMicro: 1500 * M, entry: 3210, exit: 3275, pnlMicro: 30.4 * M, by: "ai", sessionNo: 2, openedAt: t - 6000 },
+      { ts: t - 20000, kind: "perp", asset: "BTC", side: "short", usdMicro: 800 * M, entry: 98000, exit: 99500, pnlMicro: -12.2 * M, by: "ai", sessionNo: 1, openedAt: t - 60000 },
+      { ts: t - 7300, kind: "perp", asset: "SOL", side: "long", usdMicro: 500 * M, entry: 171, exit: 165, pnlMicro: -28.8 * M, by: "session", sessionNo: 1, openedAt: t - 30000 },
+    ];
+    base.orders = [
+      { ts: t - 3600, by: "ai", action: "long", asset: "SOL", usdMicro: 400 * M, price: 171.2, status: "filled", reason: "", pnlMicro: 0, text: "long SOL perp $400.00 at 171.2, 1x" },
+      { ts: t - 1800, by: "ai", action: "close", asset: "ETH", usdMicro: 1500 * M, price: 3275, status: "filled", reason: "", pnlMicro: 30.4 * M, text: "closed ETH perp $1,500.00 at 3275" },
+      { ts: t - 7200, by: "start", action: "start", asset: "", usdMicro: 5000 * M, price: 0, status: "started", reason: "", pnlMicro: 0, text: "practice round 2, $5,000.00 paper" },
+    ].sort((x, y) => y.ts - x.ts) as State["orders"];
+  }
+  if (name === "empty")Object.assign(base, { positions: [], orders: [], sessions: [], trades: [], board: [], profile: { ...base.profile!, sessions: [], trades: [] } });
   // The balances this browser saw over the last 15 minutes, ending near the balance now.
   if (base.acct && !location.search.includes("fresh")) base.seen = { no: a.sessionNo, at: Array.from({ length: 60 }, (_, i) => [t - 900 + i * 15, Math.round(a.equityMicro * (1 + (0.004 * Math.sin(i / 5) - 0.003) * (1 - i / 60)))] as [number, number]) };
   return base;

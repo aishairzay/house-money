@@ -37,8 +37,10 @@ export function chart(p: Chartable, now?: Live) {
   if (shown.bot !== b.id || !nos.includes(shown.no)) shown = { bot: b.id, no: running };
   const no = shown.no, idx = nos.indexOf(no), past = p.sessions.find((x) => x.no === no);
   const start = past ? past.startMicro : b.accountMicro;
-  const kind = past ? past.kind : b.funded ? "funded" : b.stage === "challenge" ? "challenge" : "session";
-  const win = kind === "funded" ? null : kind === "challenge" ? RULES.challengeWinPct : RULES.winPcts[past ? past.rank : b.rankIndex];
+  const kind = past ? past.kind : b.funded ? "funded" : b.stage === "challenge" ? "challenge" : b.stage === "practice" ? "practice" : "session";
+  // A practice round has no target and no rank: only the line where it ends, 10% down.
+  const practice = kind === "practice", unit = practice ? "round" : "session";
+  const win = kind === "funded" || practice ? null : kind === "challenge" ? RULES.challengeWinPct : RULES.winPcts[past ? past.rank : b.rankIndex];
   const done = p.trades.filter((t) => t.sessionNo === no).sort((x, y) => x.ts - y.ts);
   const live = now && no === now.no ? now : null, flat = !done.length && !live;
   const sum = start + done.reduce((n, t) => n + t.pnlMicro, 0), costs = live ? sum - live.bookedMicro : 0;
@@ -60,7 +62,7 @@ export function chart(p: Chartable, now?: Live) {
 
   // The scale: the account's own high and low with room around them, never tighter than 0.4% of the account. A line
   // that is near comes into view; one that is far sits at the edge.
-  const all = [{ v: win == null ? (live?.house ? live.house.goal : NaN) : (start * (100 + win)) / 100, c: "#2F6B4F", name: win == null ? "next goal" : `promotion threshold (+${win}%)`, up: true }, { v: win == null ? (live?.house ? live.house.low : NaN) : (start * (100 - RULES.stopPct)) / 100, c: "#A8402D", name: win == null ? "lowest allowed" : `demotion threshold (-${RULES.stopPct}%)`, up: false }].filter((m) => !Number.isNaN(m.v));
+  const all = [{ v: win == null ? (live?.house ? live.house.goal : NaN) : (start * (100 + win)) / 100, c: "#2F6B4F", name: win == null ? "next goal" : `promotion threshold (+${win}%)`, up: true }, { v: win == null && !practice ? (live?.house ? live.house.low : NaN) : (start * (100 - RULES.stopPct)) / 100, c: "#A8402D", name: practice ? "round ends" : win == null ? "lowest allowed" : `demotion threshold (-${RULES.stopPct}%)`, up: false }].filter((m) => !Number.isNaN(m.v));
   const high = Math.max(start, ...line.map((q) => q[1])), low = Math.min(start, ...line.map((q) => q[1])), room = Math.max(high - low, start * 0.004);
   let hi = (high + low) / 2 + room * 0.65, lo = (high + low) / 2 - room * 0.65;
   for (const m of all) { if (m.up && m.v > hi && m.v - hi < room * 0.5) hi = m.v + room * 0.1; if (!m.up && m.v < lo && lo - m.v < room * 0.5) lo = m.v - room * 0.1; }
@@ -89,15 +91,15 @@ ${q.d ? `<br><span style="color: ${color(q.d.pnlMicro)}">${signed(q.d.pnlMicro)}
   };
   const arrow = (to: number | undefined, label: string, mark: string) => `<button type="button" data-act="chart" data-no="${to ?? ""}" aria-label="${label}"${to == null ? " disabled" : ""} style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; padding: 0; border: 1px solid #D9D3C9; border-radius: 0; background: transparent; color: #1E1B22; cursor: pointer${to == null ? "; opacity: 0.3; cursor: default" : ""}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="${mark}"/></svg></button>`;
   const what = kind === "challenge" ? `${fundedOf(start).name} evaluation` : kind === "funded" ? fundedOf(start).name : rankAt(past ? past.rank : b.rankIndex).name;
-  const how = past ? `${past.result === "won" ? "won" : past.result === "draw" ? "a draw" : "lost"}, ${pct(past.pnlBps / 100)}` : "running now";
+  const how = past && practice ? `${past.reason === "stop" ? "hit the stop" : "started again"}, ${pct(past.pnlBps / 100)}` : past ? `${past.result === "won" ? "won" : past.result === "draw" ? "a draw" : "lost"}, ${pct(past.pnlBps / 100)}` : "running now";
   const edge = (m: (typeof marks)[number]) => (m.out ? (m.up ? 0.75 : H - 0.75) : y(m.v)).toFixed(2);
   return `<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px">
-<div style="display: flex; gap: 8px">${arrow(nos[idx - 1], "the session before", "M14 8H2M7 3L2 8l5 5")}${arrow(nos[idx + 1], "the session after", "M2 8h12M9 3l5 5-5 5")}</div>
-<div style="font-size: 18px">session ${no} <span style="font-size: 13px; color: #67636B">${what} · ${how}</span></div></div>
+<div style="display: flex; gap: 8px">${arrow(nos[idx - 1], `the ${unit} before`, "M14 8H2M7 3L2 8l5 5")}${arrow(nos[idx + 1], `the ${unit} after`, "M2 8h12M9 3l5 5-5 5")}</div>
+<div style="font-size: 18px">${unit} ${no} <span style="font-size: 13px; color: #67636B">${practice ? how : `${what} · ${how}`}</span></div></div>
 <div style="display: flex; margin-top: 16px">
 <div aria-hidden="true" style="position: relative; flex: 0 0 84px; font-family: ${MONO}; font-size: 11px">${ticks.map((k) => `<span style="position: absolute; right: 10px; top: ${k.at}%; transform: translateY(-50%); white-space: nowrap; color: ${k.c}">${k.text}</span>`).join("")}</div>
 <div style="position: relative; flex: 1 1 0; min-width: 0">
-<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="session ${no}: the account from ${usd(start)} to ${usd(last)} over ${done.length} closed trades${live ? " and now" : ""}" style="display: block; width: 100%; height: 220px">
+<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${unit} ${no}: the account from ${usd(start)} to ${usd(last)} over ${done.length} closed trades${live ? " and now" : ""}" style="display: block; width: 100%; height: 220px">
 <defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7B79A"/><stop offset="1" stop-color="#A8CBEC"/></linearGradient></defs>
 <path d="${path}L${W},${y(start).toFixed(1)}L0,${y(start).toFixed(1)}Z" fill="url(#pg)" opacity="0.5"/>
 <line x1="0" x2="${W}" y1="${y(start).toFixed(1)}" y2="${y(start).toFixed(1)}" stroke="#B4ADA2" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>

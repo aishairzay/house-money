@@ -2,7 +2,7 @@
 
 export type Account = {
   name: string; xHandle: string; ownerId: string;
-  mode: "ranked";
+  mode: "ranked" | "practice";         // "practice": a practice bot's account. no rank, no lives, never house money
   rank: number;                        // 0 = iron ... 4 = diamond
   tier?: "" | "wide";                // "wide" is the hardcore tier, as a seat holds it on chain. everything else is steady
   stage?: "" | "challenge" | "funded"; // "challenge" = a challenge is running on paper (+10% before -10%). "funded" = house money, real trades
@@ -24,7 +24,7 @@ export type Account = {
 };
 export type Position = { id: string; kind: "perp" | "spot" | "pred"; asset: string; side: "long" | "short" | "yes" | "no"; ref: string; qty: number; entry: number; mark: number; valueMicro: number; pnlMicro: number; openedAt?: number };
 export type Order = { ts: number; who?: string; by: "ai" | "you" | "stop" | "start" | "settled"; action: string; asset: string; usdMicro: number; price: number; status: "filled" | "refused" | "set" | "moved" | "cancelled" | "started"; reason: string; pnlMicro: number; text: string };
-export type Session = { no: number; kind?: "session" | "challenge" | "funded"; rank: number; rankAfter: number; step?: number; stepAfter?: number; result: "won" | "lost" | "draw"; reason: "target" | "stop" | "time" | "left"; pnlMicro: number; pnlBps: number; startMicro: number; startedAt: number; endedAt: number };
+export type Session = { no: number; kind?: "session" | "challenge" | "funded" | "practice"; rank: number; rankAfter: number; step?: number; stepAfter?: number; result: "won" | "lost" | "draw" | "ended"; reason: "target" | "stop" | "time" | "left" | "restart"; pnlMicro: number; pnlBps: number; startMicro: number; startedAt: number; endedAt: number };
 // One real order the engine sent to Phoenix for a house-money account, as Bounded stores it: when (unix seconds),
 // which way ("long", "short" or "close"), and the Solana transaction it went out in.
 export type Sent = { at: number; kind: string; tx: string };
@@ -50,7 +50,10 @@ export type State = {
   user: { id: string; email?: string; address?: string } | null;
   x: { id: string; handle: string } | null;   // the connected X account
   xError: string;
-  bot: Bot | null;                     // the person's outside bot (one per X). null until they make it
+  bot: Bot | null;                     // the bot being shown: a practice bot only on its own page, the trading bot everywhere else
+  trading: Bot | null;                 // the person's outside bot (one per X). null until they make it
+  practice: Bot[];                     // the owner's practice bots, <x id>-p1 to -p3. paper only, never house money
+  addPractice?: boolean;               // the small form for one more practice bot is showing
   setup: "" | "choose" | "connect" | "connected";  // which setup step is showing. "connected": an ai was just connected
   approveName: string;                 // the name that ai gave itself
   links: Link[];                       // the ais connected to the bot
@@ -59,6 +62,7 @@ export type State = {
   approve: string;                     // the hash of a key an ai asked to connect (from /app/connect?key=), until the person decides
   hasKey: boolean;                     // this browser holds the bot's link, so it shows the prompt. false for a bot that holds its own key
   pasteLine: string;                   // "read <link> and trade my account"
+  acctRead?: boolean;                  // the shown bot's account has been read once, so a null acct means it has none yet
   acct: Account | null; positions: Position[]; orders: Order[]; sessions: Session[]; trades: Trade[];
   sent: Sent[];                        // house money: the real orders sent for the account's seat
   seen: { no: number; at: [number, number][] };  // the running session's number, and the balance at current prices each time this browser asked: [unix seconds, micro]
@@ -70,7 +74,7 @@ export type State = {
   profile: Profile | null;             // the public profile being viewed, null while loading
   moreOrders?: boolean;                 // there are older orders than the ones shown
   sendAsk?: string;                    // a send out of the wallet, said back once and waiting for the second press
-  quitAsk?: boolean;                    // the quit button was pressed once and waits for the second press
+  quitAsk?: boolean;                    // quit (or start again, on a practice bot) was pressed once and waits for the second press
   msg: string;                         // last result line from the backend, shown once
   busy: boolean;
   now: number;                         // unix seconds, refreshed every second for timers
