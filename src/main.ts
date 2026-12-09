@@ -10,7 +10,7 @@ import { signedOut, connectX, chooseAI, connectAI, approveAI, connectedAI, liveA
 import { SETTINGS, moveSlug, sessionMove } from "../functions/lib";
 import { dashboard } from "./screens/dashboard";
 import { bots } from "./screens/bots";
-import { profile, showSession } from "./screens/profile";
+import { pointAt, profile, showSession } from "./screens/profile";
 import { board } from "./screens/board";
 import { moveOf, unseenMove, playMove } from "./rankfx";
 import { moves } from "./screens/moves";
@@ -593,6 +593,8 @@ const pickRank = (e: Event) => {
 // The connected ais open on hover as well as on a press.
 let linksHover = 0;
 document.addEventListener("mouseover", (e) => { if (!s.linksOpen && (e.target as HTMLElement).closest?.('[data-act="links"]')) { s.linksOpen = true; linksHover = Date.now(); render(); } });
+document.addEventListener("pointermove", pointAt);
+document.addEventListener("pointerdown", pointAt);
 document.addEventListener("mouseover", pickRank);
 document.addEventListener("focusin", pickRank);
 document.addEventListener("click", pickRank);
@@ -760,6 +762,7 @@ function draw() {
   }
   if (p.startsWith("/rank/") && !linkBot()) playLast();
   loadScreen();
+  pointAt();
 }
 
 // A publish replaces the files a page left open still asks for. Load the new page, once a minute at most.

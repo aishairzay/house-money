@@ -3,7 +3,7 @@ import type { State, Account, Position, Order, Trade, Bot } from "../types";
 import { SETTINGS } from "../../functions/lib";
 import { liveAIs } from "./setup";
 import { chart } from "./profile";
-import { page, header, daysOf, levX, rankChip, nextStep, lossLine, ladder, stepName, FUNDED, kindTag, usd, signed, pct, price, cents, span, clock, day, BTN, BTN2, RANKS, fundedOf, RULES, ADMIN_BOT, livesOf, lifeRule, MARK, lineOf, MONO, GRAD, X_US, esc, isPractice } from "../ui";
+import { page, header, daysOf, levX, rankChip, nextStep, lossLine, lossStep, ladder, stepName, FUNDED, kindTag, usd, signed, pct, price, cents, span, clock, day, BTN, BTN2, RANKS, fundedOf, RULES, ADMIN_BOT, livesOf, lifeRule, MARK, lineOf, MONO, GRAD, X_US, esc, isPractice } from "../ui";
 
 const H2 = "margin: 0; font-size: 14px; font-weight: 500";
 const NO = `font-family: ${MONO}; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px`;
@@ -91,9 +91,9 @@ function rankedBlock(s: State, a: Account) {
 <div style="font-size: 22px; letter-spacing: -0.01em; color: ${colour(eq - start)}">${pct(pctOf(eq - start, start))}</div>
 </div>
 <div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 24px 32px">
-<div style="${CELL}"><div style="${STAT}">${span(a.sessionFills > 0 ? a.sessionEndsAt - s.now : daysOf(a) * 86400, 2)}</div><div style="margin-top: 6px; ${NOTE}">${a.sessionFills > 0 ? `left. out of days is ${a.rank < RULES.drawBelow ? "a draw" : "a loss"}` : "from its first trade"}</div></div>
-<div style="${CELL}"><div style="${STAT}">${usd(Math.max(0, winLine - eq))}</div><div style="margin-top: 6px; ${NOTE}">to <span style="color: ${UP}">+${win}%</span>, which wins it</div></div>
-<div style="${CELL}"><div style="${STAT}">${usd(eq - stopLine)}</div><div style="margin-top: 6px; ${NOTE}">to <span style="color: ${DOWN}">${RULES.stopPct}% down</span>, which loses it</div></div></div>`;
+<div style="${CELL}"><div style="${STAT}">${span(a.sessionFills > 0 ? a.sessionEndsAt - s.now : daysOf(a) * 86400, 2)}</div><div style="margin-top: 6px; ${NOTE}">${a.sessionFills > 0 ? "time left in this session" : "from its first trade"}</div></div>
+<div style="${CELL}"><div style="${STAT}">${usd(winLine)}</div><div style="margin-top: 6px; ${NOTE}">to rank up <span style="color: ${UP}">(${signed(Math.max(0, winLine - eq))})</span></div></div>
+<div style="${CELL}"><div style="${STAT}">${usd(stopLine)}</div><div style="margin-top: 6px; ${NOTE}">${lossStep(a.rank, a.wins) ? "to rank down" : "a loss"} <span style="color: ${DOWN}">(${signed(stopLine - eq)})</span></div></div></div>`;
 }
 
 function challengeBlock(s: State, a: Account) {
@@ -107,9 +107,9 @@ function challengeBlock(s: State, a: Account) {
 <div style="font-family: ${MONO}; font-size: 13px; color: ${colour(eq - start)}">${pct(pctOf(eq - start, start))} · ${signed(eq - start)}</div>
 </div>
 <div style="margin-top: 28px; display: flex; flex-wrap: wrap; gap: 24px 32px">
-<div style="${CELL}; border-top-color: #1E1B22"><div style="${STAT}">${span(a.sessionFills > 0 ? a.sessionEndsAt - s.now : daysOf(a) * 86400, 2)}</div><div style="margin-top: 6px; ${NOTE}">${a.sessionFills > 0 ? "left. out of days fails it" : "from its first trade"}</div></div>
-<div style="${CELL}; border-top-color: #1E1B22"><div style="${STAT}">${usd(toTarget)}</div><div style="margin-top: 6px; ${NOTE}">to <span style="color: ${UP}">+${RULES.challengeWinPct}%</span>, which passes it</div></div>
-<div style="${CELL}; border-top-color: #1E1B22"><div style="${STAT}">${usd(eq - stop)}</div><div style="margin-top: 6px; ${NOTE}">to <span style="color: ${DOWN}">${RULES.stopPct}% down</span>, which fails it</div></div>
+<div style="${CELL}; border-top-color: #1E1B22"><div style="${STAT}">${span(a.sessionFills > 0 ? a.sessionEndsAt - s.now : daysOf(a) * 86400, 2)}</div><div style="margin-top: 6px; ${NOTE}">${a.sessionFills > 0 ? "time left in this evaluation" : "from its first trade"}</div></div>
+<div style="${CELL}; border-top-color: #1E1B22"><div style="${STAT}">${usd(target)}</div><div style="margin-top: 6px; ${NOTE}">to pass <span style="color: ${UP}">(${signed(toTarget)})</span></div></div>
+<div style="${CELL}; border-top-color: #1E1B22"><div style="${STAT}">${usd(stop)}</div><div style="margin-top: 6px; ${NOTE}">to fail <span style="color: ${DOWN}">(${signed(stop - eq)})</span></div></div>
 </div>`;
 }
 

@@ -144,11 +144,17 @@ body:has(#l-bar) #app { padding-bottom: 92px; background: #F3F0EA; }
 .pg-pt > * { visibility: hidden; position: absolute; transition: visibility 0s 0.4s; }
 .pg-pt:hover > * { visibility: visible; transition-delay: 0s; }
 .pg-pt:hover { background: linear-gradient(#1E1B22, #1E1B22) var(--at) 0 / 1px 100% no-repeat; }
-.pg-pt > i { left: var(--at); width: 9px; height: 9px; margin: -5px 0 0 -5px; border-radius: 50%; background: #1E1B22; box-shadow: 0 0 0 3px #F3F0EA; }
-.pg-pt > div { z-index: 1; padding: 8px 10px; background: #1E1B22; color: #F3F0EA; font: 12px/1.5 'DM Mono', ui-monospace, monospace; white-space: nowrap; pointer-events: none; }
-.pg-pt > div span, .pg-pt > div b { filter: brightness(1.9) saturate(0.8); font-weight: 400; }
+.pg-pt > i, .pg-x > i { left: var(--at); width: 9px; height: 9px; margin: -5px 0 0 -5px; border-radius: 50%; background: #1E1B22; box-shadow: 0 0 0 3px #F3F0EA; }
+.pg-pt > div, .pg-x > div { z-index: 1; padding: 8px 10px; background: #1E1B22; color: #F3F0EA; font: 12px/1.5 'DM Mono', ui-monospace, monospace; white-space: nowrap; pointer-events: none; }
+.pg-pt > div span, .pg-pt > div b, .pg-x > div span, .pg-x > div b { filter: brightness(1.9) saturate(0.8); font-weight: 400; }
 /* A note with a link (a trade's transactions) takes the pointer, so the link can be clicked. */
 .pg-pt > div:has(a) { pointer-events: auto; }
+/* Pointing anywhere else on the graph: the balance and time there. A point's note gives way to it at once. */
+.pg-x { display: none; position: absolute; top: 0; bottom: 0; width: 1px; background: #1E1B22; pointer-events: none; --at: 0px; }
+.pg-x > * { position: absolute; }
+.on > .pg-x { display: block; }
+.on > .pg-tag { visibility: hidden; }
+.on > .pg-pt:not(:hover) > * { transition: none; }
 /* The end of the running session's line: the balance now. */
 .pg-now { position: absolute; right: -5px; width: 9px; height: 9px; margin-top: -5px; border-radius: 50%; background: #1E1B22; pointer-events: none; animation: pg-now 2s ease-out infinite; }
 @keyframes pg-now { from { box-shadow: 0 0 0 0 rgba(30, 27, 34, 0.35); } to { box-shadow: 0 0 0 10px rgba(30, 27, 34, 0); } }

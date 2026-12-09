@@ -30,6 +30,32 @@ function curve(P: number[][]) {
   return `M${at(P[0])}` + dx.map((d, i) => `C${at([P[i][0] + d / 3, P[i][1] + (m[i] * d) / 3])} ${at([P[i + 1][0] - d / 3, P[i + 1][1] - (m[i + 1] * d) / 3])} ${at(P[i + 1])}`).join("");
 }
 
+const W = 800, H = 220;
+
+// Pointing anywhere on the graph: a line, a dot on the drawn line and the balance and time there. Close to the start,
+// a closed trade or now, that point's own note shows instead. Between two known balances the figure is read off the
+// drawn line. A redraw of the page puts the readout back where the pointer rests.
+let pointer: { x: number; y: number } | null = null;
+export function pointAt(e?: PointerEvent) {
+  if (e) pointer = { x: e.clientX, y: e.clientY };
+  const el = pointer && (e ? (e.target as Element) : document.elementFromPoint(pointer.x, pointer.y));
+  const plot = el?.closest?.<HTMLElement>("[data-pg]");
+  document.querySelectorAll("[data-pg].on").forEach((x) => x !== plot && x.classList.remove("on"));
+  if (!plot || el!.closest(".pg-pt")) return plot?.classList.remove("on");
+  const [t0, took, lo, hi, start, live] = plot.dataset.pg!.split(",").map(Number);
+  const box = plot.getBoundingClientRect(), f = Math.min(1, Math.max(0, (pointer!.x - box.left) / box.width));
+  const path = plot.querySelector<SVGPathElement>(".pg-line")!;
+  let a = 0, b = path.getTotalLength();
+  for (let i = 0; i < 20; i++) { const m = (a + b) / 2; if (path.getPointAtLength(m).x < f * W) a = m; else b = m; }
+  const down = path.getPointAtLength(a).y / H, v = hi - down * (hi - lo), t = t0 + f * took;
+  const x = plot.querySelector<HTMLElement>(".pg-x")!, note = x.lastElementChild as HTMLElement;
+  x.style.left = `${f * 100}%`;
+  (x.firstElementChild as HTMLElement).style.top = `${down * 100}%`;
+  note.style.cssText = `${f > 0.5 ? "right" : "left"}: 10px; ${down > 0.6 ? "bottom" : "top"}: 8px`;
+  note.innerHTML = `<b>${usd(v)}</b> <span style="color: ${color(v - start)}">${pct(((v - start) / start) * 100)}</span><br>${live && f > 0.995 ? "now" : `${day(t)} · ${clock(t)}`}`;
+  plot.classList.add("on");
+}
+
 export function chart(p: Chartable, now?: Live) {
   // Starting a funded account after a pass skips a session number, so the running one is the last with trades if that is later.
   const b = p.bot, running = now ? now.no : Math.max(Math.max(0, ...p.sessions.map((x) => x.no)) + 1, ...p.trades.map((t) => t.sessionNo));
@@ -67,7 +93,7 @@ export function chart(p: Chartable, now?: Live) {
   let hi = (high + low) / 2 + room * 0.65, lo = (high + low) / 2 - room * 0.65;
   for (const m of all) { if (m.up && m.v > hi && m.v - hi < room * 0.5) hi = m.v + room * 0.1; if (!m.up && m.v < lo && lo - m.v < room * 0.5) lo = m.v - room * 0.1; }
   const marks = all.map((m) => ({ ...m, out: m.v > hi || m.v < lo }));
-  const W = 800, H = 220, x = (t: number) => ((t - t0) / took) * W, y = (v: number) => (1 - (v - lo) / (hi - lo)) * H;
+  const x = (t: number) => ((t - t0) / took) * W, y = (v: number) => (1 - (v - lo) / (hi - lo)) * H;
   const top = (v: number) => ((y(v) / H) * 100).toFixed(2), left = (t: number) => (x(t) / W) * 100;
   const path = curve(line.map(([t, v]) => [x(t), y(v)]));
 
@@ -78,10 +104,10 @@ export function chart(p: Chartable, now?: Live) {
   tick(Number(top(start)), usd(start), "#67636B");
   if (!flat) { tick(Number(top(high)), usd(high), "#1E1B22"); tick(Number(top(low)), usd(low), "#1E1B22"); }
 
-  // What pointing at the graph tells: the start, each closed trade, and now. Each owns the strip nearest to it.
+  // What pointing near a point tells: the start, each closed trade, and now. Each owns a narrow strip around it.
   const notes = flat ? [] : [{ t: t0, v: line[0][1], d: null as Trade | null }, ...done.map((d) => ({ t: d.ts, v: value(d.ts), d })), ...(live ? [{ t: end, v: last, d: null }] : [])];
   const point = (q: (typeof notes)[number], i: number) => {
-    const at = left(q.t), from = i ? (left(notes[i - 1].t) + at) / 2 : 0, to = i < notes.length - 1 ? (at + left(notes[i + 1].t)) / 2 : 100, wide = to - from, in_ = wide ? ((at - from) / wide) * 100 : 0;
+    const at = left(q.t), from = Math.max(i ? (left(notes[i - 1].t) + at) / 2 : 0, at - 2), to = Math.min(i < notes.length - 1 ? (at + left(notes[i + 1].t)) / 2 : 100, at + 2), wide = to - from, in_ = wide ? ((at - from) / wide) * 100 : 0;
     const links = q.d && now?.links ? now.links(q.d) : "", side = at > 50 ? `right: ${100 - in_}%; margin-right: 10px` : `left: ${in_}%; margin-left: 10px`;
     // A note opens away from the nearer edge and stays above the notes of the points it covers, so the pointer can reach it.
     return `<div class="pg-pt" style="left: ${from}%; width: ${wide}%; --at: ${in_}%; z-index: ${at > 50 ? i + 1 : 2 * notes.length - i}">
@@ -98,14 +124,14 @@ ${q.d ? `<br><span style="color: ${color(q.d.pnlMicro)}">${signed(q.d.pnlMicro)}
 <div style="font-size: 18px">${unit} ${no} <span style="font-size: 13px; color: #67636B">${practice ? how : `${what} · ${how}`}</span></div></div>
 <div style="display: flex; margin-top: 16px">
 <div aria-hidden="true" style="position: relative; flex: 0 0 84px; font-family: ${MONO}; font-size: 11px">${ticks.map((k) => `<span style="position: absolute; right: 10px; top: ${k.at}%; transform: translateY(-50%); white-space: nowrap; color: ${k.c}">${k.text}</span>`).join("")}</div>
-<div style="position: relative; flex: 1 1 0; min-width: 0">
+<div${flat ? "" : ` data-pg="${[t0, took, lo, hi, start, live ? 1 : 0].join(",")}"`} style="position: relative; flex: 1 1 0; min-width: 0">
 <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${unit} ${no}: the account from ${usd(start)} to ${usd(last)} over ${done.length} closed trades${live ? " and now" : ""}" style="display: block; width: 100%; height: 220px">
 <defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7B79A"/><stop offset="1" stop-color="#A8CBEC"/></linearGradient></defs>
 <path d="${path}L${W},${y(start).toFixed(1)}L0,${y(start).toFixed(1)}Z" fill="url(#pg)" opacity="0.5"/>
 <line x1="0" x2="${W}" y1="${y(start).toFixed(1)}" y2="${y(start).toFixed(1)}" stroke="#B4ADA2" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
 ${marks.map((m) => `<line x1="0" x2="${W}" y1="${edge(m)}" y2="${edge(m)}" stroke="${m.c}" stroke-width="1.5" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"${m.out ? ` opacity="0.5"` : ""}/>`).join("")}
-<path d="${path}" fill="none" stroke="#1E1B22" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
-</svg>${flat ? `<span style="position: absolute; left: 8px; top: ${top(start)}%; transform: translateY(6px); font-family: ${MONO}; font-size: 11px; color: #67636B">no closed trades yet</span>` : ""}${marks.map((m) => `<span style="position: absolute; left: 8px; top: ${m.out ? (m.up ? 0 : 100) : top(m.v)}%; transform: translateY(${m.up ? "6px" : "calc(-100% - 6px)"}); font-family: ${MONO}; font-size: 11px; color: ${m.c}; pointer-events: none">${m.name}</span>`).join("")}${notes.map(point).join("")}${live ? `<span class="pg-now" style="top: ${top(last)}%"></span><span style="position: absolute; right: 12px; top: ${top(last)}%; transform: translateY(${Number(top(last)) < 22 ? "10px" : "calc(-100% - 10px)"}); padding: 2px 6px; background: #1E1B22; color: #F3F0EA; font-family: ${MONO}; font-size: 11px; pointer-events: none">${usd(last)}</span>` : ""}
+<path class="pg-line" d="${path}" fill="none" stroke="#1E1B22" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+</svg>${flat ? `<span style="position: absolute; left: 8px; top: ${top(start)}%; transform: translateY(6px); font-family: ${MONO}; font-size: 11px; color: #67636B">no closed trades yet</span>` : ""}${marks.map((m) => `<span style="position: absolute; left: 8px; top: ${m.out ? (m.up ? 0 : 100) : top(m.v)}%; transform: translateY(${m.up ? "6px" : "calc(-100% - 6px)"}); font-family: ${MONO}; font-size: 11px; color: ${m.c}; pointer-events: none">${m.name}</span>`).join("")}${notes.map(point).join("")}${live ? `<span class="pg-now" style="top: ${top(last)}%"></span><span class="pg-tag" style="position: absolute; right: 12px; top: ${top(last)}%; transform: translateY(${Number(top(last)) < 22 ? "10px" : "calc(-100% - 10px)"}); padding: 2px 6px; background: #1E1B22; color: #F3F0EA; font-family: ${MONO}; font-size: 11px; pointer-events: none">${usd(last)}</span>` : ""}${flat ? "" : `<div class="pg-x"><i></i><div></div></div>`}
 </div></div>
 <div style="display: flex; justify-content: space-between; margin-left: 84px; padding-top: 10px; border-top: 1px solid #D9D3C9; font-family: ${MONO}; font-size: 12px; color: #67636B">${flat ? "&nbsp;" : `<span>${day(t0)} · ${clock(t0)}</span><span>${live ? "now" : `${day(end)} · ${clock(end)}`}</span>`}</div>`;
 }
