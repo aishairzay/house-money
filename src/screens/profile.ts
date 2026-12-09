@@ -37,7 +37,7 @@ const W = 800, H = 220;
 // drawn line. A redraw of the page puts the readout back where the pointer rests.
 let pointer: { x: number; y: number } | null = null;
 export function pointAt(e?: PointerEvent) {
-  if (e) pointer = { x: e.clientX, y: e.clientY };
+  if (e) pointer = e.type === "pointerleave" ? null : { x: e.clientX, y: e.clientY };
   const el = pointer && (e ? (e.target as Element) : document.elementFromPoint(pointer.x, pointer.y));
   const plot = el?.closest?.<HTMLElement>("[data-pg]");
   document.querySelectorAll("[data-pg].on").forEach((x) => x !== plot && x.classList.remove("on"));
@@ -104,13 +104,14 @@ export function chart(p: Chartable, now?: Live) {
   tick(Number(top(start)), usd(start), "#67636B");
   if (!flat) { tick(Number(top(high)), usd(high), "#1E1B22"); tick(Number(top(low)), usd(low), "#1E1B22"); }
 
-  // What pointing near a point tells: the start, each closed trade, and now. Each owns a narrow strip around it.
+  // What pointing near a point tells: the start, each closed trade, and now. Each owns the strip nearest to it, at most
+  // 14px to either side at any width, so a finger can still land on it.
   const notes = flat ? [] : [{ t: t0, v: line[0][1], d: null as Trade | null }, ...done.map((d) => ({ t: d.ts, v: value(d.ts), d })), ...(live ? [{ t: end, v: last, d: null }] : [])];
   const point = (q: (typeof notes)[number], i: number) => {
-    const at = left(q.t), from = Math.max(i ? (left(notes[i - 1].t) + at) / 2 : 0, at - 2), to = Math.min(i < notes.length - 1 ? (at + left(notes[i + 1].t)) / 2 : 100, at + 2), wide = to - from, in_ = wide ? ((at - from) / wide) * 100 : 0;
-    const links = q.d && now?.links ? now.links(q.d) : "", side = at > 50 ? `right: ${100 - in_}%; margin-right: 10px` : `left: ${in_}%; margin-left: 10px`;
+    const at = left(q.t), from = i ? (left(notes[i - 1].t) + at) / 2 : 0, to = i < notes.length - 1 ? (at + left(notes[i + 1].t)) / 2 : 100, edge = `max(${from}%, ${at}% - 14px)`;
+    const links = q.d && now?.links ? now.links(q.d) : "", side = at > 50 ? `right: calc(100% - var(--at)); margin-right: 10px` : `left: var(--at); margin-left: 10px`;
     // A note opens away from the nearer edge and stays above the notes of the points it covers, so the pointer can reach it.
-    return `<div class="pg-pt" style="left: ${from}%; width: ${wide}%; --at: ${in_}%; z-index: ${at > 50 ? i + 1 : 2 * notes.length - i}">
+    return `<div class="pg-pt" style="left: ${edge}; width: calc(min(${to}%, ${at}% + 14px) - ${edge}); --at: min(${at - from}cqw, 14px); z-index: ${at > 50 ? i + 1 : 2 * notes.length - i}">
 <i style="top: ${top(q.v)}%"></i>
 <div style="${side}; top: ${Number(top(q.v)) > 60 ? "auto; bottom: 8px" : "8px"}"><b>${usd(q.v)}</b>
 ${q.d ? `<br><span style="color: ${color(q.d.pnlMicro)}">${signed(q.d.pnlMicro)}</span> ${esc(q.d.side)} ${esc(q.d.asset).slice(0, 28)}<br>${day(q.d.ts)} · ${clock(q.d.ts)}${links ? `<br>${links}` : ""}` : i ? `<br>now${live!.openMicro ? `, open positions <span style="color: ${color(live!.openMicro)}">${signed(live!.openMicro)}</span>` : ""}${costs >= 5000 ? `<br>fees so far ${usd(costs)}` : ""}` : `<br>start<br>${day(q.t)} · ${clock(q.t)}`}</div></div>`;
@@ -124,7 +125,7 @@ ${q.d ? `<br><span style="color: ${color(q.d.pnlMicro)}">${signed(q.d.pnlMicro)}
 <div style="font-size: 18px">${unit} ${no} <span style="font-size: 13px; color: #67636B">${practice ? how : `${what} · ${how}`}</span></div></div>
 <div style="display: flex; margin-top: 16px">
 <div aria-hidden="true" style="position: relative; flex: 0 0 84px; font-family: ${MONO}; font-size: 11px">${ticks.map((k) => `<span style="position: absolute; right: 10px; top: ${k.at}%; transform: translateY(-50%); white-space: nowrap; color: ${k.c}">${k.text}</span>`).join("")}</div>
-<div${flat ? "" : ` data-pg="${[t0, took, lo, hi, start, live ? 1 : 0].join(",")}"`} style="position: relative; flex: 1 1 0; min-width: 0">
+<div${flat ? "" : ` data-pg="${[t0, took, lo, hi, start, live ? 1 : 0].join(",")}"`} style="position: relative; flex: 1 1 0; min-width: 0; container-type: inline-size">
 <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${unit} ${no}: the account from ${usd(start)} to ${usd(last)} over ${done.length} closed trades${live ? " and now" : ""}" style="display: block; width: 100%; height: 220px">
 <defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7B79A"/><stop offset="1" stop-color="#A8CBEC"/></linearGradient></defs>
 <path d="${path}L${W},${y(start).toFixed(1)}L0,${y(start).toFixed(1)}Z" fill="url(#pg)" opacity="0.5"/>

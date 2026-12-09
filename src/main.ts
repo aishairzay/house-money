@@ -595,6 +595,7 @@ let linksHover = 0;
 document.addEventListener("mouseover", (e) => { if (!s.linksOpen && (e.target as HTMLElement).closest?.('[data-act="links"]')) { s.linksOpen = true; linksHover = Date.now(); render(); } });
 document.addEventListener("pointermove", pointAt);
 document.addEventListener("pointerdown", pointAt);
+document.documentElement.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") pointAt(e); });
 document.addEventListener("mouseover", pickRank);
 document.addEventListener("focusin", pickRank);
 document.addEventListener("click", pickRank);
