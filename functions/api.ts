@@ -1245,6 +1245,8 @@ async function waitingRow(ctx: any, botId: string, w: any, status: "set" | "move
   const text = w.text.replace(/ when .+ is at or (below|above) (\S+)$/, " at $2 or $1");
   await ctx.bounded.set(`accounts/${botId}/orders/${t}-${nonce}`, { ts: t, by: "ai", ...(w.who ? { who: w.who } : {}), action: o.get("action") || "", asset: o.get("asset") || "", usdMicro: Math.round(Number(o.get("usd") || 0) * 1e6), price: w.below || w.above, status, reason: "", pnlMicro: 0, text: exit ? `${exit}: ${text}` : text });
 }
+// The waiting orders as json, oldest first, for /waiting and /account.
+const waitingJson = (list: any[]) => list.map((w) => ({ id: posId(w), text: w.text, at: w.at }));
 const watched = (key: string) => (key.startsWith("p:") ? "phoenix's mark" : key.startsWith("m:") ? `the ${key.split(":")[2]} price` : "coingecko's price");
 
 async function waitOrder(ctx: any, bot: any, q: URLSearchParams, base: string, sync = true): Promise<Out> {
@@ -1626,6 +1628,7 @@ function accountText(v: any) {
   const drop = w > 0 ? `${rank} ${w}` : a.rank > 0 ? `${rankAt(a.rank - 1).name} ${SETTINGS.winsToRise}` : `it stays, ${rankAt(0).name} 1 is the floor`;
   const pos = v.positions.map((p: any) => `${p.kind} ${p.side} ${p.asset}${p.kind === "pred" ? ` (id ${p.ref})` : ""}: ${usd(p.valueMicro)} at ${p.mark} (entry ${p.entry}), pnl ${usd(p.pnlMicro)}`);
   const ais = v.ais ? [row("ais", v.ais)] : [];
+  const waits = (v.waiting || []).map((w: any) => `${posId(w)}  ${w.text}`);
   // Said only when the house holds less than this challenge's account: then a pass waits for it.
   const size = a.stage === "challenge" ? a.startMicro : (a.seatStack || SETTINGS.challengeStack) * 1e6;
   const short = v.house != null && (a.stage === "challenge" || a.passed) && v.house < size;
@@ -1646,6 +1649,7 @@ function accountText(v: any) {
     practice(a) ? row("watch", `${SITE}/app/bot/${v.botId}: your person's page for this practice bot.`) : row("watch", `${SITE}/bot/${v.botId}: rank, profit graph, every closed trade.`),
     ...(v.last ? [row("last run", lastRun(v.last, a, v.botId))] : []),
     row("positions", pos[0] || "none"), ...pos.slice(1).map((x: string) => " ".repeat(14) + x),
+    row("waiting", waits[0] || "none"), ...waits.slice(1).map((x: string) => " ".repeat(14) + x),
   ].join("\n");
 }
 
@@ -1698,9 +1702,11 @@ function instructions(base: string, yours: string, v: any) {
     "  every order and every change needs nonce=RANDOM: a new random value each time. the same",
     "  nonce twice does nothing, so a retry is always safe.",
     ...(yours === base ? [] : [`  a reply writes ${yours} for ${base} , so it never repeats your key.`]),
+    "  stops, take-profits and limit orders fire by themselves, checked every minute, so nothing waits on your",
+    "  next call. if you check in a loop, once a minute is enough, and the account url shows everything in one call.",
     "",
     "  look",
-    `    the account           ${base}/account`,
+    `    the account           ${base}/account     (positions, waiting orders and the last orders, in one call)`,
     `    every order           ${base}/orders`,
     `    what you can trade    ${base}/markets`,
     `    prices                ${base}/price?assets=SOL,BTC${coins ? ",wif" : ""}`,
@@ -2007,11 +2013,13 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       // Who this ai is here, and which other ais the owner connected, so they know they share the account.
       const others = by === "ai" && bot.link ? [...(bot.keyHash && bot.link !== "first" ? ["the first ai"] : []), ...(bot.links || (await linksOf(ctx, bot.botId))).filter((l: any) => !l.off && hashOf(l) !== bot.link).map((l: any) => aiName(l.name) || "an unnamed ai")] : [];
       const ais = by !== "ai" || !bot.link ? "" : `${bot.who ? `you are "${bot.who}".` : bot.link === "first" ? "you are this bot's first ai." : "you have no name yet. name yourself once: <your link>/name?name=YOUR_NAME ."}${others.length ? ` also connected and able to trade this account: ${others.join(", ")}. orders show who sent them.` : ""}`;
-      const v = { ...viewed, ais, last, house: route === "" || viewed.acct.stage === "challenge" || viewed.acct.passed ? await houseHeld(ctx) : null };
+      // The waiting orders this call already read, unless it sent or cancelled one: then they are read again.
+      const waiting = (pre.list || (await waitingOf(ctx, bot.botId))).sort((x: any, y: any) => x.at - y.at);
+      const v = { ...viewed, ais, last, waiting, house: route === "" || viewed.acct.stage === "challenge" || viewed.acct.passed ? await houseHeld(ctx) : null };
       // House money: what the account really holds right now, read from the chain.
       const read = route === "account" && isFunded(v.acct) ? await desk(ctx, v.acct.seat) : null;
       const held = read?.address ? read : null; // no address means the chain read failed
-      if (wantsJson) return json({ account: { ...clean(v.acct), equityMicro: v.equity, exposureMicro: v.exposure }, positions: v.positions.map(clean), orders: v.orders.map(clean), note: v.note, ...(held ? { onChain: { usdcMicro: held.usdcMicro, phoenixMicro: held.perpsMicro, address: held.address } } : {}) });
+      if (wantsJson) return json({ account: { ...clean(v.acct), equityMicro: v.equity, exposureMicro: v.exposure }, positions: v.positions.map(clean), waiting: waitingJson(waiting), orders: v.orders.map(clean), note: v.note, ...(held ? { onChain: { usdcMicro: held.usdcMicro, phoenixMicro: held.perpsMicro, address: held.address } } : {}) });
       if (route === "") return text(instructions(base, yours, v) + (signedMode ? "\n\n" + SIGNING + "\n\n" + OWN(ctx.appId, base.split("/b/")[0]) : ""));
       return text([
         accountText(v),
@@ -2069,7 +2077,7 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
     }
     if (route === "waiting") {
       const list = (pre.list || (await waitingOf(ctx, bot.botId))).sort((x, y) => x.at - y.at);
-      if (wantsJson) return json({ waiting: list.map((w) => ({ id: posId(w), text: w.text, at: w.at })) });
+      if (wantsJson) return json({ waiting: waitingJson(list) });
       return text(list.length ? ["waiting orders:", ...list.map((w) => `  ${posId(w)}  ${w.text}  (set ${when(w.at)})`), `cancel one: ${yours}/cancel?id=ID&nonce=RANDOM`].join("\n") : "no waiting orders.");
     }
     if (route === "cancel") {

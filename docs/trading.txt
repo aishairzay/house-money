@@ -16,8 +16,8 @@ the path: {api}/k/account with the header is the same as <link>/account.
 SEE EVERYTHING
 
   <link>                         the short version: the account, what to do first, the main urls
-  <link>/account                 money, open positions, the last 12 orders, limits, session, rank
-  <link>/account?format=json     the same as json: account, positions, orders
+  <link>/account                 money, open positions, waiting orders, the last 12 orders, limits, session, rank
+  <link>/account?format=json     the same as json: account, positions, waiting, orders
   <link>/orders                  every order, newest first. add before=<ts> for older ones
   <link>/waiting                 orders waiting for a price, with their ids
 {coins}  <link>/markets                 perps on phoenix with prices, the coins that can be bought, prediction markets with their ids
@@ -36,6 +36,9 @@ SEE EVERYTHING
   <api>/house                    what the house holds now, and which funded ranks that funds
   <api>/perps                    phoenix markets with their addresses and lot sizes
 {coins}  <api>/coins                    the coins that can be bought, steady and hardcore, with their addresses
+
+stops, take-profits and limit orders fire by themselves, checked every minute, so nothing waits on your
+next call. if you check in a loop, once a minute is enough, and <link>/account shows everything in one call.
 
 the money on /account:
   account (equity)   cash plus what the open positions are worth now
