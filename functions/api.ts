@@ -417,6 +417,70 @@ export async function settleOne(ctx: any, botId: string) {
   return { ok: true, text: v.note || "nothing to do" };
 }
 
+// A queued check for one account, or for a list of them, one after another. One account failing does not stop the
+// others: the failure is thrown at the end, so the queue runs the job again and the platform reports it, as it does
+// for a job with one account. The job has 60 seconds: an account not reached in 40 is still due, and the next
+// scheduled check queues it again.
+export async function settleMany(ctx: any, botIds: string[]) {
+  const until = now() + 40;
+  let last: any = { ok: true, text: "nothing to do" }, failed = "";
+  for (const botId of botIds) {
+    if (now() > until) break;
+    try { last = await settleOne(ctx, botId); } catch (e: any) { failed = `${botId}: ${String(e?.message || e).slice(0, 200)}`; }
+  }
+  if (failed) throw new Error(failed);
+  return botIds.length === 1 ? last : { ok: true, text: `${botIds.length} accounts` };
+}
+
+// The platform lets a run that began as a public call queue at most 10 jobs, and both scheduled checks begin that way.
+// So accounts share jobs: these are spread over at most `room` jobs, one account a job while there is room. JOBS is 9:
+// the tenth is left for an alarm. A job names its first account as `botId` too, which is all the job read before it
+// took a list: while a deploy is going out, or after one is taken back, the older job still checks that account, and
+// the others are still due at the next check. Returns how many jobs it queued.
+const JOBS = 9;
+async function queueChecks(ctx: any, botIds: string[], room: number) {
+  const n = Math.min(room, botIds.length);
+  for (let i = 0; i < n; i++) { const ids = botIds.filter((_, j) => j % n === i); await ctx.enqueue("settle", { botId: ids[0], botIds: ids }); }
+  return n;
+}
+
+// Prices for a check that covers every account at once: one pull. If it fails, each kind of price (perps, coins,
+// predictions) is pulled on its own, so one source being down leaves the others checked, and an alarm says so, at most
+// one an hour. `down` is the kinds that could not be read.
+async function marksApart(ctx: any, keys: string[]) {
+  try { return { px: await marks(ctx, keys), down: new Set<string>() }; } catch (e: any) {
+    await flag(ctx, "prices", "", `a scheduled check could not read every price in one pull (${String(e?.message || e).slice(0, 200)}). what it can still read is checked, the rest waits.`, 3600);
+    const px: Record<string, number> = {}, down = new Set<string>();
+    for (const kind of new Set(keys.map((k) => k.slice(0, 2)))) {
+      try { Object.assign(px, await marks(ctx, keys.filter((k) => k.startsWith(kind)))); } catch { down.add(kind); }
+    }
+    return { px, down };
+  }
+}
+
+// Which of these paper accounts need their own check now, for the 5 minute check. Seen on the account itself, with no
+// read: its days ran out, an order of its outlived its session, or it carries the mark of an order that never
+// finished. With one read of its positions, for an account that holds any: it is at its stop or its target, or a
+// prediction of its has closed. The prices are one pull for all of them. It only looks: whatever it finds is done by
+// that account's own queued check. An account whose positions cannot be read is given its own check too, and one whose
+// prices cannot be read waits for the next pass. At most 300 accounts' positions are read in one run, a random pick
+// past that, so the run stays far inside its 60 seconds even if the platform lets few reads run at once.
+async function overNow(ctx: any, accts: any[], waiting: any[], t: number) {
+  const byId = new Map(accts.map((a) => [posId(a), a]));
+  const due = new Set<string>();
+  for (const w of waiting) { const a = byId.get(String(w.botId)); if (a && w.sessionNo !== a.sessionNo) due.add(String(w.botId)); }
+  for (const a of accts) if ((a.pending && !busy(a)) || (!practice(a) && a.stage !== "challenge" && a.sessionFills > 0 && a.sessionEndsAt <= t)) due.add(posId(a));
+  const holders = accts.filter((a) => a.exposureMicro > 0 && !due.has(posId(a))).sort(() => Math.random() - 0.5).slice(0, 300);
+  const looked = await Promise.all(holders.map(async (a) => ({ a, positions: await openPositions(ctx, posId(a)).catch(() => null) })));
+  const { px, down } = await marksApart(ctx, looked.flatMap((x) => (x.positions || []).map(keyOf)));
+  for (const { a, positions } of looked) {
+    if (!positions) due.add(posId(a));
+    else if (positions.some((p: any) => down.has(keyOf(p).slice(0, 2)))) continue;
+    else if (positions.some((p: any) => p.kind === "pred" && p.closesAt > 0 && p.closesAt <= t) || verdict(a, mark(a.cashMicro, positions, px).equity, t)) due.add(posId(a));
+  }
+  return [...due];
+}
+
 // Under this much left on Phoenix counts as empty: a full withdrawal can leave a little behind.
 const DUST = 1e6;
 // A closing account that fails waits before its next try: 5 minutes, doubling, at most 6 hours. After WIND_TRIES failed
@@ -1168,6 +1232,8 @@ type Level = "above" | "below" | "";
 // The waiting order an order came from, if any: its level names a close a stop-loss or a take-profit.
 type Via = { level: Level; id: string };
 const levelOf = (w: { below: number }): Level => (w.below > 0 ? "below" : "above");
+// Has the price reached a waiting order's level? Never on a missing price.
+const crossed = (w: any, p: number) => p > 0 && (w.below > 0 ? p <= w.below : p >= w.above);
 // A waiting close is a stop-loss when it waits for the price to go against its position, a take-profit when it waits
 // for the price to go its way. A short gains as the price falls; everything else gains as it rises.
 const exitOf = (level: Level, side = "") => (!level ? "" : (level === "below") === (side !== "short") ? "stop-loss" : "take-profit");
@@ -1235,7 +1301,7 @@ async function checkWaiting(ctx: any, bot: any, withView = false): Promise<{ lis
   const px = need.length ? { ...v.px, ...(await marks(ctx, need)) } : v.px;
   for (const w of live) {
     const p = px[w.key], id = posId(w);
-    if (!(p > 0) || !(w.below > 0 ? p <= w.below : p >= w.above)) continue;
+    if (!crossed(w, p)) continue;
     acted = true;
     // An order sent just before may have closed this position or ended the session.
     if (!(await ctx.bounded.get(`waiting/${id}`))) continue;
@@ -1808,38 +1874,40 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       });
     }
     if (parts[0] === "sweep" && url.searchParams.get("for") === "waiting") {
-      // Every minute: one queued check for every house-money account holding positions, so its stop acts within a minute,
-      // and for a random pick of at most 10 accounts that hold waiting orders. The house's own money caps how many funded
-      // accounts there are, so a public call cannot queue more than that plus 10.
-      const house = rows(await ctx.bounded.get("accounts", { filter: { stage: "funded" }, limit: 200 })).filter((a) => a.exposureMicro > 0).map(posId);
-      const waits = [...new Set(rows(await ctx.bounded.get("waiting", { limit: 200 })).map((w) => String(w.botId)))].filter((id) => !isPractice(id)).sort(() => Math.random() - 0.5);
+      // Every minute. House money first, as before: a queued check for every funded account holding positions, so its
+      // stop acts within a minute, and for every funded account holding waiting orders. Then every waiting order of
+      // every paper account, practice too, is held against one pull of prices, with no read per account, and an
+      // account gets a queued check only when one of its orders has crossed its price. An account's own lines (its
+      // stop, its target, its days) are the 5 minute check's. The house's own money caps how many funded accounts
+      // there are, and a paper account is queued only while an order of its is crossed, which its check ends.
+      const [funded, waiting, admin] = await Promise.all([ctx.bounded.get("accounts", { filter: { stage: "funded" }, limit: 200 }), ctx.bounded.get("waiting", { limit: 1000 }), ctx.bounded.get(`accounts/${SETTINGS.adminBot}`)]);
+      const fundedIds = new Set(rows(funded).map(posId));
       // The house's test bot with its switch on: its evaluation passes within a minute, without waiting for its ai's next call.
-      const admin = await ctx.bounded.get(`accounts/${SETTINGS.adminBot}`), test = admin?.stage === "challenge" && admin.testPass ? [SETTINGS.adminBot] : [];
-      const ids = [...new Set([...house, ...waits.slice(0, 10), ...test])];
-      for (const botId of ids) await ctx.enqueue("settle", { botId });
-      return json({ queued: ids.length });
+      const test = admin?.stage === "challenge" && admin.testPass ? [SETTINGS.adminBot] : [];
+      const house = [...new Set([...rows(funded).filter((a) => a.exposureMicro > 0).map(posId), ...rows(waiting).map((w) => String(w.botId)).filter((id) => fundedIds.has(id)), ...test])];
+      // House money is queued before the paper orders are looked at, so nothing that goes wrong there can hold it up.
+      const used = await queueChecks(ctx, house, JOBS - 2);
+      const paper = rows(waiting).filter((w) => !fundedIds.has(String(w.botId)));
+      const { px } = await marksApart(ctx, paper.map((w) => w.key));
+      const due = [...new Set(paper.filter((w) => crossed(w, px[w.key])).map((w) => String(w.botId)))].filter((id) => !house.includes(id)).sort(() => Math.random() - 0.5);
+      await queueChecks(ctx, due, JOBS - used);
+      return json({ queued: house.length + due.length });
     }
     if (parts[0] === "sweep") {
-      // Judge ranked accounts nobody is calling, so a quiet bot cannot sit on a loss. Safe for anyone to trigger.
-      // House money first, and all of it: accounts being closed whose next try is due, and funded ones that hold
-      // positions, were stopped out or ran out of time. The house's own money caps how many there are. Then a random pick of the paper
-      // accounts that are due, up to 10 jobs in all, so no bot is always left for later.
-      const t = now(), list = async (filter: any) => rows(await ctx.bounded.get("accounts", { filter, limit: 200 }));
-      const house = [...(await list({ closing: true })).filter((a) => a.wind && windDue(JSON.parse(a.wind), t)), ...(await list({ stage: "funded" })).filter((a) => a.exposureMicro > 0 || a.stopped || (a.sessionEndsAt > 0 && a.sessionEndsAt <= t))];
-      const due = (await list({ mode: "ranked" })).filter((a) => a.stage !== "funded" && !a.wind && (a.exposureMicro > 0 || (a.stage !== "challenge" && a.sessionFills > 0 && a.sessionEndsAt <= t))).sort(() => Math.random() - 0.5).slice(0, Math.max(0, 10 - house.length));
-      // Practice accounts are checked every half hour, on top of the 10: a random pick of at most 10 of the ones holding
-      // positions or waiting orders. The ranked pick above is the same with or without them, and a failed read here
-      // costs only the practice checks: house money and ranked accounts are queued either way.
-      let play: string[] = [];
-      if (Math.floor(t / 300) % 6 === 0) try {
-        play = [...new Set([...(await list({ mode: "practice" })).filter((a) => a.exposureMicro > 0).map(posId), ...rows(await ctx.bounded.get("waiting", { limit: 200 })).map((w) => String(w.botId)).filter(isPractice)])]
-          .sort(() => Math.random() - 0.5).slice(0, 10);
-      } catch { /* the next half hour */ }
-      const ids = [...new Set([...[...house, ...due].map(posId), ...play])];
-      if (ctx.enqueue) { for (const botId of ids) await ctx.enqueue("settle", { botId }); return json({ queued: ids.length }); }
+      // Every 5 minutes: judge the accounts nobody is calling, so a quiet bot cannot sit on a loss. Safe for anyone to
+      // trigger. House money first, and all of it: accounts being closed whose next try is due, and funded ones that
+      // hold positions, were stopped out or ran out of time. The house's own money caps how many there are. Then every
+      // paper account, practice too, is looked at here (overNow), and only the ones over a line get a queued check.
+      const t = now(), list = async (filter: any, limit = 200) => rows(await ctx.bounded.get("accounts", { filter, limit }));
+      const [closing, funded] = await Promise.all([list({ closing: true }), list({ stage: "funded" })]);
+      const house = [...new Set([...closing.filter((a) => a.wind && windDue(JSON.parse(a.wind), t)), ...funded.filter((a) => a.exposureMicro > 0 || a.stopped || (a.sessionEndsAt > 0 && a.sessionEndsAt <= t))].map(posId))];
+      const used = ctx.enqueue ? await queueChecks(ctx, house, JOBS - 2) : 0;
+      const [ranked, play, waiting] = await Promise.all([list({ mode: "ranked" }, 1000), list({ mode: "practice" }, 1000), ctx.bounded.get("waiting", { limit: 1000 })]);
+      const due = (await overNow(ctx, [...ranked.filter((a) => a.stage !== "funded" && !a.wind), ...play], rows(waiting), t)).filter((id) => !house.includes(id)).sort(() => Math.random() - 0.5);
+      if (ctx.enqueue) { await queueChecks(ctx, due, JOBS - used); return json({ queued: house.length + due.length }); }
       let ended = 0;
-      for (const botId of ids) { try { if ((await settleOne(ctx, botId)).text !== "nothing to do") ended++; } catch { /* next pass */ } }
-      return json({ checked: ids.length, ended });
+      for (const botId of [...house, ...due]) { try { if ((await settleOne(ctx, botId)).text !== "nothing to do") ended++; } catch { /* next pass */ } }
+      return json({ checked: house.length + due.length, ended });
     }
     if (parts[0] === "rewind") {
       // Starts a stuck closing account again, once what stopped it is fixed. Only the holder of the engine key can.
