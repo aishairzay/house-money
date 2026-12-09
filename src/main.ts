@@ -518,7 +518,9 @@ const actions: Record<string, (el: HTMLElement) => any> = {
     if (!s.removeAsk) { s.removeAsk = true; s.quitAsk = false; render(); return; }
     s.removeAsk = false;
     act(async () => {
-      for (const l of s.links.filter((l) => !l.off)) await sdk.set(`links/${l.hash}`, { off: true });
+      // Read fresh, so a link this page has not shown yet is turned off too.
+      const got: any = await sdk.get("links", { filter: { ownerId: s.user!.id, botId: b.id }, limit: 100 });
+      for (const l of Array.isArray(got) ? got : got?.data || []) if (!l.off) await sdk.set(`links/${idOf(l)}`, { off: true });
       if (s.acct) {
         const said = (await sdk.functions.invoke("owner", { bot: b.id, route: "restart", usd: String(s.acct.startMicro / 1e6), nonce: nonce() })).text;
         if (!/^started/.test(said)) { s.msg = said; return; }
