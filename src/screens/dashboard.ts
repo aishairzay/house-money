@@ -54,13 +54,12 @@ export const practiceForm = (s: State) => s.addPractice && s.practice.length < 3
 <button type="button" data-act="newpractice" ${s.busy ? "disabled" : ""} style="${BTN2}">start</button>
 </div>` : "";
 
-// The owner's bots by name, the one shown marked, and while there is room the way to add one more practice bot.
+// The owner's bots by name, the one shown marked, once there is a practice bot to switch to. Adding one is on "your bots".
 function switcher(s: State) {
-  if (!s.trading) return "";
+  if (!s.trading || !s.practice.length) return "";
   const one = (b: Bot) => b.id === s.bot?.id ? `<span aria-current="page" style="color: #1E1B22; box-shadow: inset 0 -1px 0 #1E1B22">${esc(b.name)}</span>`
     : `<a href="/app/bot/${encodeURIComponent(b.id)}" data-nav style="color: #67636B; text-decoration: none">${esc(b.name)}</a>`;
-  return `<div style="margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; min-height: 32px; font-size: 13px">${[s.trading, ...s.practice].map(one).join("")}${practiceAdd(s)}</div>
-${practiceForm(s)}`;
+  return `<div style="margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; min-height: 32px; font-size: 13px">${[s.trading, ...s.practice].map(one).join("")}</div>`;
 }
 
 // The bot's name and what it is playing for.
