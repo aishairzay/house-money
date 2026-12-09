@@ -182,7 +182,7 @@ async function watchBot() {
   s.seen = { no: 0, at: [] };
   if (!s.bot) return;
   const id = s.bot.id;
-  try { const kept = JSON.parse(localStorage.getItem("hm:seen:" + id) || "null"); if (kept?.no && Array.isArray(kept.at)) s.seen = kept; } catch { /* nothing kept */ }
+  try { const kept = JSON.parse(localStorage.getItem("hm:line:" + id) || "null"); if (kept?.no && Array.isArray(kept.at)) s.seen = kept; } catch { /* nothing kept */ }
   await refresh(); // the first call through the link also makes the account
   const on = (p: string, fn: (v: any) => void, opts: any = {}) => sdk.subscribe(p, { ...opts, onData: (v: any) => { fn(v); render(); }, onError: () => {} });
   stops.push(await on(`accounts/${id}`, (v) => {
@@ -222,7 +222,7 @@ function keep(a: Account) {
   else if (last && t - last[0] < 10) return;
   s.seen.at.push([t, a.equityMicro]);
   if (s.seen.at.length > 2000) s.seen.at = s.seen.at.filter((_, i) => i >= 1000 || i % 2 === 0);
-  try { localStorage.setItem("hm:seen:" + s.bot!.id, JSON.stringify(s.seen)); } catch { /* storage is full or off: the line still shows for this visit */ }
+  try { localStorage.setItem("hm:line:" + s.bot!.id, JSON.stringify(s.seen)); } catch { /* storage is full or off: the line still shows for this visit */ }
 }
 // The account arrives over the live subscription whenever a trade or a check writes it. Coming back to the tab asks
 // once for current prices, and the clock for "time left" and for when a prediction closes ticks in the browser. While a

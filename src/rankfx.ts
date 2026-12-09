@@ -40,7 +40,7 @@ export function unseenMove(botId: string, a: Account): { from: Spot; to: Spot } 
   let from: Spot | null = null;
   try { from = JSON.parse(localStorage.getItem(key) || "null"); } catch { /* unreadable: start over */ }
   localStorage.setItem(key, JSON.stringify(to));
-  return from && from.label !== to.label ? { from, to } : null;
+  return from?.label && from.label !== to.label ? { from, to } : null;
 }
 
 // Each free rank is a cut stone with more sides the higher it is, in its own metal; funded is a coin of house money.
