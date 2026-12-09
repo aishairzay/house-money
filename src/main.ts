@@ -175,17 +175,27 @@ async function watchOrders(id: string) {
   if (old) { try { await old(); } catch { /* already closed */ } }
 }
 
-// House money: the real orders sent for the account's seat. Bounded keeps the transaction each went out in, and the
-// page links it.
-let sentSeat = "";
-let stopSent: (() => any) | null = null;
-async function watchSent(seat: string) {
-  if (seat === sentSeat) return;
-  sentSeat = seat; s.sent = [];
-  if (stopSent) { try { await stopSent(); } catch { /* already closed */ } stopSent = null; }
-  if (seat) stopSent = await sdk.subscribe(`perps/${seat}/p`, { limit: 200, onError: () => {}, onData: (v: any) => {
-    s.sent = (v || []).map((d: any): Sent => ({ at: d.at, kind: d.kind, tx: d._transaction_hash || "" })).filter((d: Sent) => d.tx); render();
-  } });
+// House money: the real orders sent for every seat the bot has used, the one its account holds now and the ones of
+// its finished accounts. Bounded keeps the transaction each went out in, and the page links it.
+let sentFor = "";
+let stopSent: (() => any)[] = [];
+async function watchSent(bot: string, seat: string) {
+  if (bot + " " + seat === sentFor) return;
+  const mine = (sentFor = bot + " " + seat), by: Record<string, Sent[]> = {};
+  s.sent = [];
+  for (const stop of stopSent.splice(0)) { try { await stop(); } catch { /* already closed */ } }
+  if (!bot || isPractice(bot)) return;
+  let used: any = [];
+  try { used = await sdk.get("spent", { filter: { botId: bot }, limit: 50 }); } catch { /* the seat held now still shows */ }
+  const seats = [...new Set([...(Array.isArray(used) ? used : used?.data || []).map(idOf), seat].filter(Boolean))];
+  for (const id of seats) {
+    const stop = await sdk.subscribe(`perps/${id}/p`, { limit: 200, onError: () => {}, onData: (v: any) => {
+      if (sentFor !== mine) return;
+      by[id] = (v || []).map((d: any): Sent => ({ at: d.at, kind: d.kind, tx: d._transaction_hash || "" })).filter((d: Sent) => d.tx);
+      s.sent = Object.values(by).flat(); render();
+    } });
+    if (sentFor === mine) stopSent.push(stop); else { try { await stop(); } catch { /* already closed */ } }
+  }
 }
 
 // Follow the bot being shown: its account, open positions, orders and sessions. What the last bot had is cleared at
@@ -197,7 +207,7 @@ async function watchBot() {
   for (const stop of stops.splice(0)) { try { await stop(); } catch { /* already closed */ } }
   if (stopOrders) { try { await stopOrders(); } catch { /* already closed */ } stopOrders = null; }
   orderShown = 15;
-  await watchSent("");
+  await watchSent("", "");
   if (!s.bot) return;
   const id = s.bot.id;
   try { const kept = JSON.parse(localStorage.getItem("hm:line:" + id) || "null"); if (kept?.no && Array.isArray(kept.at)) s.seen = kept; } catch { /* nothing kept */ }
@@ -210,7 +220,7 @@ async function watchBot() {
     s.acctRead = true;
     if (v) s.acct = { ...was, ...v, ...(was && was.seq === v.seq ? { equityMicro: was.equityMicro, exposureMicro: was.exposureMicro } : {}) };
     if (v && !was && !key()) refresh().then(render); // the owner without the link: current prices once the account is known
-    if (v) watchSent(v.seat || "");
+    if (v) watchSent(id, v.seat || "");
     if (v && (v.stage === "challenge" || v.passed) && !houseAsked) loadHouse().then(render); // a pass may wait for the house
   }));
   // A stored position is marked at its last write, so one already marked at current prices keeps those until the next ask.

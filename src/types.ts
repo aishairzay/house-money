@@ -64,7 +64,7 @@ export type State = {
   pasteLine: string;                   // "read <link> and trade my account"
   acctRead?: boolean;                  // the shown bot's account has been read once, so a null acct means it has none yet
   acct: Account | null; positions: Position[]; orders: Order[]; sessions: Session[]; trades: Trade[];
-  sent: Sent[];                        // house money: the real orders sent for the account's seat
+  sent: Sent[];                        // house money: the real orders sent for the seats the bot has used
   seen: { no: number; at: [number, number][] };  // the running session's number, and the balance at current prices each time this browser asked: [unix seconds, micro]
   board: BoardRow[];                   // ranked bots, best first
   boardPage?: number;                  // the leaderboard page being shown, from 0
