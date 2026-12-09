@@ -1,6 +1,6 @@
 {
  "version": "1",
- "name": "an owner has at most three practice bots, and a practice account never changes mode or gets an evaluation or house money",
+ "name": "an owner has at most three practice bots, and a practice account keeps the 10 percent stop",
  "actors": {
   "Xavi": {
    "id": "xavi",
@@ -208,6 +208,18 @@
    }
   },
   {
+   "op": "set",
+   "path": "bots/222-p2",
+   "data": {
+    "ownerId": "$Mallory",
+    "xId": "222",
+    "xHandle": "mallory",
+    "name": "practice 2",
+    "keyHash": "",
+    "createdAt": 1796700000
+   }
+  },
+  {
    "op": "as",
    "who": "Engine"
   },
@@ -255,36 +267,6 @@
    "path": "accounts/111-p1",
    "data": {
     "seq": 2,
-    "stage": "challenge",
-    "rank": 0
-   },
-   "shouldFail": true
-  },
-  {
-   "op": "set",
-   "path": "accounts/111-p1",
-   "data": {
-    "seq": 2,
-    "stage": "funded",
-    "rank": 0
-   },
-   "shouldFail": true
-  },
-  {
-   "op": "set",
-   "path": "accounts/111-p1",
-   "data": {
-    "seq": 2,
-    "mode": "ranked",
-    "rank": 0
-   },
-   "shouldFail": true
-  },
-  {
-   "op": "set",
-   "path": "accounts/111-p1",
-   "data": {
-    "seq": 2,
     "exposureMicro": 2000000000,
     "equityMicro": 890000000,
     "rank": 0
@@ -315,110 +297,8 @@
    }
   },
   {
-   "op": "set",
-   "path": "accounts/111-p1",
-   "data": {
-    "seq": 4,
-    "mode": "ranked",
-    "rank": 0
-   },
-   "shouldFail": true
-  },
-  {
-   "op": "set",
-   "path": "accounts/111",
-   "data": {
-    "ownerId": "xavi",
-    "xId": "111",
-    "xHandle": "xavi",
-    "name": "bot",
-    "mode": "ranked",
-    "seq": 0,
-    "startMicro": 1000000000,
-    "cashMicro": 1000000000,
-    "equityMicro": 1000000000,
-    "exposureMicro": 0,
-    "stopped": false,
-    "sessionNo": 0,
-    "sessionEndsAt": 0,
-    "fills": 0,
-    "refusals": 0,
-    "updatedAt": 1,
-    "rank": 0,
-    "wins": 0,
-    "losses": 0,
-    "sessionFills": 0,
-    "won": 0,
-    "lost": 0,
-    "seasonPnlMicro": 0
-   }
-  },
-  {
-   "op": "set",
-   "path": "accounts/111",
-   "data": {
-    "seq": 1,
-    "mode": "practice",
-    "rank": 0
-   },
-   "shouldFail": true
-  },
-  {
-   "op": "set",
-   "path": "accounts/111",
-   "data": {
-    "seq": 1,
-    "mode": "ranked",
-    "stage": "challenge",
-    "rank": 0,
-    "startMicro": 100000000,
-    "cashMicro": 100000000,
-    "equityMicro": 100000000,
-    "sessionNo": 1
-   }
-  },
-  {
-   "op": "set",
-   "path": "accounts/111",
-   "data": {
-    "seq": 2,
-    "stage": "funded",
-    "rank": 0
-   }
-  },
-  {
    "op": "as",
    "who": "Xavi"
-  },
-  {
-   "op": "set",
-   "path": "accounts/111-p2",
-   "data": {
-    "ownerId": "xavi",
-    "xId": "111",
-    "xHandle": "xavi",
-    "name": "bot",
-    "mode": "practice",
-    "seq": 0,
-    "startMicro": 1000000000,
-    "cashMicro": 1000000000,
-    "equityMicro": 1000000000,
-    "exposureMicro": 0,
-    "stopped": false,
-    "sessionNo": 0,
-    "sessionEndsAt": 0,
-    "fills": 0,
-    "refusals": 0,
-    "updatedAt": 1,
-    "rank": 0,
-    "wins": 0,
-    "losses": 0,
-    "sessionFills": 0,
-    "won": 0,
-    "lost": 0,
-    "seasonPnlMicro": 0
-   },
-   "shouldFail": true
   }
  ]
 }

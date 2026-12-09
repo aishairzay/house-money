@@ -1808,9 +1808,10 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       const t = now(), list = async (filter: any) => rows(await ctx.bounded.get("accounts", { filter, limit: 200 }));
       const house = [...(await list({ closing: true })).filter((a) => a.wind && windDue(JSON.parse(a.wind), t)), ...(await list({ stage: "funded" })).filter((a) => a.exposureMicro > 0 || a.stopped || (a.sessionEndsAt > 0 && a.sessionEndsAt <= t))];
       const due = (await list({ mode: "ranked" })).filter((a) => a.stage !== "funded" && !a.wind && (a.exposureMicro > 0 || (a.stage !== "challenge" && a.sessionFills > 0 && a.sessionEndsAt <= t))).sort(() => Math.random() - 0.5).slice(0, Math.max(0, 10 - house.length));
-      // Practice accounts get what is left of the 10 jobs, every half hour: the ones holding positions or waiting orders.
+      // Practice accounts are checked every half hour, on top of the 10: a random pick of at most 10 of the ones holding
+      // positions or waiting orders. The ranked pick above is the same with or without them.
       const play = Math.floor(t / 300) % 6 ? [] : [...new Set([...(await list({ mode: "practice" })).filter((a) => a.exposureMicro > 0).map(posId), ...rows(await ctx.bounded.get("waiting", { limit: 200 })).map((w) => String(w.botId)).filter(isPractice)])]
-        .sort(() => Math.random() - 0.5).slice(0, Math.max(0, 10 - house.length - due.length));
+        .sort(() => Math.random() - 0.5).slice(0, 10);
       const ids = [...new Set([...[...house, ...due].map(posId), ...play])];
       if (ctx.enqueue) { for (const botId of ids) await ctx.enqueue("settle", { botId }); return json({ queued: ids.length }); }
       let ended = 0;
