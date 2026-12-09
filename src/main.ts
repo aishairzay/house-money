@@ -5,7 +5,7 @@ import landingHtml from "./landing.html?raw";
 import { startHero } from "./hero";
 
 import type { State, Account, Position, Sent } from "./types";
-import { RANKS, FUNDED, RULES, GRAD, MONO, esc, rankAt, stepName, page, header, mark, xLink, rankChip, isPractice, pasteLine } from "./ui";
+import { RANKS, FUNDED, RULES, GRAD, MONO, esc, rankAt, stepName, page, header, mark, xLink, rankChip, isPractice, pasteLine, askLine } from "./ui";
 import { signedOut, connectX, chooseAI, connectAI, approveAI, connectedAI, liveAIs } from "./screens/setup";
 import { SETTINGS, moveSlug, sessionMove } from "../functions/lib";
 import { dashboard } from "./screens/dashboard";
@@ -83,7 +83,7 @@ function randomKey() {
 // and how connecting works, so the ai does not have to take that from a web page.
 // The bar at the bottom shows this short form, so it fits in one row. Copy always takes the whole line, ASK.
 const ASK_SHOWN = `read ${location.origin}/ai.txt and trade for me, free`;
-const ASK = `read ${location.origin}/ai.txt and trade a paper account for me. it is a trading game: pretend money at real prices, free. make your key there and send me the approve link. i sign in myself, you never need my password or wallet.`;
+const ASK = askLine(location.origin);
 // A bot has room for one more ai while fewer than the most are on.
 const full = () => !!s.bot && liveAIs(s) >= SETTINGS.maxAIs;
 // A name no other connected ai of this bot has.

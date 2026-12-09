@@ -36,6 +36,11 @@ export function pasteLine(link: string, o: { funded?: boolean; signed?: boolean 
     : `: ${link} . i made this link for you on the site and can turn it off there any time.`;
   return `${what} read ${AI_TXT} first, it says how it works. then open my bot's link and trade ${o.funded ? "that account" : "its paper account"} for me${how} ask me how i want to trade before the first order.`;
 }
+// The line for an ai that has no link yet: it makes its own key on the site and sends back an approve link.
+// The paper wording is the landing page's line. A funded account's line says real money instead.
+export const askLine = (site: string, funded = false) => funded
+  ? `read ${site}/ai.txt and trade my bot's funded account for me: real money the house put up, none of it mine. make your key there and send me the approve link. i sign in myself, you never need my password or wallet.`
+  : `read ${site}/ai.txt and trade a paper account for me. it is a trading game: pretend money at real prices, free. make your key there and send me the approve link. i sign in myself, you never need my password or wallet.`;
 // A practice bot is told by its id, <x id>-p1 to -p3.
 export const isPractice = (id?: string) => /-p[1-3]$/.test(id || "");
 export const ADMIN_BOT = "3171901618"; // its owner can give lives (the api checks the same id)

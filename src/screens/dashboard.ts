@@ -3,7 +3,7 @@ import type { State, Account, Position, Order, Trade, Bot } from "../types";
 import { SETTINGS } from "../../functions/lib";
 import { liveAIs } from "./setup";
 import { chart } from "./profile";
-import { page, header, daysOf, levX, rankChip, nextStep, lossLine, lossStep, ladder, stepName, FUNDED, kindTag, usd, signed, pct, price, cents, span, clock, day, BTN, BTN2, RANKS, fundedOf, RULES, ADMIN_BOT, livesOf, lifeRule, MARK, lineOf, MONO, GRAD, X_US, esc, isPractice } from "../ui";
+import { page, header, daysOf, levX, rankChip, nextStep, lossLine, lossStep, ladder, stepName, FUNDED, kindTag, usd, signed, pct, price, cents, span, clock, day, BTN, BTN2, RANKS, fundedOf, RULES, ADMIN_BOT, livesOf, lifeRule, MARK, lineOf, MONO, GRAD, X_US, esc, isPractice, askLine } from "../ui";
 
 const H2 = "margin: 0; font-size: 14px; font-weight: 500";
 const NO = `font-family: ${MONO}; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px`;
@@ -281,7 +281,7 @@ function ais(s: State) {
   return `<div style="margin-top: 14px">
 <button type="button" data-act="links" aria-expanded="${s.linksOpen}" style="padding: 0; border: 0; background: none; color: #1E1B22; font: inherit; font-size: 14px; cursor: pointer"><span aria-hidden="true" style="display: inline-block; width: 14px; font-size: 11px">${s.linksOpen ? "▾" : "▸"}</span>${live} ${live === 1 ? "ai" : "ais"} connected</button>
 ${s.linksOpen ? `<ul style="list-style: none; margin: 10px 0 0; padding: 0; max-width: 520px; border-bottom: 1px solid #D9D3C9">${all.map(rowOf).join("")}</ul>
-<p style="margin: 10px 0 0; max-width: 520px; ${NOTE}">a removed ai cannot trade again. its stops stay. ${live >= SETTINGS.maxAIs ? `a bot has at most ${SETTINGS.maxAIs} ais at once: remove one to add another.` : isPractice(s.bot.id) ? `to add one, <a href="#" data-act="newlink" style="color: #1E1B22">make a link here</a>.` : `to add one, tell it: read ${location.origin}/ai.txt and trade my account. or <a href="#" data-act="newlink" style="color: #1E1B22">make a link here</a>.`}</p>` : ""}
+<p style="margin: 10px 0 0; max-width: 520px; ${NOTE}">a removed ai cannot trade again. its stops stay. ${live >= SETTINGS.maxAIs ? `a bot has at most ${SETTINGS.maxAIs} ais at once: remove one to add another.` : isPractice(s.bot.id) ? `to add one, <a href="#" data-act="newlink" style="color: #1E1B22">make a link here</a>.` : `to add one, <button type="button" data-copy="${esc(askLine(location.origin, s.acct?.stage === "funded"))}" style="padding: 0; border: 0; background: none; color: #1E1B22; font: inherit; text-decoration: underline; cursor: pointer">copy a line for it</button> or <a href="#" data-act="newlink" style="color: #1E1B22">make a link here</a>.`}</p>` : ""}
 </div>`;
 }
 
