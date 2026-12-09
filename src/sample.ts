@@ -121,6 +121,8 @@ export function sample(name: string): Partial<State> {
       { ts: t - 7200, by: "start", action: "start", asset: "", usdMicro: 5000 * M, price: 0, status: "started", reason: "", pnlMicro: 0, text: "practice round 2, $5,000.00 paper" },
     ].sort((x, y) => y.ts - x.ts) as State["orders"];
   }
+  // ?sample=board: 60 ranked bots, the person's own at place 40, to see the pages and its row leading each one.
+  if (name === "board") base.board = Array.from({ length: 60 }, (_, i) => i === 39 ? { ...base.board![1], rank: 1, wins: 0 } : { id: `b${i}`, name: `bot ${i + 1}`, xHandle: `x${i + 1}`, rank: i < 10 ? 4 : i < 25 ? 2 : i < 45 ? 1 : 0, wins: 0, startMicro: 1000 * M, won: 60 - i, lost: i % 5, seasonPnlMicro: (600 - i * 20) * M }) as State["board"];
   if (name === "empty")Object.assign(base, { positions: [], orders: [], sessions: [], trades: [], board: [], profile: { ...base.profile!, sessions: [], trades: [] } });
   // The balances this browser saw over the last 15 minutes, ending near the balance now.
   if (base.acct && !location.search.includes("fresh")) base.seen = { no: a.sessionNo, at: Array.from({ length: 60 }, (_, i) => [t - 900 + i * 15, Math.round(a.equityMicro * (1 + (0.004 * Math.sin(i / 5) - 0.003) * (1 - i / 60)))] as [number, number]) };

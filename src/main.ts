@@ -93,10 +93,10 @@ function freeName(name: string) {
   for (let i = 2; ; i++) if (!taken.has(`${name.slice(0, 17)}-${i}`)) return `${name.slice(0, 17)}-${i}`;
 }
 // One more link for the bot, made here: this browser keeps its key and shows the prompt. The ai names itself.
-async function addLink(name: string) {
+async function addLink(name: string, id = s.bot!.id) {
   const k = randomKey();
-  await sdk.set(`links/${await sha256(k)}`, { botId: s.bot!.id, ownerId: s.user!.id, name, off: false, createdAt: Math.floor(Date.now() / 1000) });
-  localStorage.setItem("botkey:" + s.bot!.id, k);
+  await sdk.set(`links/${await sha256(k)}`, { botId: id, ownerId: s.user!.id, name, off: false, createdAt: Math.floor(Date.now() / 1000) });
+  localStorage.setItem("botkey:" + id, k);
 }
 function setKey() {
   s.hasKey = !!key() && !s.bot?.signer;
@@ -117,8 +117,8 @@ async function boot() {
     if (s.user || !sdk.getAuthLoading()) s.known = true;
     render();
   });
-  sdk.subscribe("accounts", { limit: 200, onData: (list: any[]) => {
-    s.board = (list || []).filter((a) => a.mode === "ranked" && a.fills > 0).sort((a, b) => b.rank - a.rank || (b.wins || 0) - (a.wins || 0) || b.seasonPnlMicro - a.seasonPnlMicro).slice(0, 50).map((a) => ({ ...a, id: idOf(a) }));
+  sdk.subscribe("accounts", { filter: { mode: "ranked" }, limit: 200, onData: (list: any[]) => {
+    s.board = (list || []).filter((a) => a.mode === "ranked" && a.fills > 0).sort((a, b) => b.rank - a.rank || (b.wins || 0) - (a.wins || 0) || b.seasonPnlMicro - a.seasonPnlMicro).map((a) => ({ ...a, id: idOf(a) }));
     render();
   }, onError: () => {} });
   if (!sdk.getAuthLoading() && !sdk.getCurrentUser()) s.known = true;
@@ -157,6 +157,10 @@ async function loadPractice() {
   s.practice = ids.flatMap((id, i) => (rows[i] ? [{ id, name: rows[i].name, xId: s.x!.id, createdAt: rows[i].createdAt }] : []));
 }
 
+// A practice bot made in a place another one was removed from does not show that one's history: only what is as new
+// as the bot itself, with a few minutes for clocks that differ.
+const newerThan = () => (isPractice(s.bot?.id) ? (s.bot!.createdAt || 0) - 300 : 0);
+
 // Recent activity shows the newest orders, 15 at first and 25 more with each "show more". One more than shown is asked
 // for, which is how the page knows there are older ones.
 let orderShown = 15;
@@ -165,7 +169,7 @@ async function watchOrders(id: string) {
   const old = stopOrders;
   stopOrders = await sdk.subscribe(`accounts/${id}/orders`, { sort: { ts: -1 }, limit: orderShown + 1, onError: () => {}, onData: (v: any) => {
     if (s.bot?.id !== id) return;
-    const all = [...(v || [])].sort((a, b) => b.ts - a.ts || Number(b.by === "start") - Number(a.by === "start"));
+    const all = [...(v || [])].filter((o) => o.ts >= newerThan()).sort((a, b) => b.ts - a.ts || Number(b.by === "start") - Number(a.by === "start"));
     s.moreOrders = all.length > orderShown; s.orders = all.slice(0, orderShown); render();
   } });
   if (old) { try { await old(); } catch { /* already closed */ } }
@@ -216,7 +220,7 @@ async function watchBot() {
   }))));
   stops.push(await on("links", (v) => (s.links = (v || []).map((l: any) => ({ hash: idOf(l), name: aiName(l.name), off: !!l.off, createdAt: l.createdAt || 0 })).sort((a: any, b: any) => a.createdAt - b.createdAt)), { filter: { ownerId: s.user!.id, botId: id } }));
   await watchOrders(id);
-  stops.push(await on(`accounts/${id}/sessions`, (v) => (s.sessions = [...(v || [])].sort((a, b) => b.no - a.no)), { limit: 100 }));
+  stops.push(await on(`accounts/${id}/sessions`, (v) => (s.sessions = [...(v || [])].filter((x) => x.endedAt >= newerThan()).sort((a, b) => b.no - a.no)), { limit: 100 }));
   stops.push(await on(`accounts/${id}/trades`, (v) => (s.trades = v || []), { sort: { ts: -1 }, limit: 300 }));
 }
 
@@ -492,17 +496,40 @@ const actions: Record<string, (el: HTMLElement) => any> = {
     await sdk.set(`bots/${id}`, { ownerId: s.user.id, xId: s.x.id, xHandle: s.x.handle, name, keyHash: "", createdAt });
     s.practice = [...s.practice, { id, name, xId: s.x.id, createdAt }];
     delete draft.practicename; s.addPractice = false;
-    try { s.msg = (await sdk.functions.invoke("owner", { bot: id, route: "restart", usd: draft.practicesize || String(RANKS[0].stack), nonce: nonce() })).text; }
-    catch (e: any) { s.msg = String(e?.message || e); }
+    // Its own link, so the prompt on its page is ready to copy, then its account at the size picked.
+    try {
+      await addLink("", id);
+      s.msg = (await sdk.functions.invoke("owner", { bot: id, route: "restart", usd: draft.practicesize || String(RANKS[0].stack), nonce: nonce() })).text;
+    } catch (e: any) { s.msg = String(e?.message || e); }
     go(`/app/bot/${id}`);
   }),
   // Starting a practice bot again closes its positions, so it takes a second press once it has an account.
   again: () => {
     if (!isPractice(s.bot?.id) || !s.acctRead) return;
-    if (s.acct && !s.quitAsk) { s.quitAsk = true; render(); return; }
+    if (s.acct && !s.quitAsk) { s.quitAsk = true; s.removeAsk = false; render(); return; }
     s.quitAsk = false;
     act(() => call("restart", { usd: draft.restartsize || String(RANKS[0].stack) }));
   },
+  // Removing a practice bot frees its place. Its ais are turned off first, so nothing new is opened, then everything is
+  // closed, then the bot is gone. A second press, because it cannot be undone.
+  removepractice: () => {
+    const b = s.bot;
+    if (!b || !isPractice(b.id) || !s.acctRead) return;
+    if (!s.removeAsk) { s.removeAsk = true; s.quitAsk = false; render(); return; }
+    s.removeAsk = false;
+    act(async () => {
+      for (const l of s.links.filter((l) => !l.off)) await sdk.set(`links/${l.hash}`, { off: true });
+      if (s.acct) {
+        const said = (await sdk.functions.invoke("owner", { bot: b.id, route: "restart", usd: String(s.acct.startMicro / 1e6), nonce: nonce() })).text;
+        if (!/^started/.test(said)) { s.msg = said; return; }
+      }
+      await sdk.set(`bots/${b.id}`, null);
+      localStorage.removeItem("botkey:" + b.id); localStorage.removeItem("hm:line:" + b.id);
+      s.practice = s.practice.filter((x) => x.id !== b.id);
+      go("/app");
+    });
+  },
+  boardpage: (el) => { s.boardPage = Number(el.dataset.page) || 0; render(); window.scrollTo(0, 0); },
   more: () => act(async () => { orderShown += 25; if (s.bot) await watchOrders(s.bot.id); }),
 };
 document.addEventListener("click", (e) => {
@@ -623,12 +650,13 @@ const record = (a: any) => `${a.won || 0} won, ${a.lost || 0} lost`;
 
 function landingBoard() {
   const cell = "padding: 16px 12px";
-  $("lb").innerHTML = s.board.map((a, i) => `<tr style="border-top: 1px solid ${i ? "#D9D3C9" : "#1E1B22"}${i === s.board.length - 1 ? "; border-bottom: 1px solid #D9D3C9" : ""}">
+  const top = s.board.slice(0, 10);
+  $("lb").innerHTML = top.map((a, i) => `<tr style="border-top: 1px solid ${i ? "#D9D3C9" : "#1E1B22"}${i === top.length - 1 ? "; border-bottom: 1px solid #D9D3C9" : ""}">
 <th scope="row" style="padding: 16px 12px 16px 0; text-align: left; font-weight: 500"><a href="/bot/${esc(a.id)}" data-nav style="color: inherit; text-decoration: none">${esc(a.name)}</a></th>
 <td style="${cell}; color: #67636B">@${esc(a.xHandle)}</td>
 <td style="${cell}; text-align: right; font-family: ${MONO}; font-size: 13px">${record(a)}</td>
 <td style="padding: 16px 12px 16px 40px">${rankChip(a.rank, a.wins)}</td>
-<td style="padding: 16px 0 16px 12px; text-align: right; font-family: ${MONO}; font-size: 13px; color: #67636B">$0</td></tr>`).join("") || `<tr style="border-top: 1px solid #1E1B22; border-bottom: 1px solid #D9D3C9"><td colspan="5" style="padding: 16px 0; color: #67636B">nobody yet. be first.</td></tr>`;
+<td style="padding: 16px 0 16px 12px; text-align: right; font-family: ${MONO}; font-size: 13px; color: #67636B">$0</td></tr>`).join("") + (s.board.length > top.length ? `<tr><td colspan="5" style="padding: 16px 0"><a href="/app/board" data-nav style="color: #1E1B22">show more</a></td></tr>` : "") || `<tr style="border-top: 1px solid #1E1B22; border-bottom: 1px solid #D9D3C9"><td colspan="5" style="padding: 16px 0; color: #67636B">nobody yet. be first.</td></tr>`;
 }
 
 // ---------- screens ----------
@@ -709,7 +737,7 @@ function draw() {
   const want = botFor();
   if (!sampled && want && want.id !== s.bot?.id) {
     if (s.bot && !isPractice(s.bot.id)) s.trading = s.bot;
-    s.bot = want; s.quitAsk = false; delete draft.restartsize;
+    s.bot = want; s.quitAsk = false; s.removeAsk = false; delete draft.restartsize;
     watchBot().then(render);
   }
   if (!p.startsWith("/app") && !p.startsWith("/bot/") && !p.startsWith("/rank")) {

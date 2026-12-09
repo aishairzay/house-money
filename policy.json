@@ -65,7 +65,7 @@
       "read": "@user.id != null && (@data.ownerId == @user.id || @def.engine)",
       "create": "@def.person && @newData.ownerId == @user.id && get(/xclaims/@newData.xId).ownerId == @user.id && @newData.xId == get(/__connections__/@user.id).xId && @newData.xHandle == get(/__connections__/@user.id).xHandle && ($botId == @newData.xId || $botId == @StringUtils.concat(@newData.xId, \"-p1\") || $botId == @StringUtils.concat(@newData.xId, \"-p2\") || $botId == @StringUtils.concat(@newData.xId, \"-p3\"))",
       "update": "@def.person && @data.ownerId == @user.id && (@newData.wallet == @data.wallet || @newData.wallet == @user.address)",
-      "delete": "false"
+      "delete": "@def.person && @data.ownerId == @user.id && $botId != @data.xId"
     }
   },
   "links/$hash": {

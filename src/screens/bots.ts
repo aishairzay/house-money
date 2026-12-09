@@ -38,7 +38,7 @@ ${s.x ? `<div style="font-family: ${MONO}; font-size: 12px; color: #67636B">@${e
 <span aria-hidden="true" style="flex: 0 0 auto; font-size: 22px">&rarr;</span>
 </div>
 </a>`;
-  const copy = s.pasteLine && (s.hasKey || b.signer) ? `<button type="button" data-act="copy" style="${BTN2}">copy the prompt for your ai</button>` : "";
+  const copy = s.pasteLine && (s.hasKey || b.signer) ? `<button type="button" data-act="copy" style="${BTN2}">${s.practice.length ? `copy the prompt for ${esc(b.name)}` : "copy the prompt for your ai"}</button>` : "";
   // Practice bots: a name and a way in. Their numbers are on their own pages.
   const practice = s.practice.map((p) => `<a href="/app/bot/${encodeURIComponent(p.id)}" data-nav style="display: flex; align-items: center; gap: 20px; padding: 18px 0; border-bottom: 1px solid #D9D3C9; color: #1E1B22; text-decoration: none">
 <div style="flex: 1 1 auto; min-width: 0; font-size: 20px; font-weight: 300; letter-spacing: -0.01em; overflow-wrap: anywhere">${esc(p.name)}</div>

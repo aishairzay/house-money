@@ -1,6 +1,6 @@
 {
  "version": "1",
- "name": "an owner has at most three practice bots, and a practice account keeps the 10 percent stop",
+ "name": "an owner has at most three practice bots and can remove them, never the trading bot, and a practice account keeps the 10 percent stop",
  "actors": {
   "Xavi": {
    "id": "xavi",
@@ -188,6 +188,11 @@
    "shouldFail": true
   },
   {
+   "op": "delete",
+   "path": "bots/111-p1",
+   "shouldFail": true
+  },
+  {
    "op": "set",
    "path": "xclaims/222",
    "data": {
@@ -299,6 +304,27 @@
   {
    "op": "as",
    "who": "Xavi"
+  },
+  {
+   "op": "delete",
+   "path": "bots/111",
+   "shouldFail": true
+  },
+  {
+   "op": "delete",
+   "path": "bots/111-p2"
+  },
+  {
+   "op": "set",
+   "path": "bots/111-p2",
+   "data": {
+    "ownerId": "$Xavi",
+    "xId": "111",
+    "xHandle": "xavi",
+    "name": "again",
+    "keyHash": "",
+    "createdAt": 1796700000
+   }
   }
  ]
 }

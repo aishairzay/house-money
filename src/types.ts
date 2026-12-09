@@ -67,6 +67,8 @@ export type State = {
   sent: Sent[];                        // house money: the real orders sent for the account's seat
   seen: { no: number; at: [number, number][] };  // the running session's number, and the balance at current prices each time this browser asked: [unix seconds, micro]
   board: BoardRow[];                   // ranked bots, best first
+  boardPage?: number;                  // the leaderboard page being shown, from 0
+  removeAsk?: boolean;                 // remove (a practice bot) was pressed once and waits for the second press
   markets: Markets | null;
   house?: { usdcMicro: number; hardcoreMicro?: number; address: string; out?: { accounts: number; startMicro: number; equityMicro: number; closing: number } } | null;   // undefined until first read, null when unknown. what the house account holds, read live
   own: { usdcMicro: number; perpsMicro: number } | null;  // what a key-holding bot's own wallet holds, read live

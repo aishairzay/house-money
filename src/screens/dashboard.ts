@@ -137,6 +137,9 @@ const again = (s: State, a: Account | null) => `<div style="margin-top: 24px; di
 <select id="restartsize" aria-label="starting amount" style="${SELECT}">${sizes(a ? a.startMicro : RANKS[0].stack * 1e6)}</select>
 <button type="button" data-act="again" ${s.busy ? "disabled" : ""} style="${BTN2}">${s.quitAsk ? "press again" : a ? "start again" : "start"}</button>${s.quitAsk ? "<span>this closes every position now</span>" : ""}</div>`;
 
+// Removing a practice bot frees its place for another. It cannot be undone, so it takes a second press.
+const remove = (s: State) => `<div style="margin-top: 16px; ${NOTE}"><a href="#" data-act="removepractice" style="color: ${s.removeAsk ? DOWN : "#67636B"}">${s.removeAsk ? "press again to remove" : "remove this bot"}</a>${s.removeAsk ? ". its ais are turned off and everything is closed. this cannot be undone." : ""}</div>`;
+
 function practiceBlock(s: State, a: Account) {
   const start = a.startMicro, eq = a.equityMicro, stop = Math.round(start * (1 - RULES.stopPct / 100));
   return `<div style="margin-top: 32px; ${LABEL}">practice · paper</div>
@@ -149,7 +152,7 @@ function practiceBlock(s: State, a: Account) {
 <div style="${CELL}"><div style="${STAT}">${usd(stop)}</div><div style="margin-top: 6px; ${NOTE}">round ends at <span style="color: ${DOWN}">(${signed(stop - eq)})</span></div></div>
 <div style="${CELL}"><div style="${STAT}">${a.sessionNo}</div><div style="margin-top: 6px; ${NOTE}">round</div></div>
 </div>
-${again(s, a)}`;
+${again(s, a)}${remove(s)}`;
 }
 
 // Today's trades used up: said in the account.
@@ -230,7 +233,7 @@ const give = (s: State) => s.bot?.id !== ADMIN_BOT ? "" : `<div style="margin-to
 </div></div>`;
 
 function account(s: State, a: Account | null) {
-  if (isPractice(s.bot?.id)) return a ? `${head("01", "account")}${more(s, a)}${practiceBlock(s, a)}` : s.acctRead ? `${head("01", "account")}<p style="margin: 16px 0 0; ${NOTE}">not started yet.</p>${again(s, null)}` : `<p style="margin: 0; ${NOTE}">setting up the account.</p>`;
+  if (isPractice(s.bot?.id)) return a ? `${head("01", "account")}${more(s, a)}${practiceBlock(s, a)}` : s.acctRead ? `${head("01", "account")}<p style="margin: 16px 0 0; ${NOTE}">not started yet.</p>${again(s, null)}${remove(s)}` : `<p style="margin: 0; ${NOTE}">setting up the account.</p>`;
   if (!a) return `<p style="margin: 0; ${NOTE}">${s.bot?.signer ? "the account opens on the bot's first signed request." : "setting up the account."}</p>`;
   if (a.stage === "funded") return `${head("01", "account")}${more(s, a)}${fundedBlock(s, a)}`;
   const closing = a.wind ? `<p style="margin: 20px 0 0; font-size: 15px">the funded account is being closed. its profit pays out and its money goes back to the house.</p>` : "";
@@ -262,7 +265,7 @@ ${liveAIs(s) || !isPractice(s.bot?.id) ? `<p style="margin: 0; font-size: 14px">
 <span style="flex: 1 1 200px; min-width: 0; font-family: ${MONO}; font-size: 12px; overflow-wrap: anywhere">${esc(s.pasteLine)}</span>
 <button type="button" data-act="copy" style="${BTN2}; flex: 0 0 auto; padding: 0 16px">copy</button>
 </div>
-<p style="margin: 8px 0 0; ${NOTE}">anyone with this line can trade this bot.</p>`;
+<p style="margin: 8px 0 0; ${NOTE}">anyone with this line can trade ${esc(s.bot?.name || "this bot")}.</p>`;
 }
 
 // The ais connected to this bot: who they are, since when, and a way to remove each. Any of them can trade the

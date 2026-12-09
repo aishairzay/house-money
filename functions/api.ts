@@ -2070,6 +2070,7 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       const v = await view(ctx, bot);
       try { await ctx.bounded.setMany(practiceWrites(bot.botId, v.acct, v.positions, v.equity, "restart", now(), size * 1e6)); }
       catch { return text("an order went through at the same moment. press it again.", 409); }
+      await checkWaiting(ctx, bot); // the last round's waiting orders are cancelled now, not at the next check
       return text(`started again at ${dollars(size)} on paper. everything was closed.`);
     }
     if (route === "rank") {
