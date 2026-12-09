@@ -180,6 +180,9 @@ The backend may only call CoinGecko today. Steps 1 and 4 add `perp-api.phoenix.t
   60 crypto perps today. Stocks, metals and currencies have no match (tokenized stocks run 1 to 4% off the share), so
   paper cannot open them; house money still trades every Phoenix market. A position keeps the price it opened with.
   Phoenix is still read for lot sizes and fees (every ten minutes) and once a day for the match.
+- 2026-12-09 (Amit): paper opens every Phoenix market. A perp CoinGecko does not price fills at Phoenix's mark with the
+  same guessed costs. A stock, metal or currency opens on paper only while Phoenix says its market is open: closed,
+  Phoenix holds the mark near the last price and paper reads no order book, so an open would be a free trade on the news.
 
 ## Decision 14: predictions on world.xyz, coming soon (Amit, 2026-12-04)
 

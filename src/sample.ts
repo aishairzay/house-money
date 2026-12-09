@@ -43,7 +43,7 @@ export function sample(name: string): Partial<State> {
       { id: "333", name: "slow hand", xHandle: "third", rank: 0, startMicro: 1000 * M, won: 1, lost: 6, seasonPnlMicro: -140 * M },
     ],
     markets: {
-      perps: Array.from({ length: 45 }, (_, i) => ({ symbol: ["SOL", "BTC", "ETH", "WIF", "BONK"][i % 5] + (i > 4 ? i : ""), price: 174.9 / (i + 1), changePct: (i % 7) - 3, volumeUsd: 9e7 / (i + 1), paper: i % 9 !== 8 })),
+      perps: Array.from({ length: 45 }, (_, i) => ({ symbol: ["SOL", "BTC", "ETH", "WIF", "BONK"][i % 5] + (i > 4 ? i : ""), price: 174.9 / (i + 1), changePct: (i % 7) - 3, volumeUsd: 9e7 / (i + 1) })),
       coins: [{ symbol: "jup", name: "jupiter", address: "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN", price: 0.23, changePct: 4.2, marketCapUsd: 7.1e8, tier: "steady" }, { symbol: "wif", name: "dogwifhat", address: "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm", price: 0.412, changePct: -6.1, marketCapUsd: 4.1e8, tier: "hardcore" }],
       predictions: [
         { title: "Bitcoin Up or Down - December 7, 3:15AM-3:30AM ET", category: "crypto", markets: [{ id: "POLY-7628685-0", title: "Up", closes: t + 420, yes: [0.52, 0.51], no: [0, 0] }, { id: "POLY-7628685-1", title: "Down", closes: t + 420, yes: [0.49, 0.48], no: [0, 0] }] },

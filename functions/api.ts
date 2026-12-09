@@ -137,8 +137,8 @@ const NO_STOPS = Object.fromEntries(STOPS.map((k) => [k, 0]));
 const stopsOf = (p: any) => Object.fromEntries(STOPS.filter((k) => p?.[k]).map((k) => [k, p[k]]));
 const posId = (p: any) => String(p._id || p.pathId || "").split("/").pop() as string;
 
-// The price a position is valued at. A perp keeps the price it opened with: CoinGecko's on paper, Phoenix's mark on house
-// money (and on paper perps opened before paper moved to CoinGecko).
+// The price a position is valued at. A perp keeps the price it opened with: Phoenix's mark on house money, and on
+// paper CoinGecko's where CoinGecko prices the perp, Phoenix's mark where it does not.
 const keyOf = (p: any) => (p.kind === "perp" ? p.priceKey || "p:" + p.asset : p.kind === "pred" ? `m:${p.ref}:${p.side}` : "s:" + p.ref);
 
 // The public record of a closed trade. Open positions are private, so this is what a bot's profile shows.
@@ -851,7 +851,7 @@ const isDown = (equity: number, acct: any) => isFunded(acct) ? equity <= lineAt(
 
 // What an order asks for, checked before anything happens: the action, its size, and what is traded (a Phoenix market
 // for a perp, a prediction market by its id, or a coin address for a swap). `key` names its price, as keyOf does: a
-// paper perp follows CoinGecko, so one without a CoinGecko price can only be closed on paper.
+// paper perp follows CoinGecko where CoinGecko prices it, and Phoenix's mark where it does not.
 async function target(ctx: any, q: URLSearchParams, funded: boolean, coins: boolean) {
   const action = (q.get("action") || "").toLowerCase();
   const assetIn = (q.get("asset") || "").trim();
@@ -872,7 +872,6 @@ async function target(ctx: any, q: URLSearchParams, funded: boolean, coins: bool
   if (opens && !isPerp && !isPred && !coins) return fail(`coins are not open on ${where} right now${open.perps ? ": it trades perps on phoenix, see the markets route" : ""}. a coin you hold can still be sold.`);
   if (isPerp && !market) return fail(`phoenix has no perp called "${assetIn}". see the markets route for the list.`);
   const follows = market && !funded ? (await perpCoins(ctx))[market.symbol] : null;
-  if (market && !funded && opens && !follows) return fail(`${market.symbol} has no coingecko price, so it trades on house money only. the perps paper can trade are on the markets route.`);
   if (!isPerp && !isPred && !mint) return fail(`unknown coin "${assetIn}". use ${Object.keys(COINS).join(", ")}, or a coin's solana address from ${PUBLIC}/coins.`);
   const ref = (market?.market || (isPred ? assetIn : mint)) as string;
   const key = market ? (follows ? "g:" : "p:") + market.symbol : isPred ? `m:${ref}:${yesNo}` : "s:" + ref;
@@ -926,9 +925,13 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
 
   if (market) {
     // A perp fills in whole lots and pays Phoenix's fee. On house money it walks Phoenix's live order book. On paper it fills
-    // at CoinGecko's price, made worse by a guessed slip.
+    // at the price it follows, made worse by a guessed slip.
     const lots = (x: number) => Math.round(x / market.lot);
     let qty = 0, side: "buy" | "sell";
+    // While a stock, metal or currency market is closed Phoenix holds its mark near the last price. A paper fill reads no
+    // order book, so opening at that held price would be a free trade on whatever happened since: paper waits. The kept
+    // list can be an hour old and a market's break is that short, so this reads Phoenix now.
+    if (opens && tg.key.startsWith("p:") && !isFunded(acct) && (await perpMarkets(ctx, true)).find((m) => m.symbol === market.symbol)?.away !== false) return refuse(`${name}'s market is closed right now, so paper cannot open it until it trades again. a perp you hold can still be closed.`);
     if (action === "close") {
       if (!cur) return refuse(`there is no open perp on ${name}.`);
       side = cur.side === "long" ? "sell" : "buy";
@@ -1692,7 +1695,7 @@ function instructions(base: string, yours: string, v: any) {
     "to trade: what to trade, how big, and how much risk. if they already told you, do that.",
     "",
     isFunded(a) ? "THIS IS HOUSE MONEY. every order is a real trade on solana with real money."
-      : `this is paper trading: pretend money at real prices (coingecko's${OPEN.paper.coins ? ", for perps and coins" : ""}). no order here moves real money.\neach fill pays what the real trade would, estimated: fees, and a price move that grows with the order's size.`,
+      : `this is paper trading: pretend money at real prices (coingecko's${OPEN.paper.coins ? ", for perps and coins" : ""}, and phoenix's for a perp coingecko does not price). no order here moves real money.\neach fill pays what the real trade would, estimated: fees, and a price move that grows with the order's size.`,
     "",
     "right now",
     accountText(v),
@@ -1739,7 +1742,7 @@ function instructions(base: string, yours: string, v: any) {
     `  - on house money each open or close pays phoenix's fee, about ${fillPct}% of its size: a round trip at 10x is about ${+(20 * fillPct).toFixed(1)}% of the account.`,
     ]),
     ...(isFunded(a) ? [`  - every perp carries the house's own stop on phoenix (the order's answer gives its price). the stops sit just past where the account reaches its closing line: when the house's stop closes a perp, the account closes. they follow the whole account about once a minute, so a gain on one perp moves the others' stops away. the more of the account is at work, the nearer they sit, and never more than half the price away.`] : []),
-    `  - perps: on paper, the phoenix markets coingecko prices (crypto). house money trades every phoenix market. on steady, getting into a perp may cost at most ${SETTINGS.maxOpenCostPct}% of the account: the fee, and how far the fill is from phoenix's mark.`,
+    `  - perps: every phoenix market, on paper and on house money: crypto, stocks, metals, currencies. on paper a stock, metal or currency opens only while its market is open. on steady, getting into a perp may cost at most ${SETTINGS.maxOpenCostPct}% of the account: the fee, and how far the fill is from phoenix's mark.`,
     ...(coins ? [
     `  - coins: only coins on the list can be bought: ${PUBLIC}/coins. steady is coingecko's top ${SETTINGS.standardTop}`,
     `    and its top ${SETTINGS.stocksTop} tokenized stocks, the ones that live on solana. hardcore adds its top ${SETTINGS.hardcoreMemes} solana memes. ranked bots buy steady coins only, unless`,
@@ -2046,26 +2049,27 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       return text([
         "perps on phoenix (action=long, short, close), each with its price, phoenix's leverage limit and one lot in usd.",
         "usd= is the whole position, not margin, and an order rounds down to whole lots:",
-        b.perps.filter((m: any) => m.paper).map((m: any) => `${m.symbol} ${m.price}${lev[m.symbol] ? ` ${lev[m.symbol]}x` : ""}${lot[m.symbol] && m.price ? ` lot $${+(lot[m.symbol] * m.price).toPrecision(3)}` : ""}`).join(", "), "",
-        "perps on house money only (no coingecko price, so not on paper):", b.perps.filter((m: any) => !m.paper).map((m: any) => `${m.symbol}${lev[m.symbol] ? ` ${lev[m.symbol]}x` : ""}`).join(", "), "",
+        b.perps.map((m: any) => `${m.symbol} ${m.price}${lev[m.symbol] ? ` ${lev[m.symbol]}x` : ""}${lot[m.symbol] && m.price ? ` lot $${+(lot[m.symbol] * m.price).toPrecision(3)}` : ""}`).join(", "), "",
+        "on paper these fill at phoenix's price, not coingecko's. a stock, metal or currency among them opens only while its market is open:", b.perps.filter((m: any) => m.paperPrice === "phoenix").map((m: any) => m.symbol).join(", "), "",
         ...(coinsOpen || (bot.botId === SETTINGS.adminBot && coinsFor(await ctx.bounded.get(`accounts/${bot.botId}`), bot.botId)) ? ["coins on solana (action=buy, sell), by address. only these can be bought (data by coingecko):",
         ...b.coins.map((c: any) => `  ${c.tier.padEnd(8)} ${c.symbol} ${c.address} $${c.price} (${c.changePct.toFixed(1)}% today)`), ""] : []),
         ...predLines(b.predictions),
       ].join("\n"));
     }
     if (route === "price") {
-      // A perp symbol gives the price its orders fill from: CoinGecko's on paper, Phoenix's mark on house money. A coin
-      // name or address gives CoinGecko's price.
+      // A perp symbol gives the price its orders fill from: Phoenix's mark on house money, and on paper CoinGecko's where
+      // CoinGecko prices the perp, Phoenix's mark where it does not. A coin name or address gives CoinGecko's price.
       const assets = (url.searchParams.get("assets") || "SOL,BTC,ETH").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 25);
       const [acct, perps, coins] = await Promise.all([pre.viewed?.acct || ctx.bounded.get(`accounts/${bot.botId}`), perpMarkets(ctx), perpCoins(ctx)]);
       const funded = isFunded(acct), follows: Record<string, [string, number]> = funded ? {} : coins;
       const keys = assets.map((a) => {
         const m = perps.find((x) => x.symbol.toLowerCase() === a.toLowerCase());
-        return m ? (funded ? "p:" + m.symbol : m.symbol in follows ? "g:" + m.symbol : "") : mintOf(a) ? "s:" + mintOf(a) : "";
+        return m ? (!funded && m.symbol in follows ? "g:" : "p:") + m.symbol : mintOf(a) ? "s:" + mintOf(a) : "";
       });
       const px = await marks(ctx, keys.filter(Boolean));
       const out = Object.fromEntries(assets.map((a, i) => [a, px[keys[i]] ?? null]));
-      return wantsJson ? json({ prices: out, source: funded ? "phoenix, coingecko" : "coingecko" }) : text(assets.map((a) => `${a}: ${out[a] ?? "unknown"}`).join("\n") + `\n(${funded ? "perps: phoenix mark price. " : ""}data by coingecko)`);
+      const phx = keys.some((k) => k.startsWith("p:"));
+      return wantsJson ? json({ prices: out, source: funded || phx ? "phoenix, coingecko" : "coingecko" }) : text(assets.map((a) => `${a}: ${out[a] ?? "unknown"}`).join("\n") + `\n(${funded ? "perps: phoenix mark price. " : phx ? "perps coingecko does not price: phoenix mark price. " : ""}data by coingecko)`);
     }
     if (route === "order") {
       const q = new URLSearchParams(url.searchParams);

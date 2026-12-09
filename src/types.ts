@@ -35,7 +35,7 @@ export type Link = { hash: string; name: string; off: boolean; createdAt: number
 export type Bot = { id: string; name: string; xId: string; createdAt?: number; signer?: string; keyHash?: string };  // signer: the bot holds its own key (its solana address). it signs its requests, so there is no link
 export type BoardRow = { id: string; name: string; xHandle: string; rank: number; startMicro: number; won: number; lost: number; seasonPnlMicro: number; stage?: string; paidMicro?: number };
 export type Markets = {
-  perps: { symbol: string; price: number; changePct: number; volumeUsd: number; paper: boolean }[];
+  perps: { symbol: string; price: number; changePct: number; volumeUsd: number }[];
   coins: { symbol: string; name: string; address: string; price: number; changePct: number; marketCapUsd: number; tier: "steady" | "hardcore" }[];
   // jupiter's prediction markets. yes and no are [buy, sell] in dollars a share, 0 where that side does not trade. closes: unix seconds, 0 if unknown
   predictions: { title: string; category: string; markets: { id: string; title: string; closes: number; yes: [number, number]; no: [number, number] }[] }[];

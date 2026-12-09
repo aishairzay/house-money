@@ -47,7 +47,7 @@ export function markets(s: State): string {
   const shown = m.perps.slice(0, 40);
   const rest = m.perps.length - shown.length;
   const perps = shown.map((p) => `<tr style="${ROW}">
-<th scope="row" style="${NAME}">${esc(p.symbol)} perp${p.paper ? "" : `<span style="margin-left: 10px; font-family: ${MONO}; font-size: 10px; font-weight: 400; color: #67636B">house money only</span>`}</th>
+<th scope="row" style="${NAME}">${esc(p.symbol)} perp</th>
 <td style="${BIG}">${price(p.price)}</td>
 <td style="${NUM}; ${upDown(p.changePct)}">${pct(p.changePct)}</td>
 <td style="${NUM}">${compact(p.volumeUsd)}</td>
