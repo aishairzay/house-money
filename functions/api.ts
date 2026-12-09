@@ -41,17 +41,18 @@ async function loadBot(ctx: any, key: string) {
   if (link) ids.add(String(link.botId));
   if (ids.size !== 1) return null;
   const botId = [...ids][0];
-  const bot = found[0] || (await ctx.bounded.get(`bots/${botId}`));
+  // The bot and its links are read together. The links stay on the answer, so the account page does not read them again.
+  const [bot, links] = await Promise.all([found[0] || ctx.bounded.get(`bots/${botId}`), link ? linksOf(ctx, botId) : null]);
   if (!bot || bot.signer) return null;
   if (link?.off) return { off: true };
   // A bot has at most SETTINGS.maxAIs ais on at once: its oldest links that are on, the one on the bot itself first.
   // The site stops a person at that many. This holds it for a link written any other way.
-  if (link) {
-    const live = (await linksOf(ctx, botId)).filter((l) => !l.off).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0) || (hashOf(a) < hashOf(b) ? -1 : 1));
+  if (links) {
+    const live = links.filter((l) => !l.off).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0) || (hashOf(a) < hashOf(b) ? -1 : 1));
     if (live.findIndex((l) => hashOf(l) === hash) >= SETTINGS.maxAIs - (bot.keyHash ? 1 : 0)) return { full: true };
   }
   // who: the link's name, on every action it takes. link: its hash, or "first" for the bot's own keyHash.
-  return { ...bot, botId, who: aiName(link?.name), link: link ? hash : "first" };
+  return { ...bot, botId, who: aiName(link?.name), link: link ? hash : "first", links };
 }
 
 // A bot that holds its own key signs every request with it. The signed text is the path and query exactly as sent,
@@ -1210,23 +1211,32 @@ async function waitOrder(ctx: any, bot: any, q: URLSearchParams, base: string, s
 // Send every waiting order whose price has crossed. A venue that does not answer leaves the order waiting, up to three
 // tries, then it is dropped and flagged. Each try has its own nonce, made from the order's id, so the minute check and
 // a call that race each other send it once.
-async function checkWaiting(ctx: any, bot: any) {
-  const list = await waitingOf(ctx, bot.botId);
-  if (!list.length) return;
-  await view(ctx, bot); // ends a session that is already over, so nothing is sent into the next one
+// With `withView` the account is read at the same time as the waiting orders, for a route that shows it. The answer
+// holds what this pass read while it is still true, so the route reads neither again: the waiting orders if none was
+// sent or cancelled, and the account as view gave it if nothing at all changed.
+async function checkWaiting(ctx: any, bot: any, withView = false): Promise<{ list?: any[]; viewed?: any }> {
+  const [list, first] = await Promise.all([waitingOf(ctx, bot.botId), withView ? view(ctx, bot) : null]);
+  if (!list.length) return { list, viewed: first };
+  const v = first || (await view(ctx, bot)); // ends a session that is already over, so nothing is sent into the next one
   const gone = (a: any, w: any) => !a || w.sessionNo !== a.sessionNo || a.wind;
-  const acct = await ctx.bounded.get(`accounts/${bot.botId}`);
+  const acct = v.changed ? await ctx.bounded.get(`accounts/${bot.botId}`) : v.acct;
   const live: any[] = [];
-  const cancel = async (w: any) => { await ctx.bounded.delete(`waiting/${posId(w)}`); await waitingRow(ctx, bot.botId, w, "cancelled", posId(w) + "g"); };
+  let acted = false;
+  const cancel = async (w: any) => { acted = true; await ctx.bounded.delete(`waiting/${posId(w)}`); await waitingRow(ctx, bot.botId, w, "cancelled", posId(w) + "g"); };
   for (const w of list) {
     if (gone(acct, w)) await cancel(w);
     else live.push(w);
   }
-  if (!live.length) return;
-  const px = await marks(ctx, live.map((w) => w.key));
+  if (!live.length) return {};
+  // The prices view just read are the ones used: only a level on something the account does not hold is read here.
+  // House money reads them all again: view takes seconds there (it reads the chain), and a stop does not wait on a
+  // price that old.
+  const need = live.map((w) => w.key).filter((k) => isFunded(acct) || !(k in v.px));
+  const px = need.length ? { ...v.px, ...(await marks(ctx, need)) } : v.px;
   for (const w of live) {
     const p = px[w.key], id = posId(w);
     if (!(p > 0) || !(w.below > 0 ? p <= w.below : p >= w.above)) continue;
+    acted = true;
     // An order sent just before may have closed this position or ended the session.
     if (!(await ctx.bounded.get(`waiting/${id}`))) continue;
     if (gone(await ctx.bounded.get(`accounts/${bot.botId}`), w)) { await cancel(w); continue; }
@@ -1247,6 +1257,7 @@ async function checkWaiting(ctx: any, bot: any) {
     if (!done) await flag(ctx, "waiting", bot.botId, `a waiting order (${w.text}) was dropped after 3 tries: ${out.text}`);
     await ctx.bounded.delete(`waiting/${id}`);
   }
+  return acted ? {} : { list, viewed: v.changed ? undefined : v };
 }
 // A position that closes in full takes its waiting closes with it. Each shows as cancelled, except the one that filled.
 async function dropWaiting(ctx: any, botId: string, p: any, filled: string) {
@@ -1436,15 +1447,19 @@ function predLines(list: any[]) {
 }
 
 // ---------- views ----------
+// `px` is the prices it marked with. `changed` is true when it wrote to the account, or tried to.
 async function view(ctx: any, bot: any, sweep = false) {
-  let acct = await ensureAccount(ctx, bot);
-  let positions = await openPositions(ctx, bot.botId);
-  let m = mark(acct.cashMicro, positions, await marks(ctx, positions.map(keyOf)));
+  const lastOrders = () => ctx.bounded.get(`accounts/${bot.botId}/orders`, { sort: { ts: -1 }, limit: 12 });
+  // The account, its positions and its last orders are read together. The orders are read again at the end if this
+  // check wrote any.
+  let [acct, positions, orders] = await Promise.all([ensureAccount(ctx, bot), openPositions(ctx, bot.botId), lastOrders()]);
+  let px = await marks(ctx, positions.map(keyOf)), m = mark(acct.cashMicro, positions, px), changed = false;
   const t = now();
   // For fun is gone. A bot that was in it starts a ranked session at its rank.
   const was = acct.mode !== "ranked" && !practice(acct);
   if (acct.pending && !busy(acct)) {
     await flag(ctx, "record", bot.botId, `an order on seat ${acct.seat} started and its end was never recorded (${acct.pending}). the record and the chain may differ: check the seat.`);
+    changed = true;
     try { await ctx.bounded.set(`accounts/${bot.botId}`, { ...clean(acct), seq: acct.seq + 1, pending: "" }); acct = await ctx.bounded.get(`accounts/${bot.botId}`); } catch { /* another request got there first */ }
   }
   // House money is judged on what the seat really holds when that is less than the record: real fills, fees and funding
@@ -1452,8 +1467,9 @@ async function view(ctx: any, bot: any, sweep = false) {
   // one that a second read does not confirm, leaves the record to judge.
   if (isFunded(acct) && !busy(acct) && positions.some((p) => p.kind === "perp")) {
     if (await stopped(ctx, bot.botId, acct, m.marked, t)) {
+      changed = true;
       acct = await ctx.bounded.get(`accounts/${bot.botId}`); positions = await openPositions(ctx, bot.botId);
-      m = mark(acct.cashMicro, positions, await marks(ctx, positions.map(keyOf)));
+      px = await marks(ctx, positions.map(keyOf)); m = mark(acct.cashMicro, positions, px);
       // What phoenix closed changed the room of the perps that are left: their stops go to where the line is now.
       if (!acct.stopped) await moveStops(ctx, bot.botId, acct, m.marked, m.equity, t, true).catch(() => "");
     }
@@ -1461,8 +1477,9 @@ async function view(ctx: any, bot: any, sweep = false) {
   // A prediction whose market closed is asked for its result on each check, and pays out once it is in.
   if (!busy(acct) && positions.some((p) => p.kind === "pred" && p.closesAt > 0 && p.closesAt <= t)) {
     if (await settlePreds(ctx, bot.botId, acct, m.marked, t)) {
+      changed = true;
       acct = await ctx.bounded.get(`accounts/${bot.botId}`); positions = await openPositions(ctx, bot.botId);
-      m = mark(acct.cashMicro, positions, await marks(ctx, positions.map(keyOf)));
+      px = await marks(ctx, positions.map(keyOf)); m = mark(acct.cashMicro, positions, px);
     }
   }
   let judged = m.equity;
@@ -1478,6 +1495,7 @@ async function view(ctx: any, bot: any, sweep = false) {
   if (lostLife(acct, over)) acct = await withMark(acct, t);
   let note = "";
   const up: any = over || busy(acct) ? {} : stepUp(acct, judged, t);
+  if (up.steps || over || was) changed = true;
   if (up.steps && await ctx.bounded.set(`accounts/${bot.botId}`, { ...clean(acct), seq: acct.seq + 1, ...up, updatedAt: t }).then(() => true, () => false)) { // false: another request got there first
     acct = await ctx.bounded.get(`accounts/${bot.botId}`);
     // The line moved up, so the stops move up with it. The step is saved now and will not come again, so a failure
@@ -1496,15 +1514,15 @@ async function view(ctx: any, bot: any, sweep = false) {
       await ctx.bounded.setMany(over ? endWrites(bot.botId, acct, m.marked, judged, over, t) : freshWrites(bot.botId, acct, m.marked, {}, t));
       if (over) note = sessionLine(acct, over, bot.botId);
       if (over && isFunded(acct)) await runWind(ctx, bot.botId);
-      acct = await ctx.bounded.get(`accounts/${bot.botId}`); positions = []; m = mark(acct.cashMicro, [], {});
+      acct = await ctx.bounded.get(`accounts/${bot.botId}`); positions = []; px = {}; m = mark(acct.cashMicro, [], {});
     } catch (e: any) {
       // Another request got there first, unless the account is just as it was: then the rules refused the end, which
       // the next check would only try again.
       if ((await ctx.bounded.get(`accounts/${bot.botId}`).catch(() => null))?.seq === acct.seq) await flag(ctx, "record", bot.botId, `${acct.seat ? `seat ${acct.seat}: ` : ""}the session is over (${over ? `${over.result}, ${over.reason}` : "a mode change"}) and its end could not be written: ${String(e?.message ?? e).slice(0, 300)}`, 600);
     }
   }
-  const orders = rows(await ctx.bounded.get(`accounts/${bot.botId}/orders`, { sort: { ts: -1 }, limit: 12 }));
-  return { acct, botId: bot.botId, positions: m.marked, equity: m.equity, exposure: m.exposure, orders, note, judged };
+  if (changed) orders = await lastOrders();
+  return { acct, botId: bot.botId, positions: m.marked, equity: m.equity, exposure: m.exposure, orders: rows(orders), note, judged, px, changed };
 }
 
 // What one fill on house money costs, as a share of its size: phoenix's taker fee on most of its markets. For the ai's
@@ -1910,14 +1928,16 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
     const signedMode = parts[0] === "b";
     // Only the ai trades. The owner switches mode, steps down, starts the funded account and pays out.
     if (by === "owner" && (route === "order" || route === "cancel" || route === "move")) return text("only the ai trades this bot.", 403);
-    try { await checkWaiting(ctx, bot); } catch { /* the minute check runs it again, and its failures are counted */ }
+    const shows = route === "" || route === "account";
+    let pre: { list?: any[]; viewed?: any } = {};
+    try { pre = await checkWaiting(ctx, bot, shows); } catch { /* the minute check runs it again, and its failures are counted */ }
 
-    if (route === "" || route === "account") {
-      const viewed = await view(ctx, bot);
+    if (shows) {
+      const viewed = pre.viewed || (await view(ctx, bot));
       const last = viewed.acct.sessionNo > 1 ? await ctx.bounded.get(`accounts/${bot.botId}/sessions/${viewed.acct.sessionNo - 1}`) : null;
       // What the house holds, for the link's buy section and for a challenge or a pass it may be too small for.
       // Who this ai is here, and which other ais the owner connected, so they know they share the account.
-      const others = by === "ai" && bot.link ? [...(bot.keyHash && bot.link !== "first" ? ["the first ai"] : []), ...(await linksOf(ctx, bot.botId)).filter((l) => !l.off && hashOf(l) !== bot.link).map((l) => aiName(l.name) || "an unnamed ai")] : [];
+      const others = by === "ai" && bot.link ? [...(bot.keyHash && bot.link !== "first" ? ["the first ai"] : []), ...(bot.links || (await linksOf(ctx, bot.botId))).filter((l: any) => !l.off && hashOf(l) !== bot.link).map((l: any) => aiName(l.name) || "an unnamed ai")] : [];
       const ais = by !== "ai" || !bot.link ? "" : `${bot.who ? `you are "${bot.who}".` : bot.link === "first" ? "you are this bot's first ai." : "you have no name yet. name yourself once: <your link>/name?name=YOUR_NAME ."}${others.length ? ` also connected and able to trade this account: ${others.join(", ")}. orders show who sent them.` : ""}`;
       const v = { ...viewed, ais, last, house: route === "" || viewed.acct.stage === "challenge" || viewed.acct.passed ? await houseHeld(ctx) : null };
       // House money: what the account really holds right now, read from the chain.
@@ -1961,8 +1981,8 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       // A perp symbol gives the price its orders fill from: CoinGecko's on paper, Phoenix's mark on house money. A coin
       // name or address gives CoinGecko's price.
       const assets = (url.searchParams.get("assets") || "SOL,BTC,ETH").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 25);
-      const funded = isFunded(await ctx.bounded.get(`accounts/${bot.botId}`));
-      const [perps, follows] = await Promise.all([perpMarkets(ctx), funded ? {} : perpCoins(ctx)]);
+      const [acct, perps, coins] = await Promise.all([pre.viewed?.acct || ctx.bounded.get(`accounts/${bot.botId}`), perpMarkets(ctx), perpCoins(ctx)]);
+      const funded = isFunded(acct), follows: Record<string, [string, number]> = funded ? {} : coins;
       const keys = assets.map((a) => {
         const m = perps.find((x) => x.symbol.toLowerCase() === a.toLowerCase());
         return m ? (funded ? "p:" + m.symbol : m.symbol in follows ? "g:" + m.symbol : "") : mintOf(a) ? "s:" + mintOf(a) : "";
@@ -1980,7 +2000,7 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       return wantsJson ? json(out, out.status === "error" ? 400 : 200) : text(out.text, out.status === "error" ? 400 : 200);
     }
     if (route === "waiting") {
-      const list = (await waitingOf(ctx, bot.botId)).sort((x, y) => x.at - y.at);
+      const list = (pre.list || (await waitingOf(ctx, bot.botId))).sort((x, y) => x.at - y.at);
       if (wantsJson) return json({ waiting: list.map((w) => ({ id: posId(w), text: w.text, at: w.at })) });
       return text(list.length ? ["waiting orders:", ...list.map((w) => `  ${posId(w)}  ${w.text}  (set ${when(w.at)})`), `cancel one: ${yours}/cancel?id=ID&nonce=RANDOM`].join("\n") : "no waiting orders.");
     }
