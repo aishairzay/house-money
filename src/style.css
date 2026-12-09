@@ -160,10 +160,10 @@ body:has(#l-bar) #app { padding-bottom: 92px; background: #F3F0EA; }
 @keyframes pg-now { from { box-shadow: 0 0 0 0 rgba(30, 27, 34, 0.35); } to { box-shadow: 0 0 0 10px rgba(30, 27, 34, 0); } }
 @media (prefers-reduced-motion: reduce) { .pg-now { animation: none; } }
 
-/* The header. Wide: one row. On a phone: the name, "sign in" for a visitor and a "menu" button, and the links open below as a list. */
+/* The header. Wide: one row. On a phone: the name, "sign in" for a visitor and a three-line menu button at the right, and the links open below as a list. */
 .hd-nav { display: contents; }
 .hd-in { order: 1; }
-.hd-btn { display: none; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: #1E1B22; font: 500 13px 'Funnel Display', system-ui, sans-serif; cursor: pointer; }
+.hd-btn { display: none; align-items: center; justify-content: flex-end; min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; color: #1E1B22; cursor: pointer; }
 @media (max-width: 760px) {
   .hd-btn { display: flex; }
   .hd-in { order: 0; }

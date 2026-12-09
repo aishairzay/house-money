@@ -160,10 +160,11 @@ export function header(s: State, here: string) {
   const out = s.user ? `<a href="#" data-act="signout" style="display: flex; align-items: center; min-height: 44px; font-size: 13px; color: #67636B; text-decoration: none">sign out</a>` : "";
   // Signed out, "sign in" stays in the top row on a phone too: it is the way in.
   const enter = in_ ? "" : `<a href="/app" data-nav class="hd-in" style="display: flex; align-items: center; min-height: 44px; font-size: 13px; font-weight: 500; color: #1E1B22; text-decoration: none">sign in</a>`;
-  // On a phone the links fold behind one "menu" button (style.css, .hd).
+  // On a phone the links fold behind one button at the top right: three lines, or a cross while they are open (style.css, .hd).
+  const lines = s.menuOpen ? "M4 1l12 12M16 1L4 13" : "M0 1h20M0 7h20M0 13h20";
   return `<header class="hd${s.menuOpen ? " open" : ""}" style="display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; min-height: 72px">
 <a href="/" data-nav style="margin-right: auto; min-height: 44px; display: flex; align-items: center; gap: 10px; color: #1E1B22; font-size: 16px; font-weight: 500; letter-spacing: -0.01em; text-decoration: none">${mark()}house money</a>
-${enter}<button type="button" class="hd-btn" data-act="menu" aria-expanded="${s.menuOpen ? "true" : "false"}">${s.menuOpen ? "close" : "menu"}</button>
+${enter}<button type="button" class="hd-btn" data-act="menu" aria-expanded="${s.menuOpen ? "true" : "false"}" aria-label="${s.menuOpen ? "close" : "menu"}"><svg width="20" height="14" viewBox="0 0 20 14" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="${lines}"/></svg></button>
 <nav class="hd-nav">${nav}${right}${out}</nav></header>`;
 }
 
