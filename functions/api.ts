@@ -937,7 +937,7 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
     let qty = 0, side: "buy" | "sell";
     // While a stock, metal or currency market is closed Phoenix holds its mark near the last price. A paper fill reads no
     // order book, so opening at that held price would be a free trade on whatever happened since: paper waits.
-    if (opens && tg.key.startsWith("p:") && !isFunded(acct) && (await perpAway(market.symbol))) return refuse(`${name}'s market is closed right now, so paper cannot open it until it trades again. a perp you hold can still be closed.`);
+    if (opens && tg.key.startsWith("p:") && !isFunded(acct) && (await perpAway(market.symbol))) return refuse(`${name} has no outside price right now (the weekend, a holiday or a daily pause), so paper cannot open it until its market reopens. a perp you hold can still be closed.`);
     if (action === "close") {
       if (!cur) return refuse(`there is no open perp on ${name}.`);
       side = cur.side === "long" ? "sell" : "buy";
@@ -1751,7 +1751,7 @@ function instructions(base: string, yours: string, v: any) {
     `  - on house money each open or close pays phoenix's fee, about ${fillPct}% of its size: a round trip at 10x is about ${+(20 * fillPct).toFixed(1)}% of the account.`,
     ]),
     ...(isFunded(a) ? [`  - every perp carries the house's own stop on phoenix (the order's answer gives its price). the stops sit just past where the account reaches its closing line: when the house's stop closes a perp, the account closes. they follow the whole account about once a minute, so a gain on one perp moves the others' stops away. the more of the account is at work, the nearer they sit, and never more than half the price away.`] : []),
-    `  - perps: every phoenix market, on paper and on house money: crypto, stocks, metals, currencies. stocks, metals and currencies trade day and night on weekdays, not on stock exchange hours: place the order any time. phoenix closes them over the weekend (metals also pause an hour a day), and only then is a new paper position refused. on steady, getting into a perp may cost at most ${SETTINGS.maxOpenCostPct}% of the account: the fee, and how far the fill is from phoenix's mark.`,
+    `  - perps: every phoenix market, on paper and on house money: crypto, stocks, metals, currencies. stocks trade around the clock from sunday 8 pm to friday 8 pm new york time, not on stock exchange hours, and metals and currencies keep nearly the same week: place the order any time. over the weekend and on us market holidays there is no outside price, so paper refuses a new position until the market reopens. on steady, getting into a perp may cost at most ${SETTINGS.maxOpenCostPct}% of the account: the fee, and how far the fill is from phoenix's mark.`,
     ...(coins ? [
     `  - coins: only coins on the list can be bought: ${PUBLIC}/coins. steady is coingecko's top ${SETTINGS.standardTop}`,
     `    and its top ${SETTINGS.stocksTop} tokenized stocks, the ones that live on solana. hardcore adds its top ${SETTINGS.hardcoreMemes} solana memes. ranked bots buy steady coins only, unless`,
@@ -2060,7 +2060,7 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
         "perps on phoenix (action=long, short, close), each with its price, phoenix's leverage limit and one lot in usd.",
         "usd= is the whole position, not margin, and an order rounds down to whole lots:",
         b.perps.map((m: any) => `${m.symbol} ${m.price}${lev[m.symbol] ? ` ${lev[m.symbol]}x` : ""}${lot[m.symbol] && m.price ? ` lot $${+(lot[m.symbol] * m.price).toPrecision(3)}` : ""}`).join(", "), "",
-        "on paper these fill at phoenix's price, not coingecko's. they trade day and night on weekdays, not on stock exchange hours: place the order any time. phoenix closes them over the weekend (metals also pause an hour a day), and only then is an order to open one refused:", b.perps.filter((m: any) => m.paperPrice === "phoenix").map((m: any) => m.symbol).join(", "), "",
+        "on paper these fill at phoenix's price, not coingecko's. stocks trade around the clock from sunday 8 pm to friday 8 pm new york time, not on stock exchange hours, and metals and currencies keep nearly the same week: place the order any time. over the weekend and on us market holidays there is no outside price, so paper refuses an order to open one until the market reopens:", b.perps.filter((m: any) => m.paperPrice === "phoenix").map((m: any) => m.symbol).join(", "), "",
         ...(coinsOpen || (bot.botId === SETTINGS.adminBot && coinsFor(await ctx.bounded.get(`accounts/${bot.botId}`), bot.botId)) ? ["coins on solana (action=buy, sell), by address. only these can be bought (data by coingecko):",
         ...b.coins.map((c: any) => `  ${c.tier.padEnd(8)} ${c.symbol} ${c.address} $${c.price} (${c.changePct.toFixed(1)}% today)`), ""] : []),
         ...predLines(b.predictions),
