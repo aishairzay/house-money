@@ -90,7 +90,7 @@ async function signedBy(address: string, signed: string, url: URL, sig: string) 
 // or relayed never carries the key. Only the instructions page spells the link out.
 type Caller = { bot: any; by: "ai" | "owner"; base: string; yours: string; route: string };
 async function whoCalls(ctx: any, req: Request, url: URL, parts: string[], ownerOf: string): Promise<Caller | Response> {
-  const api = apiAt(ctx.appId);
+  const api = PUBLIC;
   if (parts[0] === "b" || parts[0] === "o") {
     const botId = parts[1] || "", base = `${api}/${parts[0]}/${botId}`, route = parts[2] || "";
     const bot = /^[A-Za-z0-9_-]{1,40}$/.test(botId) ? await ctx.bounded.get(`bots/${botId}`) : null;
@@ -1671,10 +1671,9 @@ const when = (ts: number) => new Date(ts * 1000).toISOString().slice(0, 16).repl
 const orderLine = (o: any) => `  ${when(o.ts)}  ${o.who || o.by}  ${o.status === "refused" || o.status === "not placed" ? `${o.status}: ${o.text}. ${o.reason}` : ["set", "moved", "cancelled"].includes(o.status) ? `${o.status} ${o.text}` : o.text}`;
 
 const SITE = "https://housemoney.gg";
-// The address every reply hands out. The older addresses (functions.bounded.sh, housemoney-api.bounded.page) reach the
-// same engine, so a link given out before still works.
-const apiAt = (appId: string) => `https://functions.openapps.xyz/apps/${appId}/api`;
-const PUBLIC = apiAt("66083f57734a8e03028f0c5b");
+// The address every reply hands out: the engine on the site's own address. The older addresses (functions.openapps.xyz,
+// functions.bounded.sh, housemoney-api.bounded.page) reach the same engine, so a link given out before still works.
+const PUBLIC = `${SITE}/api`;
 const dollars = (n: number) => "$" + n.toLocaleString("en-US");
 
 // The usdc the house holds now, read the way /house reads it. null when the chain could not be read: then nothing is said.
@@ -1961,7 +1960,7 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       return json({ wallet: parts[1], usdcMicro: Number(usdc ?? 0), perpsMicro: Number(perps ?? 0) });
     }
     if (parts[0] === "net") return json({ chain: ctx.env.CHAIN === "solana_mainnet" ? ctx.env.CHAIN : "" });
-    if (parts[0] === "own") return text(OWN(ctx.appId, apiAt(ctx.appId)));
+    if (parts[0] === "own") return text(OWN(ctx.appId, PUBLIC));
     if (parts[0] === "perps") return kept(json({ perps: (await perpMarkets(ctx)).map((m: any) => ({ symbol: m.symbol, market: m.market, lot: m.lot })) }), 300);
     if (parts[0] === "house") {
       // What the house account holds, and the engine wallet that signs for funded accounts.
@@ -1988,7 +1987,7 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       // It names itself first: its person sees the name when they connect it, and on everything it does after.
       const name = aiName(url.searchParams.get("name")) || "ai";
       const key = [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, "0")).join("");
-      const link = `${apiAt(ctx.appId)}/k/${key}`, approve = `${SITE}/app/connect?ask=${await sha256(key)}&name=${name}`;
+      const link = `${PUBLIC}/k/${key}`, approve = `${SITE}/app/connect?ask=${await sha256(key)}&name=${name}`;
       if (wantsJson) return json({ key, link, approve, name });
       return text([
         `you are set up as "${name}". nothing works yet: your person approves you first, in their own browser, and can turn you off at any time.`,
