@@ -28,20 +28,25 @@ async function getJson(url: string, headers: Record<string, string> = {}, ms = 0
 
 // ---------- phoenix ----------
 // tick: phoenix's price ticks in one dollar, for this market.
-// `away`: Phoenix says the market behind the perp is closed (a stock, metal or currency outside its hours) and holds
-// its price near the last one. It is as old as the list, so a caller that acts on it asks for a fresh list.
-export type PerpMarket = { symbol: string; market: string; lot: number; takerFee: number; maxLev: number; tick: number; away?: boolean };
+export type PerpMarket = { symbol: string; market: string; lot: number; takerFee: number; maxLev: number; tick: number };
 
-// Every market Phoenix lists, kept for an hour. `fresh` reads Phoenix now.
-export async function perpMarkets(ctx: any, fresh = false): Promise<PerpMarket[]> {
-  const doc = fresh ? null : await ctx.bounded.get("prices/perpmarkets");
+// Every market Phoenix lists, kept for an hour.
+export async function perpMarkets(ctx: any): Promise<PerpMarket[]> {
+  const doc = await ctx.bounded.get("prices/perpmarkets");
   const kept = doc?.json && now() - doc.ts < 3600 ? JSON.parse(doc.json) : null;
   if (kept?.[0]?.tick) return kept;
   const list = (await getJson(`${PHX}/view/exchange/markets`))
     .filter((m: any) => m.marketStatus === "active")
-    .map((m: any) => ({ symbol: m.symbol, market: m.marketPubkey, lot: 10 ** -m.baseLotsDecimals, takerFee: m.takerFee, maxLev: m.leverageTiers[0].maxLeverage, tick: 1e6 / (m.tickSize * 10 ** m.baseLotsDecimals), away: !!m.commodityMetadata?.isAfterHours }));
+    .map((m: any) => ({ symbol: m.symbol, market: m.marketPubkey, lot: 10 ** -m.baseLotsDecimals, takerFee: m.takerFee, maxLev: m.leverageTiers[0].maxLeverage, tick: 1e6 / (m.tickSize * 10 ** m.baseLotsDecimals) }));
   await ctx.bounded.set("prices/perpmarkets", { json: JSON.stringify(list), ts: now(), source: "phoenix" });
   return list;
+}
+
+// Whether Phoenix says the market behind a perp is closed right now: a stock, metal or currency outside its hours, whose
+// price Phoenix then holds near the last one. Read from Phoenix each time: a break can be as short as the kept list is old.
+export async function perpAway(symbol: string): Promise<boolean> {
+  const m = (await getJson(`${PHX}/view/exchange/markets`)).find((x: any) => x.symbol === symbol);
+  return !m || m.marketStatus !== "active" || !!m.commodityMetadata?.isAfterHours;
 }
 
 // What an address holds on Phoenix, per market, in signed lots. null when Phoenix could not be read or does not list
@@ -238,8 +243,11 @@ export async function perpCoins(ctx: any): Promise<Record<string, [string, numbe
 // ---------- the markets screen: what there is to trade, refreshed every five minutes ----------
 export async function marketsBoard(ctx: any) {
   const predictions = predBoard(ctx).catch(() => []);
+  // The kept board says which perps CoinGecko prices (`paper`). A reader gets every perp as open to paper, with the price
+  // its paper fills follow. A kept board that does not read as JSON is made again.
+  const shown = async (b: any) => ({ ...b, perps: b.perps.map((p: any) => ({ ...p, paper: true, paperPrice: p.paper ? "coingecko" : "phoenix" })), predictions: await predictions });
   const doc = await ctx.bounded.get("prices/markets");
-  if (doc?.json && now() - doc.ts < 300) return { ...JSON.parse(doc.json), predictions: await predictions };
+  if (doc?.json && now() - doc.ts < 300) try { return await shown(JSON.parse(doc.json)); } catch { /* made again below */ }
   const [stats, coins, paper] = await Promise.all([
     getJson(`${PHX}/markets/stats/latest`).catch(() => null),
     listed(ctx).catch(() => [] as Listed[]),
@@ -247,12 +255,12 @@ export async function marketsBoard(ctx: any) {
   ]);
   const board = {
     perps: (stats?.markets || [])
-      .map((m: any) => ({ symbol: m.symbol, price: m.mark_price, changePct: m.prev_day_mark_price > 0 ? (m.mark_price / m.prev_day_mark_price - 1) * 100 : 0, volumeUsd: m.day_volume_usd || 0, paper: true, paperPrice: m.symbol in paper ? "coingecko" : "phoenix" }))
+      .map((m: any) => ({ symbol: m.symbol, price: m.mark_price, changePct: m.prev_day_mark_price > 0 ? (m.mark_price / m.prev_day_mark_price - 1) * 100 : 0, volumeUsd: m.day_volume_usd || 0, paper: m.symbol in paper }))
       .sort((a: any, b: any) => b.volumeUsd - a.volumeUsd),
     coins,
   };
   await ctx.bounded.set("prices/markets", { json: JSON.stringify(board), ts: now(), source: "phoenix + coingecko" });
-  return { ...board, predictions: await predictions };
+  return shown(board);
 }
 
 // ---------- marks: what open positions are worth right now ----------

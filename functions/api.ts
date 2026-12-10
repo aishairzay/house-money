@@ -2,7 +2,7 @@
 // Every write goes through the app's rules: the size limit and the stop are in policy.json, not here.
 import { SETTINGS, OPEN, coinsOpen, RANKS, CLIPS, moveSlug, sessionMove, rankAt, winPct, fundedName, tierName, capX, windowOf, levX, now, rows, usd } from "./lib";
 import { chainGet, chainNumber, chainQuery, desk, engineAddress, engineState, perpsValue, phoenixSignup, send } from "./chain";
-import { COINS, USDC, coin, isPredId, jupQuote, listed, marketsBoard, marks, mintOf, perpBook, perpMarkets, perpCoins, phoenixPositions, predFee, predMarket, predTitle, walk } from "./venues";
+import { COINS, USDC, coin, isPredId, jupQuote, listed, marketsBoard, marks, mintOf, perpAway, perpBook, perpMarkets, perpCoins, phoenixPositions, predFee, predMarket, predTitle, walk } from "./venues";
 import { covers, mostSize, planStops, takeFor, type Stop } from "./stops";
 
 const CORS = {
@@ -929,9 +929,8 @@ async function placeOrder(ctx: any, bot: any, q: URLSearchParams, attempt = 0, v
     const lots = (x: number) => Math.round(x / market.lot);
     let qty = 0, side: "buy" | "sell";
     // While a stock, metal or currency market is closed Phoenix holds its mark near the last price. A paper fill reads no
-    // order book, so opening at that held price would be a free trade on whatever happened since: paper waits. The kept
-    // list can be an hour old and a market's break is that short, so this reads Phoenix now.
-    if (opens && tg.key.startsWith("p:") && !isFunded(acct) && (await perpMarkets(ctx, true)).find((m) => m.symbol === market.symbol)?.away !== false) return refuse(`${name}'s market is closed right now, so paper cannot open it until it trades again. a perp you hold can still be closed.`);
+    // order book, so opening at that held price would be a free trade on whatever happened since: paper waits.
+    if (opens && tg.key.startsWith("p:") && !isFunded(acct) && (await perpAway(market.symbol))) return refuse(`${name}'s market is closed right now, so paper cannot open it until it trades again. a perp you hold can still be closed.`);
     if (action === "close") {
       if (!cur) return refuse(`there is no open perp on ${name}.`);
       side = cur.side === "long" ? "sell" : "buy";
