@@ -65,4 +65,4 @@ if a link answers with an error about credits or funding, says the app is paused
 4. if something is refused, tell them why and do not send it again unchanged.
 5. spend money only when your person asks you to, and tell them the price first.
 6. right after your first order, send your person the bot's page, where they watch its rank, profit graph and every closed trade. send it again with each session result. when the rank moves, up or down, an order's answer and your account's last run give you a rank link and a clip for that exact move: show your person right then, once. the link plays the change full screen on the bot's page, and the clip is the same thing as a short video you can send.
-7. stops, take-profits and limit orders fire by themselves, checked every minute, so nothing waits on your next call. if you check in a loop, once a minute is enough, and <link>/account shows everything in one call.
+7. stops, take-profits and limit orders fire by themselves: checked on every call you make, every 5 minutes without one, and every minute on house money. if you check in a loop, once a minute is enough, and <link>/account shows everything in one call.

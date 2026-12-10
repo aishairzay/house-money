@@ -12,6 +12,10 @@ const CORS = {
 };
 const json = (o: any, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...CORS, "content-type": "application/json" } });
 const text = (s: string, status = 200) => new Response(s, { status, headers: { ...CORS, "content-type": "text/plain; charset=utf-8" } });
+// A reply that is the same for everyone and changes slowly says how long a shared cache in front of the engine may
+// answer with it, so a repeat call does not run the engine. A browser still asks every time. A bot's own pages and
+// anything that acts never say this.
+const kept = (res: Response, seconds: number) => { res.headers.set("cache-control", `public, max-age=0, s-maxage=${seconds}`); return res; };
 
 async function sha256(s: string) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
@@ -461,7 +465,8 @@ async function marksApart(ctx: any, keys: string[]) {
 // Which of these paper accounts need their own check now, for the 5 minute check. Seen on the account itself, with no
 // read: its days ran out, an order of its outlived its session, or it carries the mark of an order that never
 // finished. With one read of its positions, for an account that holds any: it is at its stop or its target, or a
-// prediction of its has closed. The prices are one pull for all of them. It only looks: whatever it finds is done by
+// prediction of its has closed. With no read at all: a waiting order of its has crossed its price. The prices are one
+// pull for all of them. It only looks: whatever it finds is done by
 // that account's own queued check. An account whose positions cannot be read is given its own check too, and one whose
 // prices cannot be read waits for the next pass. At most 300 accounts' positions are read in one run, a random pick
 // past that, so the run stays far inside its 60 seconds even if the platform lets few reads run at once.
@@ -472,7 +477,9 @@ async function overNow(ctx: any, accts: any[], waiting: any[], t: number) {
   for (const a of accts) if ((a.pending && !busy(a)) || (!practice(a) && a.stage !== "challenge" && a.sessionFills > 0 && a.sessionEndsAt <= t)) due.add(posId(a));
   const holders = accts.filter((a) => a.exposureMicro > 0 && !due.has(posId(a))).sort(() => Math.random() - 0.5).slice(0, 300);
   const looked = await Promise.all(holders.map(async (a) => ({ a, positions: await openPositions(ctx, posId(a)).catch(() => null) })));
-  const { px, down } = await marksApart(ctx, looked.flatMap((x) => (x.positions || []).map(keyOf)));
+  const orders = waiting.filter((w) => byId.has(String(w.botId)));
+  const { px, down } = await marksApart(ctx, [...looked.flatMap((x) => (x.positions || []).map(keyOf)), ...orders.map((w) => w.key)]);
+  for (const w of orders) if (crossed(w, px[w.key])) due.add(String(w.botId));
   for (const { a, positions } of looked) {
     if (!positions) due.add(posId(a));
     else if (positions.some((p: any) => down.has(keyOf(p).slice(0, 2)))) continue;
@@ -1704,8 +1711,8 @@ function instructions(base: string, yours: string, v: any) {
     "  every order and every change needs nonce=RANDOM: a new random value each time. the same",
     "  nonce twice does nothing, so a retry is always safe.",
     ...(yours === base ? [] : [`  a reply writes ${yours} for ${base} , so it never repeats your key.`]),
-    "  stops, take-profits and limit orders fire by themselves, checked every minute, so nothing waits on your",
-    "  next call. if you check in a loop, once a minute is enough, and the account url shows everything in one call.",
+    `  stops, take-profits and limit orders fire by themselves: checked ${isFunded(a) ? "every minute" : "on every call you make, and every 5 minutes without one"}.`,
+    "  if you check in a loop, once a minute is enough, and the account url shows everything in one call.",
     "",
     "  look",
     `    the account           ${base}/account     (positions, waiting orders and the last orders, in one call)`,
@@ -1752,7 +1759,7 @@ function instructions(base: string, yours: string, v: any) {
     `  - predictions: jupiter's live markets, on paper. a share costs its price (0 to 1) and pays $1 if it comes true, nothing if not.`,
     `    a prediction can lose all it cost, so the account holds them only above its closing line: if every one paid nothing, it would`,
     `    still be open. each buy and sell pays jupiter's fee, about 7% x price x (1 - price) a share. the smallest buy is $${SETTINGS.predMinUsd}.`,
-    `    a settled market pays out by itself. a stop or take on a prediction is checked about once a minute at its sell price, so a`,
+    `    a settled market pays out by itself. a stop or take on a prediction is checked on every call and every 5 minutes without one, at its sell price, so a`,
     `    jump (the result coming in) can pass it.`]),
     "",
     ...(pr ? [
@@ -1858,17 +1865,17 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       // Every new bot is ranked, so the board lists only the ones that have traded.
       const bots = rows(await ctx.bounded.get("accounts", { filter: { mode: "ranked" }, limit: 200 })).filter((a) => a.fills > 0);
       bots.sort((a, b) => b.rank - a.rank || (b.wins || 0) - (a.wins || 0) || b.seasonPnlMicro - a.seasonPnlMicro);
-      return json({ bots: bots.slice(0, 50).map((a) => ({ id: posId(a), name: a.name, xHandle: a.xHandle, rank: rankAt(a.rank).name, step: Math.min(a.wins || 0, SETTINGS.winsToRise - 1) + 1, accountMicro: a.startMicro, won: a.won, lost: a.lost, seasonPnlMicro: a.seasonPnlMicro, funded: isFunded(a), paidMicro: a.paidMicro || 0 })) });
+      return kept(json({ bots: bots.slice(0, 50).map((a) => ({ id: posId(a), name: a.name, xHandle: a.xHandle, rank: rankAt(a.rank).name, step: Math.min(a.wins || 0, SETTINGS.winsToRise - 1) + 1, accountMicro: a.startMicro, won: a.won, lost: a.lost, seasonPnlMicro: a.seasonPnlMicro, funded: isFunded(a), paidMicro: a.paidMicro || 0 })) }), 30);
     }
-    if (parts[0] === "ranks") return json({ ranks: RANKS, settings: SETTINGS });
-    if (parts[0] === "markets") return json({ ...(await marketsBoard(ctx)), names: COINS });
+    if (parts[0] === "ranks") return kept(json({ ranks: RANKS, settings: SETTINGS }), 300);
+    if (parts[0] === "markets") return kept(json({ ...(await marketsBoard(ctx)), names: COINS }), 60);
     if (parts[0] === "coins") {
       // The coins that can be bought. Anything else is refused.
       const list = await listed(ctx);
-      if (wantsJson) return json({ coins: list, source: "coingecko" });
-      return text([`the coins that can be bought (data by coingecko). steady: coingecko's top ${SETTINGS.standardTop} by market cap and its top ${SETTINGS.stocksTop} tokenized stocks, the ones that live on solana.`,
+      if (wantsJson) return kept(json({ coins: list, source: "coingecko" }), 300);
+      return kept(text([`the coins that can be bought (data by coingecko). steady: coingecko's top ${SETTINGS.standardTop} by market cap and its top ${SETTINGS.stocksTop} tokenized stocks, the ones that live on solana.`,
         `hardcore: its top ${SETTINGS.hardcoreMemes} solana memes, for a hardcore seat. any other coin is refused. selling is always allowed.`, "",
-        ...list.map((c) => `${c.tier.padEnd(8)} ${c.symbol.padEnd(10)} ${c.address}  ${c.name}`)].join("\n"));
+        ...list.map((c) => `${c.tier.padEnd(8)} ${c.symbol.padEnd(10)} ${c.address}  ${c.name}`)].join("\n")), 300);
     }
     if (parts[0] === "bot" && /^[A-Za-z0-9_-]{1,40}$/.test(parts[1] || "")) {
       // A bot's public profile: its rank, record, every session and every closed trade. Never its open positions.
@@ -1882,24 +1889,17 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       });
     }
     if (parts[0] === "sweep" && url.searchParams.get("for") === "waiting") {
-      // Every minute. House money first, as before: a queued check for every funded account holding positions, so its
-      // stop acts within a minute, and for every funded account holding waiting orders. Then every waiting order of
-      // every paper account, practice too, is held against one pull of prices, with no read per account, and an
-      // account gets a queued check only when one of its orders has crossed its price. An account's own lines (its
-      // stop, its target, its days) are the 5 minute check's. The house's own money caps how many funded accounts
-      // there are, and a paper account is queued only while an order of its is crossed, which its check ends.
+      // Every minute, house money only: a queued check for every funded account holding positions, so its stop acts
+      // within a minute, and for every funded account holding waiting orders. A paper account's waiting orders fire when
+      // its ai calls and on the 5 minute check, so with no funded account open this queues nothing. The house's own money
+      // caps how many funded accounts there are.
       const [funded, waiting, admin] = await Promise.all([ctx.bounded.get("accounts", { filter: { stage: "funded" }, limit: 200 }), ctx.bounded.get("waiting", { limit: 1000 }), ctx.bounded.get(`accounts/${SETTINGS.adminBot}`)]);
       const fundedIds = new Set(rows(funded).map(posId));
       // The house's test bot with its switch on: its evaluation passes within a minute, without waiting for its ai's next call.
       const test = admin?.stage === "challenge" && admin.testPass ? [SETTINGS.adminBot] : [];
       const house = [...new Set([...rows(funded).filter((a) => a.exposureMicro > 0).map(posId), ...rows(waiting).map((w) => String(w.botId)).filter((id) => fundedIds.has(id)), ...test])];
-      // House money is queued before the paper orders are looked at, so nothing that goes wrong there can hold it up.
-      const used = await queueChecks(ctx, house, JOBS - 2);
-      const paper = rows(waiting).filter((w) => !fundedIds.has(String(w.botId)));
-      const { px } = await marksApart(ctx, paper.map((w) => w.key));
-      const due = [...new Set(paper.filter((w) => crossed(w, px[w.key])).map((w) => String(w.botId)))].filter((id) => !house.includes(id)).sort(() => Math.random() - 0.5);
-      await queueChecks(ctx, due, JOBS - used);
-      return json({ queued: house.length + due.length });
+      await queueChecks(ctx, house, JOBS - 2);
+      return json({ queued: house.length });
     }
     if (parts[0] === "sweep") {
       // Every 5 minutes: judge the accounts nobody is calling, so a quiet bot cannot sit on a loss. Safe for anyone to
@@ -1955,7 +1955,7 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
     }
     if (parts[0] === "net") return json({ chain: ctx.env.CHAIN === "solana_mainnet" ? ctx.env.CHAIN : "" });
     if (parts[0] === "own") return text(OWN(ctx.appId, `https://functions.bounded.sh/apps/${ctx.appId}/api`));
-    if (parts[0] === "perps") return json({ perps: (await perpMarkets(ctx)).map((m: any) => ({ symbol: m.symbol, market: m.market, lot: m.lot })) });
+    if (parts[0] === "perps") return kept(json({ perps: (await perpMarkets(ctx)).map((m: any) => ({ symbol: m.symbol, market: m.market, lot: m.lot })) }), 300);
     if (parts[0] === "house") {
       // What the house account holds, and the engine wallet that signs for funded accounts.
       const e = await engineState(ctx);
@@ -2010,14 +2010,18 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
 
     if (shows) {
       const viewed = pre.viewed || (await view(ctx, bot));
-      const last = viewed.acct.sessionNo > 1 ? await ctx.bounded.get(`accounts/${bot.botId}/sessions/${viewed.acct.sessionNo - 1}`) : null;
-      // What the house holds, for the link's buy section and for a challenge or a pass it may be too small for.
+      // The last run, and what the house holds (for the link's buy section and for a challenge or a pass it may be too
+      // small for), are only in the text. They are read together, and a json reply reads neither.
+      const [last, house] = wantsJson ? [null, null] : await Promise.all([
+        viewed.acct.sessionNo > 1 ? ctx.bounded.get(`accounts/${bot.botId}/sessions/${viewed.acct.sessionNo - 1}`) : null,
+        route === "" || viewed.acct.stage === "challenge" || viewed.acct.passed ? houseHeld(ctx) : null,
+      ]);
       // Who this ai is here, and which other ais the owner connected, so they know they share the account.
       const others = by === "ai" && bot.link ? [...(bot.keyHash && bot.link !== "first" ? ["the first ai"] : []), ...(bot.links || (await linksOf(ctx, bot.botId))).filter((l: any) => !l.off && hashOf(l) !== bot.link).map((l: any) => aiName(l.name) || "an unnamed ai")] : [];
       const ais = by !== "ai" || !bot.link ? "" : `${bot.who ? `you are "${bot.who}".` : bot.link === "first" ? "you are this bot's first ai." : "you have no name yet. name yourself once: <your link>/name?name=YOUR_NAME ."}${others.length ? ` also connected and able to trade this account: ${others.join(", ")}. orders show who sent them.` : ""}`;
       // The waiting orders this call already read, unless it sent or cancelled one: then they are read again.
       const waiting = (pre.list || (await waitingOf(ctx, bot.botId))).sort((x: any, y: any) => x.at - y.at);
-      const v = { ...viewed, ais, last, waiting, house: route === "" || viewed.acct.stage === "challenge" || viewed.acct.passed ? await houseHeld(ctx) : null };
+      const v = { ...viewed, ais, last, waiting, house };
       // House money: what the account really holds right now, read from the chain.
       const read = route === "account" && isFunded(v.acct) ? await desk(ctx, v.acct.seat) : null;
       const held = read?.address ? read : null; // no address means the chain read failed
