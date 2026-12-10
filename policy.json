@@ -342,6 +342,7 @@
       "auth": "true",
       "entry": "functions/apifn/api.mjs",
       "public": true,
+      "site": true,
       "methods": [
         "GET",
         "POST"
