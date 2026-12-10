@@ -157,8 +157,8 @@ export const inside = (s: State) => !!s.user || (!s.known && !!localStorage.getI
 export function header(s: State, here: string) {
   const link = (id: string, label: string, href: string) => `<a href="${href}" data-nav style="display: flex; align-items: center; min-height: 44px; font-size: 13px; text-decoration: none; color: ${here === id ? "#1E1B22" : "#67636B"}; ${here === id ? "box-shadow: inset 0 -1px 0 #1E1B22" : ""}">${label}</a>`;
   const in_ = inside(s);
-  // A visitor has "how it works" on every page: it opens that part of the homepage. Signed in, only the homepage has it.
-  const how = here === "home" || !in_ ? link("how", "how it works", "/#how") : "";
+  // A visitor has "how it works" on every page: it opens that part of the homepage. Signed in, no page has it.
+  const how = in_ ? "" : link("how", "how it works", "/#how");
   const nav = (in_ ? link("dashboard", "dashboard", "/app") : "") + how + link("ranks", "ranks", "/app/ranks") + link("funded", "get funded", "/app/funded") + link("board", "leaderboard", "/app/board");
   // The person's name is their wallet: it opens the usdc they hold, adding to it and sending it out.
   const name = s.x ? `<span style="font-family: ${MONO}; font-size: 12px; color: #1E1B22">@${esc(s.x.handle)}</span>` : "wallet";
