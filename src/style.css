@@ -86,7 +86,6 @@ footer { margin: 96px 0 40px; padding-top: 18px; border-top: 1px solid var(--lin
   #hero .h-words p { margin-top: 12px; font-size: 15px; }
   #hero .h-chat { flex: 0 0 auto; width: 100%; margin-top: 0; }
   #hero .h-prompt { min-height: 4.5em; font-size: 12px; }
-  .l-top-how { display: none !important; }
 }
 
 /* The line as tape in the closing block: band after band of small text at an angle, drifting opposite ways. */

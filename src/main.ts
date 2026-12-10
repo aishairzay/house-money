@@ -58,6 +58,8 @@ function go(to: string) {
   if (s.bot && (s.setup === "connect" || s.setup === "connected")) s.setup = "";
   s.menuOpen = false;
   history.pushState(null, "", to); window.scrollTo(0, 0); render();
+  // A link to a part of a page ("/#how") lands on that part.
+  document.getElementById(location.hash.slice(1))?.scrollIntoView();
 }
 // The bot a path shows: a practice bot only on its own page, the trading bot everywhere else, and always while an ai
 // waits to be approved (that connects the trading bot).
