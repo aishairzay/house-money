@@ -256,7 +256,7 @@ function account(s: State, a: Account | null) {
 function prompt(s: State) {
   if (s.bot?.signer) return `<div style="margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border: 1px solid #1E1B22">
 ${lineSpan(s.pasteLine, shownLine(s.pasteLine), `flex: 1 1 200px; min-width: 0; font-family: ${MONO}; font-size: 12px; overflow-wrap: anywhere`)}
-<button type="button" data-act="copy" style="${BTN2}; flex: 0 0 auto; padding: 0 16px">copy</button>
+<button type="button" data-act="copy" style="${BTN2}; flex: 0 0 auto; min-width: 80px; padding: 0 16px; justify-content: center">${s.msg === "copied." ? "copied" : "copy"}</button>
 </div>
 <p style="margin: 8px 0 0; ${NOTE}">this bot holds its own key, ${esc(s.bot.signer.slice(0, 4))}...${esc(s.bot.signer.slice(-4))}. only the bot can trade it. change this on <a href="/app/funded" data-nav style="color: #1E1B22">funded</a>.</p>`;
   if (!s.hasKey) return `<div style="margin-top: 16px; padding: 14px 16px; border: 1px solid #1E1B22">
@@ -267,7 +267,7 @@ ${liveAIs(s) || !isPractice(s.bot?.id) ? `<p style="margin: 0; font-size: 14px">
 </div>`;
   return `<div style="margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border: 1px solid #1E1B22">
 ${lineSpan(s.pasteLine, shownLine(s.pasteLine), `flex: 1 1 200px; min-width: 0; font-family: ${MONO}; font-size: 12px; overflow-wrap: anywhere`)}
-<button type="button" data-act="copy" style="${BTN2}; flex: 0 0 auto; padding: 0 16px">copy</button>
+<button type="button" data-act="copy" style="${BTN2}; flex: 0 0 auto; min-width: 80px; padding: 0 16px; justify-content: center">${s.msg === "copied." ? "copied" : "copy"}</button>
 </div>
 <p style="margin: 8px 0 0; ${NOTE}">anyone with this line can trade ${esc(s.bot?.name || "this bot")}.</p>`;
 }

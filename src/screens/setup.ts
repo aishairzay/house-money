@@ -90,7 +90,7 @@ export function connectAI(s: State): string {
     inner = `<div style="margin-top: 56px; font-size: 14px; font-weight: 500">take this prompt to your ai</div>
 <div style="margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 12px 12px 16px; border: 1px solid #1E1B22">
 ${lineSpan(s.pasteLine, shownLine(s.pasteLine), `flex: 1 1 260px; min-width: 0; font-family: ${MONO}; font-size: 13px; overflow-wrap: anywhere`)}
-<button type="button" data-act="copy" style="${BTN2}; flex: 0 0 auto; min-width: 84px; padding: 0 16px; justify-content: center">copy</button>
+<button type="button" data-act="copy" style="${BTN2}; flex: 0 0 auto; min-width: 84px; padding: 0 16px; justify-content: center">${s.msg === "copied." ? "copied" : "copy"}</button>
 </div>
 <p style="margin: 12px 0 0; max-width: 520px; ${NOTE}">anyone with this line can trade ${esc(bot.name)}. keep it to yourself.</p>
 <div style="margin-top: 48px; font-size: 14px; font-weight: 500">works with</div>
