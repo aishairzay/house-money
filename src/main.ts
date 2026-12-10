@@ -5,7 +5,7 @@ import landingHtml from "./landing.html?raw";
 import { startHero } from "./hero";
 
 import type { State, Account, Position, Sent } from "./types";
-import { RANKS, FUNDED, RULES, GRAD, MONO, esc, rankAt, stepName, page, header, inside, xLink, rankChip, isPractice, pasteLine, askLine } from "./ui";
+import { RANKS, FUNDED, RULES, GRAD, MONO, esc, rankAt, stepName, page, header, inside, xLink, rankChip, isPractice, pasteLine, askLine, shownLine, lineSpan } from "./ui";
 import { signedOut, connectX, chooseAI, connectAI, approveAI, connectedAI, liveAIs } from "./screens/setup";
 import { SETTINGS, moveSlug, sessionMove } from "../functions/lib";
 import { dashboard } from "./screens/dashboard";
@@ -547,6 +547,24 @@ const actions: Record<string, (el: HTMLElement) => any> = {
   boardpage: (el) => { s.boardPage = Number(el.dataset.page) || 0; render(); window.scrollTo(0, 0); },
   more: () => act(async () => { orderShown += 25; if (s.bot) await watchOrders(s.bot.id); }),
 };
+// A line box shows a short preview and carries the whole line in data-full. Copying the preview by hand gives the
+// whole line too: any part of the preview on its own, or the preview inside a wider selection, where the whole line
+// takes its place. A selection that holds no preview copies as usual.
+document.addEventListener("copy", (e) => {
+  const sel = getSelection();
+  if (!sel || sel.isCollapsed || !sel.rangeCount || !e.clipboardData) return;
+  const at = (n: Node | null) => (n instanceof Element ? n : n?.parentElement)?.closest("[data-full]") as HTMLElement | null;
+  const range = sel.getRangeAt(0), text = sel.toString(), box = at(range.startContainer);
+  let out = text;
+  if (box && box === at(range.endContainer)) out = box.dataset.full!;
+  else document.querySelectorAll<HTMLElement>("[data-full]").forEach((el) => {
+    if (el.textContent && sel.containsNode(el, true)) out = out.replace(el.textContent, () => el.dataset.full!);
+    if (out.trim() === el.dataset.full) out = el.dataset.full!;   // a triple click also picks up a line break
+  });
+  if (out === text) return;
+  e.clipboardData.setData("text/plain", out);
+  e.preventDefault();
+});
 document.addEventListener("click", (e) => {
   const q = (e.target as HTMLElement).closest("[data-q]") as HTMLElement | null;
   if (q) return ask(q.dataset.q as string);
@@ -660,8 +678,8 @@ function landingAuth() {
   // The line to paste into an ai: the person's own once they have one. Before that, a line anyone can copy:
   // the page it points to tells the ai to send the person here to sign in and bring back their own line.
   const line = s.pasteLine || ASK;
-  const paste = (shown: string) => `<span style="flex: 1 1 220px; min-width: 0; font-family: ${MONO}; font-size: 13px; overflow-wrap: anywhere">${esc(shown)}</span><button type="button" data-copy="${esc(line)}" style="flex: 0 0 auto; min-height: 44px; padding: 0 16px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 500 13px 'Funnel Display', system-ui, sans-serif; cursor: pointer">copy</button>`;
-  document.querySelectorAll("[data-paste]").forEach((el: any) => (el.innerHTML = paste(el.classList.contains("b-line") && !s.pasteLine ? ASK_SHOWN : line)));
+  const paste = (shown: string) => `${lineSpan(line, shown, `flex: 1 1 220px; min-width: 0; font-family: ${MONO}; font-size: 13px; overflow-wrap: anywhere`)}<button type="button" data-copy="${esc(line)}" style="flex: 0 0 auto; min-height: 44px; padding: 0 16px; border: 1px solid #1E1B22; border-radius: 0; background: transparent; color: #1E1B22; font: 500 13px 'Funnel Display', system-ui, sans-serif; cursor: pointer">copy</button>`;
+  document.querySelectorAll("[data-paste]").forEach((el: any) => (el.innerHTML = paste(s.pasteLine ? shownLine(s.pasteLine) : el.classList.contains("b-line") ? ASK_SHOWN : line)));
 }
 
 const record = (a: any) => `${a.won || 0} won, ${a.lost || 0} lost`;

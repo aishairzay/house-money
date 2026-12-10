@@ -92,6 +92,7 @@ export type State = {
 //   data-act="linkoff|linkon" data-hash       turns one connected ai off or on
 //   data-act="setsigner"                     the bot holds its own key from now on, reads the input with id="signer" (its solana address)
 //   data-act="copy"                           copies state.pasteLine
+//   data-full="<the whole line>"              on a box that shows a short preview: copying the preview by hand gives the whole line
 
 //   data-act="seat" data-stack="100" data-tier="standard|wide" (steady or hardcore, as stored on chain) data-fee="5"   buys one try at a funded rank's challenge with the signed-in wallet
 //   data-act="useseat"                        starts the challenge or the funded account for the seat the bot holds

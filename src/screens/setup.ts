@@ -1,7 +1,7 @@
 // Sign in and the three setup steps: connect x, choose how the ai runs, connect the ai.
 import type { State } from "../types";
 import { SETTINGS } from "../../functions/lib";
-import { page, header, esc, BTN, BTN2, MONO, RANKS } from "../ui";
+import { page, header, esc, BTN, BTN2, MONO, RANKS, lineSpan, shownLine } from "../ui";
 
 const H1 = "margin: 0; font-size: clamp(30px, 3.2vw, 44px); font-weight: 300; line-height: 1.05; letter-spacing: -0.03em";
 const LEAD = "margin: 16px 0 0; max-width: 480px; font-size: 18px; line-height: 1.55; color: #67636B";
@@ -89,7 +89,7 @@ export function connectAI(s: State): string {
   } else {
     inner = `<div style="margin-top: 56px; font-size: 14px; font-weight: 500">take this prompt to your ai</div>
 <div style="margin-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 12px 12px 16px; border: 1px solid #1E1B22">
-<span style="flex: 1 1 260px; min-width: 0; font-family: ${MONO}; font-size: 13px; overflow-wrap: anywhere">${esc(s.pasteLine)}</span>
+${lineSpan(s.pasteLine, shownLine(s.pasteLine), `flex: 1 1 260px; min-width: 0; font-family: ${MONO}; font-size: 13px; overflow-wrap: anywhere`)}
 <button type="button" data-act="copy" style="${BTN2}; flex: 0 0 auto; min-width: 84px; padding: 0 16px; justify-content: center">copy</button>
 </div>
 <p style="margin: 12px 0 0; max-width: 520px; ${NOTE}">anyone with this line can trade ${esc(bot.name)}. keep it to yourself.</p>

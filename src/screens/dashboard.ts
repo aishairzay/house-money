@@ -4,7 +4,7 @@ import { SETTINGS } from "../../functions/lib";
 import { liveAIs } from "./setup";
 import { chart } from "./profile";
 import { FEE } from "./funded";
-import { page, header, daysOf, levX, rankChip, nextStep, lossLine, lossStep, ladder, stepName, FUNDED, kindTag, usd, signed, pct, price, cents, span, clock, day, BTN, BTN2, RANKS, fundedOf, RULES, ADMIN_BOT, livesOf, lifeRule, MARK, lineOf, MONO, GRAD, X_US, esc, isPractice, askLine } from "../ui";
+import { page, header, daysOf, levX, rankChip, nextStep, lossLine, lossStep, ladder, stepName, FUNDED, kindTag, usd, signed, pct, price, cents, span, clock, day, BTN, BTN2, RANKS, fundedOf, RULES, ADMIN_BOT, livesOf, lifeRule, MARK, lineOf, MONO, GRAD, X_US, esc, lineSpan, shownLine, isPractice, askLine } from "../ui";
 
 const H2 = "margin: 0; font-size: 14px; font-weight: 500";
 const NO = `font-family: ${MONO}; font-size: 12px; font-weight: 400; color: #67636B; margin-right: 12px`;
@@ -255,7 +255,7 @@ function account(s: State, a: Account | null) {
 
 function prompt(s: State) {
   if (s.bot?.signer) return `<div style="margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border: 1px solid #1E1B22">
-<span style="flex: 1 1 200px; min-width: 0; font-family: ${MONO}; font-size: 12px; overflow-wrap: anywhere">${esc(s.pasteLine)}</span>
+${lineSpan(s.pasteLine, shownLine(s.pasteLine), `flex: 1 1 200px; min-width: 0; font-family: ${MONO}; font-size: 12px; overflow-wrap: anywhere`)}
 <button type="button" data-act="copy" style="${BTN2}; flex: 0 0 auto; padding: 0 16px">copy</button>
 </div>
 <p style="margin: 8px 0 0; ${NOTE}">this bot holds its own key, ${esc(s.bot.signer.slice(0, 4))}...${esc(s.bot.signer.slice(-4))}. only the bot can trade it. change this on <a href="/app/funded" data-nav style="color: #1E1B22">funded</a>.</p>`;
@@ -266,7 +266,7 @@ ${liveAIs(s) || !isPractice(s.bot?.id) ? `<p style="margin: 0; font-size: 14px">
 <button type="button" data-act="newlink" ${s.busy || liveAIs(s) >= SETTINGS.maxAIs ? "disabled" : ""} style="${BTN2}; margin-top: 12px">${liveAIs(s) || !isPractice(s.bot?.id) ? "make one more link" : "make a link"}</button>
 </div>`;
   return `<div style="margin-top: 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 8px 8px 8px 14px; border: 1px solid #1E1B22">
-<span style="flex: 1 1 200px; min-width: 0; font-family: ${MONO}; font-size: 12px; overflow-wrap: anywhere">${esc(s.pasteLine)}</span>
+${lineSpan(s.pasteLine, shownLine(s.pasteLine), `flex: 1 1 200px; min-width: 0; font-family: ${MONO}; font-size: 12px; overflow-wrap: anywhere`)}
 <button type="button" data-act="copy" style="${BTN2}; flex: 0 0 auto; padding: 0 16px">copy</button>
 </div>
 <p style="margin: 8px 0 0; ${NOTE}">anyone with this line can trade ${esc(s.bot?.name || "this bot")}.</p>`;

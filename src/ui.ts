@@ -36,6 +36,11 @@ export function pasteLine(link: string, o: { funded?: boolean; signed?: boolean 
     : `: ${link} . i made this link for you on the site and can turn it off there any time.`;
   return `${what} read ${AI_TXT} first, it says how it works. then open my bot's link and trade ${o.funded ? "that account" : "its paper account"} for me${how} ask me how i want to trade before the first order.`;
 }
+// What the page shows of that line: short, and it trails off so nobody takes it for the whole line. The whole line rides
+// along in data-full: the copy button gives it, and so does selecting the preview and copying it by hand (main.ts).
+// The preview reads paper or funded off the line itself, so the two can never disagree.
+export const shownLine = (full: string) => `read ${AI_TXT} and trade my bot's ${full.includes("funded account") ? "funded" : "paper"} account for me ...`;
+export const lineSpan = (full: string, shown: string, style: string) => `<span${shown === full ? "" : ` data-full="${esc(full)}"`} style="${style}">${esc(shown)}</span>`;
 // The line for an ai that has no link yet: it makes its own key on the site and sends back an approve link.
 // The paper wording is the landing page's line. A funded account's line says real money instead.
 export const askLine = (site: string, funded = false) => funded
