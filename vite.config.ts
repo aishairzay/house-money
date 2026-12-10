@@ -8,7 +8,7 @@ import { FEE } from "./src/screens/funded";
 // /skill/SKILL.md. Every number is filled from the settings the api and the site use, so a changed rule changes the
 // docs too. A placeholder left unfilled fails the build.
 function agentDocs(): Plugin {
-  const site = "https://housemoney.gg", api = "https://functions.bounded.sh/apps/66083f57734a8e03028f0c5b/api";
+  const site = "https://housemoney.gg", api = "https://functions.openapps.xyz/apps/66083f57734a8e03028f0c5b/api";
   const $ = (n: number) => "$" + n.toLocaleString("en-US");
   const pad = (v: string, n: number) => v.padEnd(n);
   const half = Math.ceil(RANKS.length / 2);
