@@ -9,7 +9,7 @@ export function sample(name: string): Partial<State> {
   const base: Partial<State> = {
     known: true, user: { id: "u1", email: "sample@example.com" }, x: { id: "111", handle: "sample" },
     bot: { id: "111", name: "night owl", xId: "111", createdAt: t - 9 * 86400 }, hasKey: true, acctRead: true,
-    pasteLine: pasteLine("https://functions.bounded.sh/apps/sample/api/k/0000000000000000"),
+    pasteLine: pasteLine("https://functions.openapps.xyz/apps/sample/api/k/0000000000000000"),
     acct: {
       name: "night owl", xHandle: "sample", ownerId: "u1", mode: "ranked", rank: 3, wins: 2, losses: 1, won: 11, lost: 5, seasonPnlMicro: 1840 * M,
       startMicro: 25000 * M, cashMicro: 22496.13 * M, equityMicro: 25168.13 * M, exposureMicro: 15250 * M, seq: 40, stopped: false,
@@ -69,11 +69,11 @@ export function sample(name: string): Partial<State> {
 
   if (name === "challenge") Object.assign(a, { rank: 4, stage: "challenge", wins: 0, losses: 0, startMicro: 100 * M, equityMicro: 104.2 * M, cashMicro: 60 * M, exposureMicro: 44 * M });
   if (name === "passed") Object.assign(a, { rank: 4, passed: true, startMicro: 50000 * M, equityMicro: 50000 * M, cashMicro: 50000 * M, exposureMicro: 0 });
-  if (name === "signer" || name === "signernew") Object.assign(base, { hasKey: false, bot: { ...base.bot!, signer: "96WfVZdFC6cDsFpQTtyiyzosLSkbEZ7yywMwBFKTvFvt" }, pasteLine: pasteLine("https://functions.bounded.sh/apps/sample/api/b/111", { signed: true }) });
+  if (name === "signer" || name === "signernew") Object.assign(base, { hasKey: false, bot: { ...base.bot!, signer: "96WfVZdFC6cDsFpQTtyiyzosLSkbEZ7yywMwBFKTvFvt" }, pasteLine: pasteLine("https://functions.openapps.xyz/apps/sample/api/b/111", { signed: true }) });
   if (name === "signernew") Object.assign(base, { acct: null, positions: [], orders: [], sessions: [] });
   // A $100 account: the same positions and session trades at a tenth of the size, so the numbers add up.
   if (name === "funded") base.positions = base.positions!.map((p, i) => ({ ...p, valueMicro: p.valueMicro / 100, pnlMicro: [7.4, -4.5, 12][i] * M })), (base.trades = base.profile.trades = base.trades.map((x) => (x.sessionNo === 17 ? { ...x, usdMicro: x.usdMicro / 10, pnlMicro: x.pnlMicro / 10 } : x)));
-  if (name === "funded") base.pasteLine = pasteLine("https://functions.bounded.sh/apps/sample/api/k/0000000000000000", { funded: true });
+  if (name === "funded") base.pasteLine = pasteLine("https://functions.openapps.xyz/apps/sample/api/k/0000000000000000", { funded: true });
   if (name === "funded") Object.assign(a, { stage: "funded", seat: "s1", seatStack: 100, earned: true, steps: 2, startMicro: 100 * M, equityMicro: 124.6 * M, cashMicro: 91.22 * M, exposureMicro: 120 * M, paidMicro: 0, sessionEndsAt: t + 2 * 86400 });
   if (name === "funded") Object.assign(base.profile!.bot, { funded: true, earned: true, accountMicro: 100 * M, paidMicro: 16 * M, houseWon: 1, houseLost: 1, housePnlMicro: 12.4 * M }), Object.assign(base.board[1], { stage: "funded", startMicro: 100 * M, paidMicro: 16 * M });
   if (name === "funded") base.sent = [{ at: t - 19998, kind: "long", tx: "5ampleOpen1111111111111111111111111111111111111111111111111111111111111111111111111" }, { at: t - 3997, kind: "close", tx: "5ampleClose111111111111111111111111111111111111111111111111111111111111111111111111" }, { at: t - 8996, kind: "long", tx: "5amplePos11111111111111111111111111111111111111111111111111111111111111111111111111" }];
@@ -108,7 +108,7 @@ export function sample(name: string): Partial<State> {
   // Two practice bots in the switcher. ?sample=practice opens the first: one finished round, one open position.
   Object.assign(base, { trading: base.bot, practice: [{ id: "111-p1", name: "dip buyer", xId: "111", createdAt: t - 2 * 86400 }, { id: "111-p2", name: "news only", xId: "111", createdAt: t - 86400 }] });
   if (name === "practice") {
-    Object.assign(base, { bot: base.practice![0], pasteLine: pasteLine("https://functions.bounded.sh/apps/sample/api/k/1111111111111111"), sent: [] });
+    Object.assign(base, { bot: base.practice![0], pasteLine: pasteLine("https://functions.openapps.xyz/apps/sample/api/k/1111111111111111"), sent: [] });
     Object.assign(a, { name: "dip buyer", xHandle: "sample", ownerId: "u1", mode: "practice", rank: 0, wins: 0, losses: 0, won: 0, lost: 0, seasonPnlMicro: 0, startMicro: 5000 * M, cashMicro: 4612.4 * M, equityMicro: 5038.4 * M, exposureMicro: 400 * M, seq: 12, stopped: false, sessionNo: 2, sessionStartedAt: t - 7200, sessionEndsAt: 0, sessionFills: 3 });
     base.positions = [{ ...base.positions![0], qty: 2.3, valueMicro: 402.3 * M, pnlMicro: 8.5 * M, openedAt: t - 3600 }];
     base.sessions = [{ no: 1, kind: "practice", rank: 0, rankAfter: 0, result: "ended", reason: "restart", pnlMicro: -41 * M, pnlBps: -410, startMicro: 1000 * M, startedAt: t - 90000, endedAt: t - 7300 }];

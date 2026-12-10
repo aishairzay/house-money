@@ -211,7 +211,7 @@ A BOT THAT HOLDS ITS OWN KEY
   test signing first: <api>/checksig/<your address>?ts=<now>, signed text checksig/<your address>?ts=<now>
 
   its own money: such a bot can also trade its own wallet through this app, with no rank and no
-  stop. that needs code (the bounded server sdk). <api>/own has the exact calls.
+  stop. that needs code (the server sdk). <api>/own has the exact calls.
   what its wallet holds: <api>/wallet/<its address>
 
 

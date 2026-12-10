@@ -21,7 +21,7 @@ import { funded, FEE } from "./screens/funded";
 
 const APP_ID = "66083f57734a8e03028f0c5b";
 const CHAIN = "solana_mainnet";
-const API = `https://functions.bounded.sh/apps/${APP_ID}/api`;
+const API = `https://functions.openapps.xyz/apps/${APP_ID}/api`;
 
 const s: State = {
   known: false, user: null, x: null, xError: "", bot: null, trading: null, practice: [], setup: "", approve: "", approveName: "", links: [], linksOpen: false, hasKey: false, pasteLine: "",
