@@ -1868,7 +1868,11 @@ export async function serve(req: Request, ctx: any, ownerOf: string) {
       return kept(json({ bots: bots.slice(0, 50).map((a) => ({ id: posId(a), name: a.name, xHandle: a.xHandle, rank: rankAt(a.rank).name, step: Math.min(a.wins || 0, SETTINGS.winsToRise - 1) + 1, accountMicro: a.startMicro, won: a.won, lost: a.lost, seasonPnlMicro: a.seasonPnlMicro, funded: isFunded(a), paidMicro: a.paidMicro || 0 })) }), 30);
     }
     if (parts[0] === "ranks") return kept(json({ ranks: RANKS, settings: SETTINGS }), 300);
-    if (parts[0] === "markets") return kept(json({ ...(await marketsBoard(ctx)), names: COINS }), 60);
+    if (parts[0] === "markets") {
+      // A list a failed source left empty is not kept: the next call asks again.
+      const board = await marketsBoard(ctx), res = json({ ...board, names: COINS });
+      return board.perps.length && board.coins.length && board.predictions.length ? kept(res, 60) : res;
+    }
     if (parts[0] === "coins") {
       // The coins that can be bought. Anything else is refused.
       const list = await listed(ctx);
